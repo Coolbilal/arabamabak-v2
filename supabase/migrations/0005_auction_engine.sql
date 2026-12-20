@@ -123,10 +123,10 @@ insert into core.settings (key, value, value_type, area, is_public, description)
 
 -- ---------- İç yardımcılar ----------
 create or replace function auction._local_now() returns timestamp
-language sql stable as $$ select now() at time zone 'Europe/Istanbul' $$;
+language sql stable set search_path = pg_catalog, pg_temp as $$ select now() at time zone 'Europe/Istanbul' $$;
 
 create or replace function auction._next_min(p_a auction.auctions) returns numeric
-language sql immutable as $$
+language sql immutable set search_path = pg_catalog, pg_temp as $$
   select case when p_a.bid_count = 0 then p_a.opening_price else p_a.current_price + p_a.min_increment end
 $$;
 
