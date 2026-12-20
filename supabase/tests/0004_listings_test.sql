@@ -191,6 +191,8 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
 do $$
 declare d2 uuid; d3 uuid; d4 uuid; f1 uuid := (select id from ids where name='f1'); a1 uuid; a2 uuid;
 begin
+  assert (select year_used from api.my_listing_quota()) = 1 and (select year_remaining from api.my_listing_quota()) = 2
+     and not (select can_submit_free from api.my_listing_quota()), 'ilk ilan sonrası 1 hak kullanılmış, 2 hak kalmış, aynı anda yeni ücretsiz ilan olmamalı';
   d2 := public.t_make('free','34DEF456');
   begin perform api.submit_listing(d2); raise exception 'ikinci ücretsiz ilan yayına girdi';
   exception when check_violation then null; end;
@@ -199,10 +201,13 @@ begin
   exception when unique_violation then null; end;
   -- ilanı kaldır, yenisi girebilsin
   perform api.remove_my_listing(f1);
+  assert (select year_used from api.my_listing_quota()) = 1 and (select can_submit_free from api.my_listing_quota()), 'ilan kaldırılınca yeni ilan verilebilmeli, hak geri gelmez';
   perform api.submit_listing(d2);                      -- 2. ücretsiz hak
+  assert (select year_used from api.my_listing_quota()) = 2 and (select year_remaining from api.my_listing_quota()) = 1, 'ikinci ilan 2. hak olmalı, 1 hak kalmalı';
   perform api.remove_my_listing(d2);
   d3 := public.t_make('free','35GHI789', 'otomobil', true);   -- 3. ücretsiz hak
   perform api.remove_my_listing(d3);
+  assert (select year_used from api.my_listing_quota()) = 3 and (select year_remaining from api.my_listing_quota()) = 0 and not (select can_submit_free from api.my_listing_quota());
   d4 := public.t_make('free','16JKL012');
   begin perform api.submit_listing(d4); raise exception 'yıllık sınır aşıldı ama ilan geçti';
   exception when check_violation then null; end;
@@ -283,7 +288,11 @@ do $$
 declare d uuid; s auction.listing_status;
 begin
   d := public.t_make('free','01VWX234');
+  perform api.add_listing_photo(d, 'p/ekstra1.jpg', 6::smallint);
+  perform api.add_listing_photo(d, 'p/ekstra2.jpg', 7::smallint);
+  perform api.add_listing_photo(d, 'p/ekstra3.jpg', 8::smallint);
   s := api.submit_listing(d);
+  assert (select photo_count from api.list_public_listings() where id = d) = 8, '5 fotoğraftan fazlası yüklenebilmeli';
   assert s = 'live', 'otomatik modda ilan hemen yayına girmeli';
   insert into ids values ('auto1', d);
 end $$;

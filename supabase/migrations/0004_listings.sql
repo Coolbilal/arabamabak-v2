@@ -109,6 +109,7 @@ insert into core.settings (key, value, value_type, area, is_public, description)
   ('auction.listing_fee',             '0',       'number', 'auction', true,  'Açık artırma ilan ücreti (TL). 0 ise ücret alınmaz. HENÜZ BELİRLENMEDİ.'),
   ('listing.approval_mode',           '"admin"', 'text',   'auction', false, 'İlan onay modu: admin (admin onaylı) ya da auto (otomatik)'),
   ('listing.min_photos',              '5',       'number', 'auction', true,  'İlan için en az fotoğraf sayısı'),
+  ('listing.max_photos',              '40',      'number', 'auction', true,  'İlan için en çok fotoğraf sayısı (en az sayısından fazlası serbest)'),
   ('listing.free_duration_days',      '30',      'number', 'auction', true,  'Ücretsiz ilanın yayında kalma süresi (gün)'),
   ('listing.free_year_limit_individual', '3',    'number', 'auction', true,  'Bireysel üye için son 12 ayda en çok ücretsiz ilan sayısı'),
   ('listing.free_year_limit_corporate',  '5',    'number', 'auction', true,  'Kurumsal üye için son 12 ayda en çok ücretsiz ilan sayısı'),
@@ -277,7 +278,7 @@ begin
   if not found or l.owner_id <> auth.uid() or l.status <> 'draft' then
     raise exception 'İlan bulunamadı ya da düzenlenemez' using errcode = 'no_data_found';
   end if;
-  if p_path is null or length(p_path) < 3 or (select count(*) from auction.listing_photos where listing_id = p_id) >= 40 then
+  if p_path is null or length(p_path) < 3 or (select count(*) from auction.listing_photos where listing_id = p_id) >= auction._num_setting('listing.max_photos') then
     raise exception 'Geçersiz dosya ya da fotoğraf sınırı aşıldı' using errcode = 'invalid_parameter_value';
   end if;
   insert into auction.listing_photos (listing_id, file_path, sort_order) values (p_id, p_path, coalesce(p_order, 0)) returning id into v_id;
@@ -532,6 +533,25 @@ end $$;
 
 -- ---------- Okuma işlevleri ----------
 
+-- Ücretsiz ilan hakkı durumu: kaç hakkı kullandı, kaç hakkı kaldı
+create or replace function api.my_listing_quota()
+returns table (year_limit int, year_used int, year_remaining int, max_live int, live_now int, can_submit_free boolean)
+language plpgsql stable security definer set search_path = auction, core, pg_temp as $$
+declare v_corp boolean; v_lim int; v_used int; v_max int; v_live int;
+begin
+  if auth.uid() is null then
+    raise exception 'Giriş yapmalısın' using errcode = 'insufficient_privilege';
+  end if;
+  select account_type = 'corporate' into v_corp from core.profiles where id = auth.uid();
+  v_lim := auction._num_setting(case when v_corp then 'listing.free_year_limit_corporate' else 'listing.free_year_limit_individual' end)::int;
+  v_max := auction._num_setting(case when v_corp then 'listing.free_max_live_corporate' else 'listing.free_max_live_individual' end)::int;
+  select count(*) into v_used from auction.listings
+   where owner_id = auth.uid() and kind = 'free' and submitted_at >= now() - interval '1 year' and status <> 'rejected';
+  select count(*) into v_live from auction.listings
+   where owner_id = auth.uid() and kind = 'free' and status in ('pending_approval', 'live');
+  return query select v_lim, v_used, greatest(v_lim - v_used, 0), v_max, v_live, (v_used < v_lim and v_live < v_max);
+end $$;
+
 -- Üyenin kendi ilanları
 create or replace function api.my_listings()
 returns table (id uuid, listing_no bigint, kind text, status text, title text, price numeric,
@@ -646,7 +666,7 @@ grant execute on function
   api.set_listing_paint_parts(uuid, jsonb), api.add_listing_photo(uuid, text, smallint),
   api.remove_listing_photo(uuid), api.add_listing_document(uuid, text, text),
   api.verify_plate_test(uuid, text, int, int, smallint), api.submit_listing(uuid),
-  api.remove_my_listing(uuid), api.my_listings(),
+  api.remove_my_listing(uuid), api.my_listings(), api.my_listing_quota(),
   api.admin_approve_listing(uuid), api.admin_reject_listing(uuid, text), api.admin_remove_listing(uuid, text)
   to authenticated;
 grant execute on function api.list_public_listings(text, text, smallint, int, int, smallint, smallint, int, numeric, numeric, text, int, int),
