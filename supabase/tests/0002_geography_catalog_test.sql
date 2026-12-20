@@ -133,7 +133,13 @@ do $$ begin
 end $$;
 reset role;
 do $$ begin
-  assert (select count(*) from core.audit_log where action='vehicle_type.flags') = 1;
+  assert (select count(*) from core.audit_log where action='vehicle_type.flags' and entity_id='ticari') = 1;
+end $$;
+
+-- 0002b: motosiklet, UTV, ATV de ticari gibi kapalı başlar
+do $$ begin
+  assert not core.vehicle_type_allowed('motorsiklet_utv_atv','auction') and not core.vehicle_type_allowed('motorsiklet_utv_atv','free'), 'motosiklet sınıfı kapalı başlamalı';
+  assert core.vehicle_type_allowed('otomobil','auction') and core.vehicle_type_allowed('otomobil','free'), 'otomobil açık olmalı';
 end $$;
 
 -- Anonim ziyaretçi okur

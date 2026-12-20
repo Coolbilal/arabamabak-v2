@@ -41,4 +41,8 @@ Belgeler claude.ai içinde Claude Doc olarak tutulur:
 ## Durum
 - 0001 temel yapı: gerçek Supabase projesine UYGULANDI (20 Aralık).
 - 0002 coğrafya ve katalog (81 il, 973 ilçe, 82 marka, 659 model, seçenek listeleri, il bazlı ekspertiz anahtarı, araç sınıfı bazında açık artırma/ücretsiz ilan izni; ticari ikisinde de KAPALI): gerçek projeye UYGULANDI (20 Aralık, 3 parça halinde: 0002a, 0002b, 0002c; repodaki tek dosya ile aynı içerik). Güvenlik denetimi: yalnızca phone_verifications için bilinçli INFO.
-- Sıradaki: 0003 finans (defter), 0004 ilan ve açık artırma, 0005 ekspertiz (il mesafe tablosu dahil), 0006 EİDS.
+- 0002b motosiklet/UTV/ATV sınıfı da kapalı (ticari gibi, admin sonradan açar).
+- 0003 finans (cüzdan, defter, bloke, ödeme, cüzdan hareketleri, test ödemesi, günlük tutarlılık kontrolü, işlev erişimi sıkılaştırması): gerçek projeye UYGULANDI (21 Aralık, 3 parça: 0003a, 0003b, 0003c; repodaki tek dosya ile aynı içerik). Güvenlik denetimi temiz. Günlük tutarlılık işi (pg_cron) zamanlanmış işler aşamasında bağlanacak.
+- 0004 ilanlar (ilan taslağı, araç bilgisi, gizli plaka, boya parçaları, fotoğraf, ekspertiz raporu, ücretsiz ve açık artırma ilanı, onay modu, limitler, ilan listesi ve ayrıntı işlevleri; kapalı araç sınıfı ve kapalı modül reddedilir): yazıldı, yerelde denendi, gerçek projeye UYGULANMADI (onay bekliyor).
+  Kararlar: bloke tutarı herkes için sabit (auction.block_amount), modül ücreti bloke kadar (auction.module_fee), ikisi de adminden; bireysel üye son 12 ayda 3 ücretsiz ilan ve aynı anda 1 yayında ücretsiz ilan; açık artırma ilanı sınırsız.
+- Sıradaki: 0005 açık artırma motoru (slot, masa, teklif, sahip onayı, satış kaydı), 0006 kurumsal üye ve paketler, premium, 0007 ekspertiz (il mesafe tablosu dahil), 0008 EİDS.
