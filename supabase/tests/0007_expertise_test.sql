@@ -496,7 +496,7 @@ end $$;
 do $$ declare l text; begin
   select string_agg(p.proname, ',' order by p.proname) into l from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'api' and has_function_privilege('anon', p.oid, 'execute');
-  assert l = 'eids_error_message,eids_status,get_auction,get_listing,get_theme,list_auction_bids,list_brands,list_cities,list_districts,list_expertise_dealers,list_expertise_packages,list_models,list_options,list_packages,list_premium_listings,list_public_listings,list_sub_models,list_upcoming_auctions,list_vehicle_types,submit_dealer_application,submit_valet_application', l;
+  assert l = 'eids_error_message,eids_status,get_auction,get_listing,get_public_settings,get_theme,list_auction_bids,list_brands,list_cities,list_districts,list_expertise_dealers,list_expertise_packages,list_features,list_models,list_options,list_packages,list_premium_listings,list_public_listings,list_sub_models,list_upcoming_auctions,list_vehicle_types,submit_dealer_application,submit_valet_application', l;
   assert (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('expertise', 'core') and p.prokind = 'f'
              and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))

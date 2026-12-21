@@ -5,11 +5,12 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 import { draftFromListing, rpc, type Draft, type Kind, type Named, type PublicSettings, type VehicleTypeOpt } from "@/lib/listing/api";
 import type { Ctx } from "./types";
 import { StepCondition, StepInfo, StepLocation, StepPlate } from "./Steps";
+import { StepFeatures } from "./StepFeatures";
 import { StepPhotos } from "./StepPhotos";
 import { StepPrice } from "./StepPriceReview";
 import { StepReview } from "./StepReview";
 
-const TITLES = ["Başla", "Plaka", "Araç bilgileri", "Konum", "Durum", "Fotoğraflar", "Fiyat", "Önizleme"];
+const TITLES = ["Başla", "Plaka", "Araç bilgileri", "Konum", "Durum", "Donanım", "Fotoğraflar", "Fiyat", "Önizleme"];
 
 type Quota = { year_limit: number; year_used: number; year_remaining: number; max_live: number; live_now: number; can_submit_free: boolean };
 
@@ -82,8 +83,9 @@ export default function ListingWizard() {
         : step === 2 ? <StepInfo {...ctx} />
         : step === 3 ? <StepLocation {...ctx} />
         : step === 4 ? <StepCondition {...ctx} />
-        : step === 5 ? <StepPhotos {...ctx} />
-        : step === 6 ? <StepPrice {...ctx} />
+        : step === 5 ? <StepFeatures {...ctx} />
+        : step === 6 ? <StepPhotos {...ctx} />
+        : step === 7 ? <StepPrice {...ctx} />
         : <StepReview {...ctx} />}
       </div>
     </div>
@@ -121,7 +123,7 @@ function StepStart({ sb, settings, onCreated }: { sb: ReturnType<typeof createBr
       id: data, kind, vehicleType: vt, title: "", description: "", price: "", cityId: null, districtId: null,
       brandId: null, modelId: null, brand: null, model: null, modelYear: null, plateVerified: false,
       subModelName: "", engine: "", fuel: "", gear: "", body: "", drive: "", color: "", km: "",
-      tramerStatus: "", tramerAmount: "", warranty: false, swapOk: false, firstOwner: false, paintSaved: false, photos: [],
+      tramerStatus: "", tramerAmount: "", warranty: false, swapOk: false, firstOwner: false, paintSaved: false, featureIds: [], photos: [],
     });
   }
 

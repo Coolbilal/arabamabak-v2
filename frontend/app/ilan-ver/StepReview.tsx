@@ -12,7 +12,17 @@ type Loaded = {
   city: string | null; district: string | null;
   paint_parts: Record<string, PartStatus>;
   vehicle: Record<string, unknown>;
+  features?: { id: number; name: string; group: string; group_id: number }[];
 };
+
+function groupFeatures(list: { name: string; group: string }[]) {
+  const out: { group: string; items: string[] }[] = [];
+  for (const f of list) {
+    const g = out.find((x) => x.group === f.group);
+    if (g) g.items.push(f.name); else out.push({ group: f.group, items: [f.name] });
+  }
+  return out;
+}
 
 const TRAMER: Record<string, string> = { none: "Yok", unknown: "Bilinmiyor" };
 
@@ -65,6 +75,7 @@ export function StepReview({ sb, d, settings, goto, back }: Ctx) {
         { label: "Motor", value: lab(engineGroup, d.engine) ?? "-" },
         { label: "Çekiş", value: lab("drive", d.drive) ?? "-" },
       ],
+      features: groupFeatures(loaded.features ?? []),
       paint, paintSet: d.paintSaved, tramer, description: d.description,
       flags: [d.firstOwner && "İlk sahibi", d.warranty && "Garantisi devam ediyor", d.swapOk && "Takas olur"].filter(Boolean) as string[],
     };

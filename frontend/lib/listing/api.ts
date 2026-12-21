@@ -50,6 +50,7 @@ export type Draft = {
   tramerAmount: string;
   warranty: boolean; swapOk: boolean; firstOwner: boolean;
   paintSaved: boolean;
+  featureIds: number[];
   photos: { id?: string; path: string }[];
 };
 
@@ -57,7 +58,7 @@ type RawListing = {
   id: string; kind: Kind; title: string | null; description: string | null; price: number | null;
   city_id?: number | null; district_id?: number | null;
   vehicle: Record<string, unknown> & { brand?: string | null; model?: string | null };
-  paint_parts: Record<string, string>; photos: string[];
+  paint_parts: Record<string, string>; photos: string[]; features?: { id: number }[];
 };
 
 export function draftFromListing(l: RawListing, cityId: number | null, districtId: number | null): Draft {
@@ -75,6 +76,7 @@ export function draftFromListing(l: RawListing, cityId: number | null, districtI
     tramerStatus: (s(v.tramer_status) as Draft["tramerStatus"]), tramerAmount: s(v.tramer_amount),
     warranty: v.warranty === true, swapOk: v.swap_ok === true, firstOwner: v.first_owner === true,
     paintSaved: Object.keys(l.paint_parts ?? {}).length >= 13,
+    featureIds: (l.features ?? []).map((f) => f.id),
     photos: (l.photos ?? []).map((path) => ({ path })),
   };
 }

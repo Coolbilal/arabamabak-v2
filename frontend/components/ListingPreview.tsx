@@ -16,6 +16,7 @@ export type PreviewData = {
   paintSet: boolean;
   tramer: string | null;
   description: string;
+  features: { group: string; items: string[] }[];
   flags: string[];                        // İlk sahibi, Garantili, Takas olur
 };
 
@@ -39,13 +40,13 @@ export default function ListingPreview({ data, onEdit }: Props) {
       <header className="pv-head">
         <div>
           <span className={"pv-badge " + (auction ? "au" : "fr")}>{auction ? "AÇIK ARTIRMA" : "ÜCRETSİZ İLAN"}</span>
-          <h1 className="pv-title">{data.title.trim() ? data.title : <Miss>Başlık eksik</Miss>} {edit(6)}</h1>
+          <h1 className="pv-title">{data.title.trim() ? data.title : <Miss>Başlık eksik</Miss>} {edit(7)}</h1>
           <p className="pv-where">{where ? where : <Miss>Konum eksik</Miss>} {edit(3)}</p>
         </div>
         <div className="pv-price">
           <small>{auction ? "Açılış fiyatı" : "Fiyat"}</small>
           <strong>{data.price ? formatPrice(data.price) : <Miss>Fiyat eksik</Miss>}</strong>
-          {edit(6)}
+          {edit(7)}
         </div>
       </header>
 
@@ -63,7 +64,7 @@ export default function ListingPreview({ data, onEdit }: Props) {
               </button>
             ))}
           </div>
-          <p className="pv-count">{data.photos.length} fotoğraf {edit(5, "Fotoğrafları düzenle")}</p>
+          <p className="pv-count">{data.photos.length} fotoğraf {edit(6, "Fotoğrafları düzenle")}</p>
         </section>
 
         <section className="pv-facts" aria-label="Araç bilgileri">
@@ -94,8 +95,17 @@ export default function ListingPreview({ data, onEdit }: Props) {
         </div>
       </section>
 
+      <section className="pv-sec" aria-label="Donanım">
+        <h2>Donanım ve özellikler {edit(5)}</h2>
+        {data.features.length === 0
+          ? <p className="pv-none">Donanım işaretlenmedi. İstersen aracındaki donanımları ekleyebilirsin.</p>
+          : <div className="pv-feats">{data.features.map((g) => (
+              <div key={g.group}><h3>{g.group}</h3><ul>{g.items.map((x) => <li key={x}>{x}</li>)}</ul></div>
+            ))}</div>}
+      </section>
+
       <section className="pv-sec" aria-label="Açıklama">
-        <h2>Açıklama {edit(6)}</h2>
+        <h2>Açıklama {edit(7)}</h2>
         {data.description.trim().length >= 20
           ? <p className="pv-desc">{data.description}</p>
           : <p><Miss>Açıklama eksik ya da çok kısa (en az 20 karakter).</Miss></p>}

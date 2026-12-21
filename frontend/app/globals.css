@@ -235,3 +235,21 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 .pv-miss{color:#B42318;font-weight:700;font-size:13px}
 .pv-edit{background:none;border:0;padding:0 0 0 8px;font:inherit;font-size:13px;font-weight:600;color:var(--navy);text-decoration:underline;cursor:pointer}
 .pv-nophoto{padding:20px}
+
+/* Donanım adımı ve önizleme */
+.feat-grp{border:1px solid #E1DDCF;border-radius:12px;margin:0 0 10px;background:#fff}
+.feat-grp summary{cursor:pointer;padding:14px 16px;font-weight:700;display:flex;justify-content:space-between;gap:12px;list-style:none}
+.feat-grp summary::-webkit-details-marker{display:none}
+.feat-grp summary::after{content:"▾";color:#5B5F66}
+.feat-grp[open] summary::after{content:"▴"}
+.feat-grp .cnt{font-size:12px;font-weight:600;color:var(--navy);background:color-mix(in srgb,var(--navy) 8%,#fff);border-radius:999px;padding:2px 8px;margin-left:8px}
+.feat-body{padding:0 16px 14px;border-top:1px solid #EEEBE0}
+.feat-tools{display:flex;gap:14px;padding:10px 0}
+.feat-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 16px}
+@media (max-width:640px){.feat-list{grid-template-columns:1fr}}
+.feat-list .chk{margin:0;padding:6px 0}
+.pv-feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+@media (max-width:640px){.pv-feats{grid-template-columns:1fr}}
+.pv-feats h3{font-size:14px;margin:0 0 6px;color:var(--navy)}
+.pv-feats ul{margin:0;padding-left:18px;font-size:14px;line-height:1.7}
+.pv-none{font-size:14px;color:#5B5F66;margin:0}
