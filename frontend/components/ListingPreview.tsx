@@ -20,13 +20,15 @@ export type PreviewData = {
   flags: string[];                        // İlk sahibi, Garantili, Takas olur
 };
 
-type Props = { data: PreviewData; onEdit?: (step: number) => void };
+type Props = { data: PreviewData; onEdit?: (step: number) => void; publicView?: boolean };
 
-const Miss = ({ children }: { children: ReactNode }) => <span className="pv-miss">{children}</span>;
+const MissMark = ({ children }: { children: ReactNode }) => <span className="pv-miss">{children}</span>;
 
 // İlanın sitede göründüğü gibi önizleme. Eksik alanlar kırmızı gösterilir, "Düzenle" ile ilgili adıma gidilir.
 // Plaka hiçbir yerde yazı olarak gösterilmez.
-export default function ListingPreview({ data, onEdit }: Props) {
+export default function ListingPreview({ data, onEdit, publicView }: Props) {
+  // Herkese açık görünümde eksik alanlar kırmızı uyarı yerine "-" gösterir.
+  const Miss = ({ children }: { children: ReactNode }) => (publicView ? <span className="muted">-</span> : <MissMark>{children}</MissMark>);
   const [cur, setCur] = useState(0);
   const edit = (step: number, text = "Düzenle") =>
     onEdit ? <button type="button" className="pv-edit" onClick={() => onEdit(step)}>{text}</button> : null;
@@ -98,7 +100,7 @@ export default function ListingPreview({ data, onEdit }: Props) {
       <section className="pv-sec" aria-label="Donanım">
         <h2>Donanım ve özellikler {edit(5)}</h2>
         {data.features.length === 0
-          ? <p className="pv-none">Donanım işaretlenmedi. İstersen aracındaki donanımları ekleyebilirsin.</p>
+          ? <p className="pv-none">{publicView ? "Donanım bilgisi girilmemiş." : "Donanım işaretlenmedi. İstersen aracındaki donanımları ekleyebilirsin."}</p>
           : <div className="pv-feats">{data.features.map((g) => (
               <div key={g.group}><h3>{g.group}</h3><ul>{g.items.map((x) => <li key={x}>{x}</li>)}</ul></div>
             ))}</div>}

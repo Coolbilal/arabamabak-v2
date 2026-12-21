@@ -22,3 +22,27 @@ export type ListingRow = {
   has_expertise_report: boolean; published_at: string; is_premium?: boolean;
   public_code?: string; // 0011 ile eklenecek
 };
+
+// api.get_listing (ilan ayrıntısı) ve api.get_auction (masa bilgisi)
+export type ListingDetailData = {
+  id: string; listing_no: number; public_code: string | null; kind: "free" | "auction"; status: string;
+  title: string; description: string | null; price: number | null;
+  city: string | null; district: string | null; published_at: string | null; expires_at: string | null;
+  is_premium: boolean; is_owner?: boolean;
+  vehicle: {
+    vehicle_type: string; brand: string | null; model: string | null; sub_model_name: string | null;
+    model_year: number | null; km: number | null; fuel: string | null; gear: string | null; body: string | null;
+    drive: string | null; color: string | null; engine: string | null;
+    tramer_status: "none" | "yes" | "unknown" | null; tramer_amount: number | null;
+    warranty: boolean | null; swap_ok: boolean | null; first_owner: boolean | null;
+  };
+  paint_parts: Record<string, string>;
+  photos: string[];
+  features: { id: number; name: string; group_id: number; group: string }[];
+};
+
+export type AuctionInfo = {
+  id: string; status: string; opening_price: number; min_increment: number; current_price: number;
+  bid_count: number; next_min_bid: number; starts_at: string; ends_at: string; server_now: string; seat_count: number;
+  last_bids: { id: number; amount: number; created_at: string; bidder: { first_name: string; from_city: string | null } | null }[];
+};

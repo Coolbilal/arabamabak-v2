@@ -19,6 +19,7 @@ export default function SiteHeader({ theme }: { theme: Theme }) {
             <img src={logo} alt="arabamabak.com" />
           </Link>
           <nav aria-label="Ana menü" style={{ display: "contents" }}>
+            <Link href="/ilanlar" className="plain">İlanlar</Link>
             <Link href="/kategoriler" className="plain">Kategoriler ▾</Link>
           </nav>
           <form className="search" role="search" action="/ara">

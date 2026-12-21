@@ -41,3 +41,76 @@ export const getPremium = (limit = 4) => rpcRows<ListingRow>("list_premium_listi
 
 export const getFreeListings = (limit = 12) =>
   rpcRows<ListingRow>("list_public_listings", { p_kind: "free", p_sort: "newest", p_limit: limit, p_offset: 0 });
+
+// ---------- İlan listesi (/ilanlar) ----------
+export type ListFilters = {
+  kind?: "free" | "auction";
+  vehicleType?: string;
+  cityId?: number;
+  brandId?: number;
+  modelId?: number;
+  yearMin?: number;
+  yearMax?: number;
+  kmMax?: number;
+  priceMin?: number;
+  priceMax?: number;
+  sort?: "newest" | "price_asc" | "price_desc";
+};
+
+export const LIST_PER_PAGE = 24;
+
+// Bir fazla satır istenir: fazlası varsa "sonraki sayfa" bağlantısı çıkar.
+export async function searchListings(f: ListFilters, page: number) {
+  const rows = await rpcRows<ListingRow>("list_public_listings", {
+    p_kind: f.kind ?? null,
+    p_vehicle_type: f.vehicleType ?? null,
+    p_city_id: f.cityId ?? null,
+    p_brand_id: f.brandId ?? null,
+    p_model_id: f.modelId ?? null,
+    p_year_min: f.yearMin ?? null,
+    p_year_max: f.yearMax ?? null,
+    p_km_max: f.kmMax ?? null,
+    p_price_min: f.priceMin ?? null,
+    p_price_max: f.priceMax ?? null,
+    p_sort: f.sort ?? "newest",
+    p_limit: LIST_PER_PAGE + 1,
+    p_offset: (Math.max(page, 1) - 1) * LIST_PER_PAGE,
+  });
+  return { rows: rows.slice(0, LIST_PER_PAGE), hasNext: rows.length > LIST_PER_PAGE };
+}
+
+export type IdName = { id: number; name: string };
+export type VehicleTypeInfo = { code: string; label: string; allow_auction: boolean; allow_free: boolean };
+
+async function rpcJson<T>(fn: string, args?: Record<string, unknown>): Promise<T | null> {
+  try {
+    const { data, error } = await createAnonClient().rpc(fn, args);
+    return error ? null : ((data ?? null) as T | null);
+  } catch {
+    return null;
+  }
+}
+
+export async function getFilterOptions(vehicleType?: string, brandId?: number) {
+  const [cities, types, brands, models] = await Promise.all([
+    rpcJson<IdName[]>("list_cities"),
+    rpcJson<VehicleTypeInfo[]>("list_vehicle_types"),
+    rpcJson<IdName[]>("list_brands", { p_vehicle_type: vehicleType ?? null }),
+    brandId ? rpcJson<IdName[]>("list_models", { p_brand: brandId, p_vehicle_type: vehicleType ?? null }) : Promise.resolve(null),
+  ]);
+  return { cities: cities ?? [], types: types ?? [], brands: brands ?? [], models: models ?? [] };
+}
+
+// Kod → görünen ad (yakıt, vites, kasa, çekiş, renk, motor)
+export type OptionLabels = Record<string, Record<string, string>>;
+export async function getOptionLabels(vehicleType: string | null): Promise<OptionLabels> {
+  const engine = vehicleType === "motorsiklet_utv_atv" ? "engine_moto" : "engine_car";
+  const groups = ["fuel", "gear", "body", "drive", "color", engine];
+  const lists = await Promise.all(groups.map((g) => rpcJson<{ code: string; label: string }[]>("list_options", { p_group: g })));
+  const out: OptionLabels = {};
+  groups.forEach((g, i) => {
+    const key = g.startsWith("engine") ? "engine" : g;
+    out[key] = Object.fromEntries((lists[i] ?? []).map((o) => [o.code, o.label]));
+  });
+  return out;
+}

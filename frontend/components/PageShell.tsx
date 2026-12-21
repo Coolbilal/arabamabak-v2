@@ -4,12 +4,12 @@ import SiteHeader from "./SiteHeader";
 import SiteFooter from "./SiteFooter";
 
 // Üyelik ve hesap sayfalarının ortak çerçevesi (üst menü + dar içerik alanı + alt bilgi)
-export default async function PageShell({ children, wide }: { children: ReactNode; wide?: boolean }) {
+export default async function PageShell({ children, wide, full }: { children: ReactNode; wide?: boolean; full?: boolean }) {
   const theme = await getTheme();
   return (
     <>
       <SiteHeader theme={theme} />
-      <main className={wide ? "pg pg-wide" : "pg"}>{children}</main>
+      <main className={full ? "pg pg-full" : wide ? "pg pg-wide" : "pg"}>{children}</main>
       <SiteFooter />
     </>
   );
