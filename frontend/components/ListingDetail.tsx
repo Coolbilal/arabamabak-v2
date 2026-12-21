@@ -11,6 +11,7 @@ import Countdown from "./Countdown";
 import LiveBid from "./LiveBid";
 import AutoRefresh from "./AutoRefresh";
 import BidPanel from "./BidPanel";
+import ViewerCount from "./ViewerCount";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -56,6 +57,7 @@ function groupFeatures(list: ListingDetailData["features"]) {
 
 function AuctionBox({ a }: { a: AuctionInfo }) {
   const bidding = a.status === "live" || a.status === "scheduled";
+  const last = a.last_bids[0];
   const now = new Date(a.server_now);
   const live = a.status === "live";
   const scheduled = a.status === "scheduled";
@@ -68,6 +70,11 @@ function AuctionBox({ a }: { a: AuctionInfo }) {
           <>
             <div><small>Güncel teklif</small><LiveBid price={a.current_price} /></div>
             <div><small>Kalan süre</small><Countdown endsAt={a.ends_at} /></div>
+            {last && (
+              <div className="ab-last"><small>Son teklif</small>
+                <strong>{last.bidder ? `${last.bidder.first_name}${last.bidder.from_city ? `, ${last.bidder.from_city}` : ""}` : "Üye"}</strong>
+              </div>
+            )}
           </>
         )}
         {scheduled && (
@@ -171,6 +178,7 @@ export default async function ListingDetail({ id }: { id: string }) {
       <nav className="crumbs" aria-label="Yol">
         <Link href="/">Anasayfa</Link> <span aria-hidden="true">›</span> <Link href="/ilanlar">İlanlar</Link>
         {l.public_code && <span className="code"> · {l.public_code}</span>}
+        <ViewerCount id={l.id} />
       </nav>
       {l.status !== "live" && (
         <p className="alert alert-info">{NOT_PUBLIC[l.status] ?? "Bu ilan herkese açık değil."} Yalnızca sen ve yöneticiler görebilirsin.</p>
