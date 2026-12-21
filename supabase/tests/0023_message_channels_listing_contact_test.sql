@@ -927,7 +927,8 @@ values ('70000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-0000000
 insert into auction.sale_records (auction_id, listing_id, seller_id, buyer_id, price, module_fee, auto_confirmed)
 values ('70000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000e2', 101000, 500, false);
 
--- ücretsiz ilan, varsayılan (members): ziyaretçi giriş ister, üye görür
+update core.settings set value = '"members"' where key = 'listing.free_contact_visibility';
+-- ücretsiz ilan, members modu: ziyaretçi giriş ister, üye görür
 set local role anon;
 select set_config('request.jwt.claims', '', true);
 do $$ declare j jsonb; begin

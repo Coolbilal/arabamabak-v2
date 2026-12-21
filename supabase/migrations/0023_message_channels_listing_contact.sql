@@ -174,10 +174,10 @@ revoke execute on function api.unread_message_count() from public, anon;
 grant execute on function api.unread_message_count() to authenticated;
 
 -- ---------- 3) İlan iletişim alanı ----------
--- Ücretsiz ilanda satıcı bilgisi kime açık: 'all' (herkes) ya da 'members' (giriş yapmış üyeler)
+-- Ücretsiz ilanda satıcı bilgisi kime açık: 'all' (herkes, varsayılan) ya da 'members' (giriş yapmış üyeler)
 insert into core.settings (key, value, value_type, area, is_public, description)
-values ('listing.free_contact_visibility', '"members"', 'text', 'settings', false,
-        'Ücretsiz ilanda satıcı iletişim bilgisi kime açık: all = herkes, members = yalnızca giriş yapmış üyeler')
+values ('listing.free_contact_visibility', '"all"', 'text', 'settings', false,
+        'Ücretsiz ilanda satıcı iletişim bilgisi kime açık: all = herkes, members = yalnızca giriş yapmış üyeler (varsayılan: all, ilan verirken satıcı bilgilerinin yayınlanmasını kabul eder)')
 on conflict (key) do nothing;
 
 create or replace function core.check_free_contact_setting() returns trigger
