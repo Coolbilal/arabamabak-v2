@@ -45,7 +45,7 @@ grant all on ids to anon, authenticated;
 -- 1) Modül kapalıyken kurumsal başvuru yapılamaz
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
 do $$ begin
-  begin perform api.apply_corporate('Galeri A Otomotiv Ltd', 'Galeri A', 'Kadıköy', '1234567890', 'Ali Veli', '10000000146', 'docs/vergi1.pdf', 'docs/eids1.pdf');
+  begin perform api.apply_corporate('Galeri A Otomotiv Ltd', 'Galeri A', 'Kadıköy', '1234567890', 'Ali Veli', '10000000146', '00000000-0000-0000-0000-0000000000d1/vergi1.pdf', '00000000-0000-0000-0000-0000000000d1/eids1.pdf');
     raise exception 'kapalı modülde başvuru alındı';
   exception when insufficient_privilege then null; end;
 end $$;
@@ -55,17 +55,17 @@ update core.module_flags set enabled = true where module in ('corporate', 'aucti
 -- 2) Başvuru doğrulamaları
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
 do $$ begin
-  begin perform api.apply_corporate('Galeri A Otomotiv Ltd', 'Galeri A', 'Kadıköy', '1234567890', 'Ali Veli', '10000000147', 'docs/vergi1.pdf', 'docs/eids1.pdf');
+  begin perform api.apply_corporate('Galeri A Otomotiv Ltd', 'Galeri A', 'Kadıköy', '1234567890', 'Ali Veli', '10000000147', '00000000-0000-0000-0000-0000000000d1/vergi1.pdf', '00000000-0000-0000-0000-0000000000d1/eids1.pdf');
     raise exception 'geçersiz T.C. kabul edildi';
   exception when invalid_parameter_value then null; end;
-  begin perform api.apply_corporate('Galeri A Otomotiv Ltd', 'Galeri A', 'Kadıköy', '12345', 'Ali Veli', '10000000146', 'docs/vergi1.pdf', 'docs/eids1.pdf');
+  begin perform api.apply_corporate('Galeri A Otomotiv Ltd', 'Galeri A', 'Kadıköy', '12345', 'Ali Veli', '10000000146', '00000000-0000-0000-0000-0000000000d1/vergi1.pdf', '00000000-0000-0000-0000-0000000000d1/eids1.pdf');
     raise exception 'geçersiz vergi no kabul edildi';
   exception when invalid_parameter_value then null; end;
-  begin perform api.apply_corporate('Galeri A Otomotiv Ltd', 'Galeri A', 'Kadıköy', '1234567890', 'Ali Veli', '10000000146', '', 'docs/eids1.pdf');
+  begin perform api.apply_corporate('Galeri A Otomotiv Ltd', 'Galeri A', 'Kadıköy', '1234567890', 'Ali Veli', '10000000146', '', '00000000-0000-0000-0000-0000000000d1/eids1.pdf');
     raise exception 'belgesiz başvuru kabul edildi';
   exception when invalid_parameter_value then null; end;
-  perform api.apply_corporate('Galeri A Otomotiv Ltd', 'Galeri A', 'Kadıköy', '1234567890', 'Ali Veli', '10000000146', 'docs/vergi1.pdf', 'docs/eids1.pdf');
-  begin perform api.apply_corporate('Galeri A Otomotiv Ltd', 'Galeri A', 'Kadıköy', '1234567890', 'Ali Veli', '10000000146', 'docs/vergi1.pdf', 'docs/eids1.pdf');
+  perform api.apply_corporate('Galeri A Otomotiv Ltd', 'Galeri A', 'Kadıköy', '1234567890', 'Ali Veli', '10000000146', '00000000-0000-0000-0000-0000000000d1/vergi1.pdf', '00000000-0000-0000-0000-0000000000d1/eids1.pdf');
+  begin perform api.apply_corporate('Galeri A Otomotiv Ltd', 'Galeri A', 'Kadıköy', '1234567890', 'Ali Veli', '10000000146', '00000000-0000-0000-0000-0000000000d1/vergi1.pdf', '00000000-0000-0000-0000-0000000000d1/eids1.pdf');
     raise exception 'ikinci başvuru kabul edildi';
   exception when invalid_parameter_value then null; end;
   assert (api.my_corporate() ->> 'status') = 'pending';
@@ -81,10 +81,10 @@ end $$;
 -- Aynı vergi no ile ikinci başvuru olmaz; aynı yetkili T.C. ile farklı firma başvurabilir (aynı kişi sayılır)
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000d2');
 do $$ begin
-  begin perform api.apply_corporate('Başka Galeri', 'Başka', 'Çankaya', '1234567890', 'Ali Veli', '10000000146', 'docs/v2.pdf', 'docs/e2.pdf');
+  begin perform api.apply_corporate('Başka Galeri', 'Başka', 'Çankaya', '1234567890', 'Ali Veli', '10000000146', '00000000-0000-0000-0000-0000000000d2/v2.pdf', '00000000-0000-0000-0000-0000000000d2/e2.pdf');
     raise exception 'aynı vergi numarası kabul edildi';
   exception when unique_violation then null; end;
-  perform api.apply_corporate('Galeri B Ticaret Ltd', 'Galeri B', 'Çankaya', '9876543210', 'Ali Veli', '10000000146', 'docs/v2.pdf', 'docs/e2.pdf');
+  perform api.apply_corporate('Galeri B Ticaret Ltd', 'Galeri B', 'Çankaya', '9876543210', 'Ali Veli', '10000000146', '00000000-0000-0000-0000-0000000000d2/v2.pdf', '00000000-0000-0000-0000-0000000000d2/e2.pdf');
 end $$;
 reset role;
 
@@ -122,7 +122,7 @@ end $$;
 -- Reddedilen yeniden başvurabilir ve onaylanır
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000d2');
 do $$ begin
-  perform api.apply_corporate('Galeri B Ticaret Ltd', 'Galeri B', 'Çankaya', '9876543210', 'Ali Veli', '10000000146', 'docs/v2yeni.pdf', 'docs/e2.pdf');
+  perform api.apply_corporate('Galeri B Ticaret Ltd', 'Galeri B', 'Çankaya', '9876543210', 'Ali Veli', '10000000146', '00000000-0000-0000-0000-0000000000d2/v2yeni.pdf', '00000000-0000-0000-0000-0000000000d2/e2.pdf');
   assert (api.my_corporate() ->> 'status') = 'pending';
 end $$;
 reset role;

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Theme } from "@/lib/api/types";
+import HeaderAuth from "./HeaderAuth";
 
 export default function SiteHeader({ theme }: { theme: Theme }) {
   const logo = theme.logo_url || "/logo.png";
@@ -31,7 +32,7 @@ export default function SiteHeader({ theme }: { theme: Theme }) {
           </form>
           <Link href="/ekspertiz" className="btn btn-h">Ekspertiz Yaptır</Link>
           <Link href="/ilan-ver" className="btn btn-n">İlan Ver</Link>
-          <Link href="/giris" className="plain" style={{ fontSize: 14, fontWeight: 500 }}>Giriş / Üye Ol</Link>
+          <HeaderAuth />
         </div>
       </header>
     </>
