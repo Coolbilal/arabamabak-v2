@@ -320,3 +320,19 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 .wl-t{width:100%;border-collapse:collapse;font-size:14px}
 .wl-t th{background:var(--table-head);color:var(--table-head-text);text-align:left;padding:8px 10px;font-size:13px}
 .wl-t td{padding:8px 10px;border-top:1px solid #EEEBE0;white-space:nowrap}
+/* Canlı kutu düzeni: üst satır (fiyat | süre | son teklif), altta işlem ve yan bilgi */
+.ab-top{display:grid;grid-template-columns:1fr auto 1fr;gap:16px 32px;align-items:end;padding-bottom:14px;border-bottom:1px solid #EEEBE0}
+.ab-top small{display:block;font-size:12px;color:#5B5F66;margin-bottom:4px}
+.abt-price .bid,.abt-price strong.num{font-size:32px;font-weight:700}
+.abt-time{text-align:center}.abt-time .tm{font-size:26px}
+.abt-last{text-align:right}.abt-last strong{font-size:17px}
+.ab-body{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;align-items:start}
+.ab-act .bp{border-top:0;padding-top:0;margin-top:0}
+.ab-side{display:flex;flex-direction:column;gap:12px;background:color-mix(in srgb,var(--navy) 4%,#fff);border-radius:10px;padding:12px 14px}
+.ab-side .ab-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ab-none{margin:0;font-size:13px;color:#5B5F66}
+@media (max-width:820px){
+  .ab-top{grid-template-columns:1fr 1fr}
+  .abt-last{grid-column:1/-1;text-align:left}
+  .ab-body{grid-template-columns:1fr}
+}

@@ -7,9 +7,8 @@ import type { AuctionInfo, ListingDetailData } from "@/lib/api/types";
 import { formatKm, formatPrice, startLabel } from "@/lib/format";
 import { emptyParts, PART_IDS, type PartId, type PartStatus } from "@/lib/paint/schema";
 import ListingPreview, { type PreviewData } from "./ListingPreview";
-import Countdown from "./Countdown";
-import LiveBid from "./LiveBid";
 import AutoRefresh from "./AutoRefresh";
+import AuctionTop from "./AuctionTop";
 import BidPanel from "./BidPanel";
 import ViewerCount from "./ViewerCount";
 import AuctionResult from "./AuctionResult";
@@ -60,68 +59,59 @@ function AuctionBox({ a }: { a: AuctionInfo }) {
   const bidding = a.status === "live" || a.status === "scheduled";
   const last = a.last_bids[0];
   const now = new Date(a.server_now);
-  const live = a.status === "live";
-  const scheduled = a.status === "scheduled";
   const start = startLabel(a.starts_at, now);
+  const who = (b: { bidder: { first_name: string; from_city?: string | null } | null }) =>
+    b.bidder ? `${b.bidder.first_name}${b.bidder.from_city ? `, ${b.bidder.from_city}` : ""}` : "Üye";
   return (
     <section className="ab" aria-label="Açık artırma bilgisi">
-      {(live || scheduled) && <AutoRefresh seconds={2} />}
-      <div className="ab-main">
-        {live && (
-          <>
-            <div><small>Güncel teklif</small><LiveBid price={a.current_price} /></div>
-            <div><small>Kalan süre</small><Countdown endsAt={a.ends_at} /></div>
-            {last && (
-              <div className="ab-last"><small>Son teklif</small>
-                <strong>{last.bidder ? `${last.bidder.first_name}${last.bidder.from_city ? `, ${last.bidder.from_city}` : ""}` : "Üye"}</strong>
-              </div>
-            )}
-          </>
-        )}
-        {scheduled && (
-          <>
-            <div><small>Açılış fiyatı</small><strong className="num">{formatPrice(a.opening_price)}</strong></div>
-            <div><small>Başlangıç</small><span className="st"><span className="std">{start.label}</span><span className="stt">{start.time}</span></span></div>
-          </>
-        )}
-        {!live && !scheduled && (
-          <>
-            <div><small>{a.bid_count > 0 ? "Son teklif" : "Açılış fiyatı"}</small><strong className="num">{formatPrice(a.bid_count > 0 ? a.current_price : a.opening_price)}</strong></div>
-            <div><small>Durum</small><strong>Açık artırma sona erdi</strong></div>
-          </>
-        )}
-      </div>
-      {!bidding && <AuctionResult auctionId={a.id} />}
-      {bidding && (
-        <BidPanel
-          auctionId={a.id}
-          nextMin={a.next_min_bid}
-          increment={a.min_increment}
-          blockAmount={a.block_amount ?? 0}
-          moduleFee={a.module_fee ?? 0}
-          startsAt={a.starts_at}
-          endsAt={a.ends_at}
+      {bidding && <AutoRefresh seconds={2} />}
+      {bidding ? (
+        <AuctionTop
+          status={a.status} startsAt={a.starts_at} endsAt={a.ends_at}
+          openingPrice={a.opening_price} currentPrice={a.current_price} bidCount={a.bid_count}
+          startDay={start.label} startTime={start.time} lastBidder={last ? who(last) : null}
         />
-      )}
-      <dl className="ab-facts">
-        <div><dt>Teklif sayısı</dt><dd className="num">{a.bid_count}</dd></div>
-        <div><dt>Masadaki kişi</dt><dd className="num">{a.seat_count}</dd></div>
-        <div><dt>Artış tutarı</dt><dd className="num">{formatPrice(a.min_increment)}</dd></div>
-        {(live || scheduled) && <div><dt>Bir sonraki en düşük teklif</dt><dd className="num">{formatPrice(a.next_min_bid)}</dd></div>}
-      </dl>
-      {a.last_bids.length > 0 && (
-        <div className="ab-bids">
-          <h2>Son teklifler</h2>
-          <ul>
-            {a.last_bids.map((b) => (
-              <li key={b.id}>
-                <span>{b.bidder ? `${b.bidder.first_name}${b.bidder.from_city ? `, ${b.bidder.from_city}` : ""}` : "Üye"}</span>
-                <strong className="num">{formatPrice(b.amount)}</strong>
-              </li>
-            ))}
-          </ul>
+      ) : (
+        <div className="ab-top">
+          <div className="abt-price"><small>{a.bid_count > 0 ? "Son teklif" : "Açılış fiyatı"}</small><strong className="num">{formatPrice(a.bid_count > 0 ? a.current_price : a.opening_price)}</strong></div>
+          <div className="abt-time"><small>Durum</small><strong>Açık artırma sona erdi</strong></div>
+          <div className="abt-last" />
         </div>
       )}
+      <div className="ab-body">
+        <div className="ab-act">
+          {!bidding && <AuctionResult auctionId={a.id} />}
+          {bidding && (
+            <BidPanel
+              auctionId={a.id}
+              nextMin={a.next_min_bid}
+              increment={a.min_increment}
+              blockAmount={a.block_amount ?? 0}
+              moduleFee={a.module_fee ?? 0}
+              startsAt={a.starts_at}
+              endsAt={a.ends_at}
+            />
+          )}
+        </div>
+        <aside className="ab-side">
+          <dl className="ab-facts">
+            <div><dt>Teklif sayısı</dt><dd className="num">{a.bid_count}</dd></div>
+            <div><dt>Masadaki kişi</dt><dd className="num">{a.seat_count}</dd></div>
+            <div><dt>Artış tutarı</dt><dd className="num">{formatPrice(a.min_increment)}</dd></div>
+            {bidding && <div><dt>En düşük sonraki teklif</dt><dd className="num">{formatPrice(a.next_min_bid)}</dd></div>}
+          </dl>
+          <div className="ab-bids">
+            <h2>Son teklifler</h2>
+            {a.last_bids.length === 0 ? <p className="ab-none">Henüz teklif yok. İlk teklifi sen ver.</p> : (
+              <ul>
+                {a.last_bids.map((b) => (
+                  <li key={b.id}><span>{who(b)}</span><strong className="num">{formatPrice(b.amount)}</strong></li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </aside>
+      </div>
     </section>
   );
 }
