@@ -417,3 +417,16 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 .bh-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid #EEEBE0;font-size:14px}
 .bh-list li.top{background:#E9F7EC;margin:0 -8px;padding:9px 8px;border-radius:6px}
 .bh-who small{display:block;color:#5B5F66;font-size:12px}
+
+/* Canlı kutu sağ yan kutu: gri yazı, satırlar sağa-sola hizalı */
+.ab-side{color:#6B6F76;gap:10px}
+.ab-side .ab-facts{grid-template-columns:1fr;gap:0}
+.ab-side .ab-facts>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px solid #E3E0D5}
+.ab-side .ab-facts>div:last-child{border-bottom:0}
+.ab-side .ab-facts dt{font-size:13px;color:#6B6F76}
+.ab-side .ab-facts dd{margin:0;font-weight:600;font-size:14px;color:#4A4E55;text-align:right}
+.ab-side .bh-open{color:#4A4E55}
+.ab-side .ab-bids h2{font-size:13px;font-weight:600;color:#6B6F76;margin:0 0 4px}
+.ab-side .ab-bids li{font-size:13px;color:#6B6F76;border-top:1px solid #E3E0D5}
+.ab-side .ab-bids li strong{color:#4A4E55;font-weight:600}
+.ab-side .ab-none{color:#8A8E95}
