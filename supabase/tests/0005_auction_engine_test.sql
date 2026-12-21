@@ -39,7 +39,7 @@ begin
     'km',85000,'fuel','benzin','gear','manuel','body','sedan','color','beyaz','tramer_status','none'));
   perform api.verify_plate_test(v_id, p_plate, v_brand, v_model, 2018::smallint);
   perform api.set_listing_paint_parts(v_id, '{"front_bumper":"original","hood":"original","roof":"original","trunk":"original","rear_bumper":"original","front_left_fender":"original","front_right_fender":"original","rear_left_fender":"original","rear_right_fender":"original","front_left_door":"original","front_right_door":"original","rear_left_door":"original","rear_right_door":"painted"}'::jsonb);
-  for i in 1..5 loop perform api.add_listing_photo(v_id, 'p/'||v_id||'/'||i||'.jpg', i::smallint); end loop;
+  for i in 1..5 loop perform api.add_listing_photo(v_id, auth.uid()::text||'/'||v_id||'/'||i||'.jpg', i::smallint); end loop;
   perform api.submit_listing(v_id);
   return v_id;
 end $f$;
