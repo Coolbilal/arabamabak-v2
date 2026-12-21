@@ -43,6 +43,6 @@ export type ListingDetailData = {
 
 export type AuctionInfo = {
   id: string; status: string; opening_price: number; min_increment: number; current_price: number;
-  bid_count: number; next_min_bid: number; starts_at: string; ends_at: string; server_now: string; seat_count: number;
+  bid_count: number; next_min_bid: number; block_amount?: number; module_fee?: number; starts_at: string; ends_at: string; server_now: string; seat_count: number;
   last_bids: { id: number; amount: number; created_at: string; bidder: { first_name: string; from_city: string | null } | null }[];
 };

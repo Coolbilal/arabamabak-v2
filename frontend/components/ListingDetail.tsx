@@ -10,6 +10,7 @@ import ListingPreview, { type PreviewData } from "./ListingPreview";
 import Countdown from "./Countdown";
 import LiveBid from "./LiveBid";
 import AutoRefresh from "./AutoRefresh";
+import BidPanel from "./BidPanel";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -163,6 +164,18 @@ export default async function ListingDetail({ id }: { id: string }) {
         <p className="alert alert-info">{NOT_PUBLIC[l.status] ?? "Bu ilan herkese açık değil."} Yalnızca sen ve yöneticiler görebilirsin.</p>
       )}
       {auction && <AuctionBox a={auction} />}
+      {auction && (auction.status === "live" || auction.status === "scheduled") && (
+        <BidPanel
+          auctionId={auction.id}
+          status={auction.status}
+          nextMin={auction.next_min_bid}
+          increment={auction.min_increment}
+          blockAmount={auction.block_amount ?? 0}
+          moduleFee={auction.module_fee ?? 0}
+          startsAt={auction.starts_at}
+          endsAt={auction.ends_at}
+        />
+      )}
       <ListingPreview data={data} publicView />
     </div>
   );

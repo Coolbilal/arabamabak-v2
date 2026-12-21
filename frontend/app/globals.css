@@ -284,3 +284,6 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 .ab-bids h2{font-size:14px;margin:0 0 6px}
 .ab-bids ul{list-style:none;margin:0;padding:0}
 .ab-bids li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #EEEBE0;font-size:14px}
+.bp{margin-top:12px}
+.bp-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.bp-row .fld{flex:1;min-width:160px}
