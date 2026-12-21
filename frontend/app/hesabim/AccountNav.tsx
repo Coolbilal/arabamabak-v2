@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 
 const groups: { title: string; items: { href: string; label: string; icon: string }[] }[] = [
@@ -8,6 +9,7 @@ const groups: { title: string; items: { href: string; label: string; icon: strin
   { title: "İşlemlerim", items: [
     { href: "/hesabim/ilanlarim", label: "İlanlarım", icon: "🚗" },
     { href: "/hesabim/ekspertiz", label: "Ekspertiz taleplerim", icon: "🔧" },
+    { href: "/hesabim/mesajlar", label: "Mesajlarım", icon: "✉️" },
     { href: "/cuzdan", label: "Cüzdanım", icon: "💳" },
   ] },
   { title: "Takip", items: [
@@ -25,6 +27,16 @@ const groups: { title: string; items: { href: string; label: string; icon: strin
 
 export default function AccountNav() {
   const path = usePathname() ?? "";
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const pull = async () => {
+      try { const r = await createBrowserSupabase().rpc("unread_message_count"); if (alive && typeof r.data === "number") setUnread(r.data); } catch { /* sessiz */ }
+    };
+    void pull();
+    const t = setInterval(pull, 15000);
+    return () => { alive = false; clearInterval(t); };
+  }, [path]);
   async function signOut() {
     await createBrowserSupabase().auth.signOut();
     window.location.assign("/");
@@ -39,6 +51,7 @@ export default function AccountNav() {
             return (
               <Link key={i.href} href={i.href} className={on ? "acc-it on" : "acc-it"} aria-current={on ? "page" : undefined}>
                 <span aria-hidden="true">{i.icon}</span>{i.label}
+                {i.href === "/hesabim/mesajlar" && unread > 0 && <span className="acc-badge" aria-label={`${unread} okunmamış mesaj`}>{unread}</span>}
               </Link>
             );
           })}

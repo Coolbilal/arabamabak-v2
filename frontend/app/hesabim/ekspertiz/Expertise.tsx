@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
 import { rpc } from "@/lib/listing/api";
+import ExpertiseChat from "@/components/ExpertiseChat";
 
 type Row = { id: string; code: string; status: string; package_name: string; total_price: number; dealer: string; created_at: string };
 type Detail = {
@@ -15,7 +16,6 @@ type Detail = {
   delivery_mode: "valet" | "self"; appointment_at: string | null; dealer_id: string;
   reports: string[]; rating: { rating: number; comment: string | null } | null;
 };
-type Msg = { id: number; role: string; mine: boolean; name: string; body: string; at: string };
 
 const stText: Record<string, string> = {
   pending_approval: "Onay bekliyor", approved: "Onaylandı", assigned: "Vale atandı", accepted: "Vale kabul etti",
@@ -33,8 +33,6 @@ export default function Expertise() {
   const [comment, setComment] = useState("");
   const [complaint, setComplaint] = useState("");
   const [target, setTarget] = useState("dealer");
-  const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [text, setText] = useState("");
   const [place, setPlace] = useState("");
   const [carName, setCarName] = useState("");
 
@@ -51,18 +49,6 @@ export default function Expertise() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Açık talebin mesajları (5 sn'de bir yenilenir)
-  useEffect(() => {
-    if (!open) { setMsgs([]); return; }
-    let alive = true;
-    const pull = async () => {
-      const r = await createBrowserSupabase().rpc("list_expertise_messages", { p_request: open.id });
-      if (alive && Array.isArray(r.data)) setMsgs(r.data as Msg[]);
-    };
-    void pull();
-    const t = setInterval(pull, 5000);
-    return () => { alive = false; clearInterval(t); };
-  }, [open]);
 
   async function show(id: string) {
     setMsg(null);
@@ -70,7 +56,7 @@ export default function Expertise() {
     if (r.error || !r.data) return setMsg({ kind: "err", text: "Talep açılamadı." });
     const d = r.data as Detail;
     setOpen(d);
-    setStar(5); setComment(""); setComplaint(""); setText("");
+    setStar(5); setComment(""); setComplaint("");
     // il, ilçe, marka, model adları
     const sb = createBrowserSupabase();
     const [cs, ds, bs, ms] = await Promise.all([
@@ -90,16 +76,6 @@ export default function Expertise() {
     setMsg({ kind: "ok", text: ok });
     await show(open.id);
     await load();
-  }
-  async function sendMsg() {
-    if (!open || !text.trim()) return;
-    setBusy(true); setMsg(null);
-    const r = await createBrowserSupabase().rpc("send_expertise_message", { p_request: open.id, p_body: text.trim() });
-    setBusy(false);
-    if (r.error) return setMsg({ kind: "err", text: r.error.message });
-    setText("");
-    const l = await createBrowserSupabase().rpc("list_expertise_messages", { p_request: open.id });
-    if (Array.isArray(l.data)) setMsgs(l.data as Msg[]);
   }
   async function downloadReport(path: string) {
     setMsg(null);
@@ -162,19 +138,8 @@ export default function Expertise() {
 
         <section className="card card-wide">
           <h2>Mesajlar</h2>
-          <p className="sub" style={{ marginTop: 0 }}>Vale, bayi ve arabamabak.com ekibiyle bu talep üzerinden yazışabilir, soru sorabilirsin.</p>
-          <div className="xp-chat" aria-live="polite">
-            {msgs.length === 0 ? <p className="sub" style={{ margin: 0 }}>Henüz mesaj yok.</p> : msgs.map((m) => (
-              <div key={m.id} className={"xp-m" + (m.mine ? " me" : "")}><small>{m.name} · {dt.format(new Date(m.at))}</small>{m.body}</div>
-            ))}
-          </div>
-          {["completed", "cancelled"].includes(open.status) ? <p className="sub" style={{ margin: 0 }}>Bu talep kapandığı için yeni mesaj yazılamaz.</p> : (
-            <div className="xp-send">
-              <input value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} placeholder="Mesajını yaz…" aria-label="Mesaj"
-                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void sendMsg(); } }} />
-              <button type="button" className="btn btn-p" disabled={busy || !text.trim()} onClick={sendMsg}>Gönder</button>
-            </div>
-          )}
+          <p className="sub" style={{ marginTop: 0 }}>Mesajı kime yazacağını seçebilirsin: vale, bayi ya da arabamabak.com. Tüm yazışmalar ayrıca <Link href={`/hesabim/mesajlar?id=${open.id}`}>Mesajlarım</Link> sayfasında da görünür.</p>
+          <ExpertiseChat requestId={open.id} closed={["completed", "cancelled"].includes(open.status)} hasValet={!!open.valet && open.delivery_mode === "valet"} />
         </section>
 
         {open.status === "completed" && open.delivery_mode === "valet" && (

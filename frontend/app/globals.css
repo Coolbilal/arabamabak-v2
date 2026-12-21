@@ -453,3 +453,24 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 .xp-slot:hover:not(:disabled){border-color:#14295A}
 .xp-slot.on{background:#14295A;color:#fff;border-color:#14295A}
 .xp-slot:disabled{background:#F1F2F5;color:#9AA0AB;text-decoration:line-through;cursor:not-allowed}
+
+.xp-to{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 0 6px;font-size:14px}
+.xp-to label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.acc-badge{margin-left:auto;background:#C62828;color:#fff;border-radius:999px;min-width:20px;padding:1px 7px;font-size:12px;font-weight:700;text-align:center}
+.mg-wrap{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;align-items:start}
+.mg-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.mg-it{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;border:1px solid #DDD9CB;background:#fff;border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer}
+.mg-it:hover{border-color:#14295A}.mg-it.on{border-color:#14295A;background:color-mix(in srgb,var(--navy) 5%,#fff)}
+.mg-top{display:flex;justify-content:space-between;align-items:center}
+.mg-badge{background:#C62828;color:#fff;border-radius:999px;min-width:20px;padding:1px 7px;font-size:12px;font-weight:700;text-align:center}
+.mg-sub{font-size:12px;color:#5B5F66}.mg-last{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mg-it small{color:#7A7F88;font-size:11px}
+.mg-chat{border:1px solid #DDD9CB;border-radius:10px;padding:14px;background:#fff;min-height:240px}
+@media (max-width:760px){.mg-wrap{grid-template-columns:1fr}}
+
+.lc{display:flex;flex-direction:column;gap:4px;border:1px solid #DDD9CB;border-radius:10px;padding:12px 14px;margin:10px 0;background:#fff}
+.lc strong.lc-t{font-size:14px;color:#14295A}
+.lc .lc-v{font-weight:700;font-size:16px}
+.lc.sealed{background:repeating-linear-gradient(135deg,#FFF8D6 0 10px,#FFF3BD 10px 20px);border-color:#E6C84A}
+.lc .lc-env{font-size:28px;line-height:1}
+.lc .lc-note{font-size:12px;color:#5B5F66;margin:0}

@@ -13,6 +13,7 @@ import BidPanel from "./BidPanel";
 import ViewerCount from "./ViewerCount";
 import FavoriteButton from "./FavoriteButton";
 import ShareBar from "./ShareBar";
+import ListingContact from "./ListingContact";
 import BidHistory from "./BidHistory";
 import AuctionResult from "./AuctionResult";
 
@@ -181,7 +182,7 @@ export default async function ListingDetail({ id }: { id: string }) {
       <ListingPreview
         data={data}
         publicView
-        extra={<><FavoriteButton listingId={l.id} />{l.status === "live" && <ShareBar title={l.title || "arabamabak.com ilanı"} />}</>}
+        extra={<><ListingContact listingId={l.id} /><FavoriteButton listingId={l.id} />{l.status === "live" && <ShareBar title={l.title || "arabamabak.com ilanı"} />}</>}
       />
     </div>
   );
