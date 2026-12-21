@@ -36,6 +36,7 @@ export default function HeaderAuth() {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 12, fontSize: 14, fontWeight: 500 }}>
       <Link href="/hesabim" className="plain">{user.name}</Link>
+      <Link href="/cuzdan" className="plain">Cüzdan</Link>
       <button type="button" className="linkbtn" onClick={signOut}>Çıkış</button>
     </span>
   );

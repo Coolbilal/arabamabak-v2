@@ -202,6 +202,7 @@ export default function BidPanel(props: {
       {signedIn && wallet && (
         <p className="bp-wallet">
           Cüzdan: kullanılabilir <strong>{formatPrice(wallet.available)}</strong> · bloke <strong>{formatPrice(wallet.held)}</strong>
+          · <Link href="/cuzdan">Bakiye yükle</Link>
         </p>
       )}
       {seat.seated && (
