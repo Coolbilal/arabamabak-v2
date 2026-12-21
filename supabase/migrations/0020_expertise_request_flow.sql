@@ -318,9 +318,9 @@ begin
   v_title := case new.status
     when 'approved' then 'Ekspertiz talebin onaylandı'
     when 'assigned' then 'Ekspertiz talebine vale atandı'
-    when 'picked_up' then 'Araçın teslim alındı'
+    when 'picked_up' then 'Aracın teslim alındı'
     when 'report_uploaded' then 'Ekspertiz raporun hazır'
-    when 'valet_done' then 'Araçın sana teslim edildi'
+    when 'valet_done' then 'Aracın sana teslim edildi'
     when 'completed' then 'Ekspertiz talebin tamamlandı'
     when 'cancelled' then 'Ekspertiz talebin iptal edildi'
   end;
