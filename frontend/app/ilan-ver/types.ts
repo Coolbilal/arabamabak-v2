@@ -9,4 +9,5 @@ export type Ctx = {
   reload: () => Promise<void>;   // sunucudaki taslağı yeniden okur
   next: () => void;
   back: () => void;
+  goto: (step: number) => void;
 };

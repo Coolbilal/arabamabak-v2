@@ -1,8 +1,7 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { formatPrice } from "@/lib/format";
-import { num, rpc } from "@/lib/listing/api";
+import { rpc } from "@/lib/listing/api";
 import { Nav } from "./Steps";
 import type { Ctx } from "./types";
 
@@ -63,62 +62,5 @@ export function StepPrice({ sb, d, patch, next, back }: Ctx) {
       <label className="chk"><input type="checkbox" checked={swap} onChange={(e) => setSwap(e.target.checked)} />Takas olur</label>
       <Nav busy={busy} back={back} />
     </form>
-  );
-}
-
-// ---------- 7) Özet ve gönder ----------
-export function StepReview({ sb, d, settings, back }: Ctx) {
-  const auction = d.kind === "auction";
-  const fee = num(settings, "auction.listing_fee", 0);
-  const [ok, setOk] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const [result, setResult] = useState<string | null>(null);
-
-  async function submit() {
-    setErr(null);
-    if (!ok) return setErr("Bilgilerin doğru olduğunu onayla.");
-    setBusy(true);
-    const { data, error } = await rpc<string>(sb, "submit_listing", { p_id: d.id });
-    setBusy(false);
-    if (error) return setErr(error);
-    setResult(String(data));
-  }
-
-  if (result) {
-    return (
-      <div>
-        <h2>{result === "live" ? "İlanın yayında" : "İlanın onaya gönderildi"}</h2>
-        <div className="alert alert-ok">
-          {result === "live" ? "İlanın yayına alındı." : "İlanın yönetici onayına gönderildi. Onaylanınca yayına girer."}
-        </div>
-        <div className="wiz-nav"><Link href="/" className="btn btn-ghost">Anasayfa</Link><Link href="/hesabim" className="btn btn-n">Hesabım</Link></div>
-      </div>
-    );
-  }
-  return (
-    <div>
-      <h2>Özet ve gönder</h2>
-      {err && <div className="alert alert-err" role="alert">{err}</div>}
-      <dl className="sum">
-        <dt>İlan türü</dt><dd>{auction ? "Açık artırma" : "Ücretsiz ilan"}</dd>
-        <dt>Araç</dt><dd>{d.brand} {d.model} {d.modelYear}</dd>
-        <dt>Kilometre</dt><dd>{d.km ? Number(d.km).toLocaleString("tr-TR") : "-"}</dd>
-        <dt>Başlık</dt><dd>{d.title}</dd>
-        <dt>{auction ? "Açılış fiyatı" : "Fiyat"}</dt><dd>{d.price ? formatPrice(Number(d.price)) : "-"}</dd>
-        <dt>Fotoğraf</dt><dd>{d.photos.length}</dd>
-      </dl>
-      <div className="fee-box">
-        {auction
-          ? (fee > 0 ? <>İlan ücreti <strong>{formatPrice(fee)}</strong> cüzdanından düşülür. Paket hakkın varsa ücret alınmaz.</> : <>Bu ilan için ilan ücreti yok.</>)
-          : <>Ücretsiz ilan hakkından 1 hak kullanılır.</>}
-        <br />İlan gönderildikten sonra düzenlenemez.
-      </div>
-      <label className="chk"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />Girdiğim bilgilerin doğru olduğunu onaylıyorum.</label>
-      <div className="wiz-nav">
-        <button type="button" className="btn btn-ghost" onClick={back}>Geri</button>
-        <button type="button" className="btn btn-p" onClick={submit} disabled={busy}>{busy ? "Gönderiliyor…" : "İlanı gönder"}</button>
-      </div>
-    </div>
   );
 }

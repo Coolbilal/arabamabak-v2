@@ -13,9 +13,14 @@ type Props = {
 
 // Boya ve değişen şeması. Parçaya dokun, altından durumunu seç. Liste olarak da düzenlenebilir.
 export default function PaintSchema({ value, onChange, schema = DEFAULT_PAINT_SCHEMA }: Props) {
-  const [active, setActive] = useState<PartId | null>(null);
+  const [last, setLast] = useState<PartId | null>(null);
   const editable = !!onChange;
   const set = (p: PartId, s: PartStatus) => onChange?.({ ...value, [p]: s });
+  // Her dokunuşta bir sonraki duruma geçer: Orijinal → Lokal boyalı → Boyalı → Değişen → Orijinal
+  const cycle = (p: PartId) => {
+    const nxt = STATUS_IDS[(STATUS_IDS.indexOf(value[p]) + 1) % STATUS_IDS.length];
+    set(p, nxt); setLast(p);
+  };
   const pat = "wm-" + schema.watermark.replace(/[^a-z0-9]/gi, "");
 
   return (
@@ -34,11 +39,11 @@ export default function PaintSchema({ value, onChange, schema = DEFAULT_PAINT_SC
             {PART_IDS.map((p) => (
               <path
                 key={p} d={schema.parts[p]} fill={STATUS_COLOR[value[p]]}
-                className={"paint-part" + (active === p ? " on" : "") + (editable ? " ed" : "")}
+                className={"paint-part" + (last === p ? " on" : "") + (editable ? " ed" : "")}
                 role={editable ? "button" : undefined} tabIndex={editable ? 0 : undefined}
                 aria-label={`${PART_LABEL[p]}: ${STATUS_LABEL[value[p]]}`}
-                onClick={() => editable && setActive(p)}
-                onKeyDown={(e) => { if (editable && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setActive(p); } }}
+                onClick={() => editable && cycle(p)}
+                onKeyDown={(e) => { if (editable && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); cycle(p); } }}
               />
             ))}
           </g>
@@ -53,22 +58,12 @@ export default function PaintSchema({ value, onChange, schema = DEFAULT_PAINT_SC
 
       {editable && (
         <div className="paint-side">
-          <p className="paint-hint">
-            {active ? <>Seçili parça: <strong>{PART_LABEL[active]}</strong></> : "Durumunu değiştirmek için çizimde bir parçaya dokun."}
+          <p className="paint-hint" aria-live="polite">
+            {last ? <><strong>{PART_LABEL[last]}</strong>: {STATUS_LABEL[value[last]]}</> : "Çizimde bir parçaya dokun. Her dokunuşta durum değişir."}
           </p>
-          <div className="paint-btns">
-            {STATUS_IDS.map((s) => (
-              <button
-                key={s} type="button" disabled={!active}
-                className={"pb" + (active && value[active] === s ? " on" : "")}
-                onClick={() => active && set(active, s)}
-              >
-                <i style={{ background: STATUS_COLOR[s] }} />{STATUS_LABEL[s]}
-              </button>
-            ))}
-          </div>
+          <p className="paint-steps">Orijinal → Lokal boyalı → Boyalı → Değişen → Orijinal. Dokunmadığın parça orijinal sayılır.</p>
           <details className="paint-list">
-            <summary>Liste olarak düzenle</summary>
+            <summary>Elle seç (liste)</summary>
             {PART_IDS.map((p) => (
               <label key={p} className="paint-row">
                 <span>{PART_LABEL[p]}</span>

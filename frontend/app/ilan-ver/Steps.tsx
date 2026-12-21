@@ -81,6 +81,7 @@ export function StepInfo({ sb, d, patch, next, back }: Ctx) {
   const moto = d.vehicleType === "motorsiklet_utv_atv";
   const [o, setO] = useState<Record<string, Opt[]>>({});
   const [subs, setSubs] = useState<Named[]>([]);
+  const [subOther, setSubOther] = useState(false);
   const [f, setF] = useState({ sub: d.subModelName, engine: d.engine, fuel: d.fuel, gear: d.gear, body: d.body, drive: d.drive, color: d.color, km: d.km });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -90,7 +91,11 @@ export function StepInfo({ sb, d, patch, next, back }: Ctx) {
       const groups = ["fuel", "gear", "body", "drive", "color", moto ? "engine_moto" : "engine_car"];
       const res = await Promise.all(groups.map((g) => rpc<Opt[]>(sb, "list_options", { p_group: g })));
       setO(Object.fromEntries(groups.map((g, i) => [g, res[i].data ?? []])));
-      if (d.modelId) setSubs((await rpc<Named[]>(sb, "list_sub_models", { p_model: d.modelId })).data ?? []);
+      if (d.modelId) {
+        const list = (await rpc<Named[]>(sb, "list_sub_models", { p_model: d.modelId })).data ?? [];
+        setSubs(list);
+        if (d.subModelName && !list.some((x) => x.name === d.subModelName)) setSubOther(true);
+      }
     })();
   }, [sb, moto, d.modelId]);
 
@@ -122,8 +127,21 @@ export function StepInfo({ sb, d, patch, next, back }: Ctx) {
       <p className="sub" style={{ marginTop: 0 }}>{d.brand} {d.model} · {d.modelYear}</p>
       <Err m={err} />
       <div className="fld"><label htmlFor="sub">Alt model / paket (isteğe bağlı)</label>
-        <input id="sub" list="sublist" value={f.sub} onChange={(e) => setF({ ...f, sub: e.target.value })} placeholder="Örn. 1.6 TDI Comfortline" />
-        <datalist id="sublist">{subs.map((s) => <option key={s.id} value={s.name} />)}</datalist></div>
+        {subs.length > 0 && (
+          <select id="sub" value={subOther ? "__other" : f.sub} onChange={(e) => {
+            if (e.target.value === "__other") { setSubOther(true); setF({ ...f, sub: "" }); }
+            else { setSubOther(false); setF({ ...f, sub: e.target.value }); }
+          }}>
+            <option value="">Seç</option>
+            {subs.map((x) => <option key={x.id} value={x.name}>{x.name}</option>)}
+            <option value="__other">Listede yok, kendim yazacağım</option>
+          </select>
+        )}
+        {(subs.length === 0 || subOther) && (
+          <input id={subs.length === 0 ? "sub" : "sub-other"} value={f.sub} maxLength={80} onChange={(e) => setF({ ...f, sub: e.target.value })}
+                 placeholder="Örn. 1.6 TDI Comfortline" aria-label="Alt model" />
+        )}
+        {subs.length === 0 && <small>Bu model için hazır liste yok, kendin yazabilirsin.</small>}</div>
       <div className="grid2">
         {sel("fuel", "fuel", "Yakıt")}
         {sel("gear", "gear", "Vites")}

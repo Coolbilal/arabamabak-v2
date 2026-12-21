@@ -6,9 +6,10 @@ import { draftFromListing, rpc, type Draft, type Kind, type Named, type PublicSe
 import type { Ctx } from "./types";
 import { StepCondition, StepInfo, StepLocation, StepPlate } from "./Steps";
 import { StepPhotos } from "./StepPhotos";
-import { StepPrice, StepReview } from "./StepPriceReview";
+import { StepPrice } from "./StepPriceReview";
+import { StepReview } from "./StepReview";
 
-const TITLES = ["Başla", "Plaka", "Araç bilgileri", "Konum", "Durum", "Fotoğraflar", "Fiyat", "Özet"];
+const TITLES = ["Başla", "Plaka", "Araç bilgileri", "Konum", "Durum", "Fotoğraflar", "Fiyat", "Önizleme"];
 
 type Quota = { year_limit: number; year_used: number; year_remaining: number; max_live: number; live_now: number; can_submit_free: boolean };
 
@@ -62,6 +63,7 @@ export default function ListingWizard() {
     sb, d, settings, patch, reload,
     next: () => { setStep((s) => Math.min(s + 1, TITLES.length - 1)); window.scrollTo({ top: 0 }); },
     back: () => { setStep((s) => Math.max(s - 1, 1)); window.scrollTo({ top: 0 }); },
+    goto: (n: number) => { setStep(Math.min(Math.max(n, 1), TITLES.length - 1)); window.scrollTo({ top: 0 }); },
   } : null;
 
   return (
