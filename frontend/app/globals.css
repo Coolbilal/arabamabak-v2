@@ -299,3 +299,12 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 .pv-n{font-weight:400;color:#5B5F66;font-size:13px}
 .pv-grp ul{margin:8px 0 0;padding-left:34px;columns:2;font-size:14px;line-height:1.7}
 @media (max-width:640px){.pv-grp ul{columns:1}}
+.ring-wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ring{position:relative;width:112px;height:112px;flex:0 0 auto}
+.ring svg{display:block}
+.ring-bg{fill:none;stroke:#E6E2D3;stroke-width:8}
+.ring-fg{fill:none;stroke:var(--accent);stroke-width:8;stroke-linecap:round;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 80%,transparent))}
+.ring-t{position:absolute;inset:0;display:flex;align-items:baseline;justify-content:center;padding-top:34px;font-variant-numeric:tabular-nums}
+.ring-t b{font-size:34px;line-height:1}
+.ring-t small{font-size:14px;margin-left:1px}
+@media (prefers-reduced-motion:reduce){.ring-fg{filter:none}}

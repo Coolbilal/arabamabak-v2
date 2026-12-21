@@ -6,6 +6,26 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
 import { useNow } from "./ticker";
 
+const PRE_MS = 60_000;
+
+// Başlamadan önceki son 60 saniye: halka şeklinde geri sayım (salise dahil).
+function PreStartRing({ startsAt, now }: { startsAt: number; now: number }) {
+  const left = Math.max(0, startsAt - now);
+  const R = 44, C = 2 * Math.PI * R;
+  const frac = Math.min(1, left / PRE_MS);
+  const sec = Math.floor(left / 1000);
+  const cs = String(Math.floor((left % 1000) / 10)).padStart(2, "0");
+  return (
+    <div className="ring" role="timer" aria-label={`Açık artırmanın başlamasına ${sec} saniye`}>
+      <svg viewBox="0 0 100 100" width="112" height="112" aria-hidden="true">
+        <circle cx="50" cy="50" r={R} className="ring-bg" />
+        <circle cx="50" cy="50" r={R} className="ring-fg" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} transform="rotate(-90 50 50)" />
+      </svg>
+      <span className="ring-t num" suppressHydrationWarning><b>{sec}</b><small>.{cs}</small></span>
+    </div>
+  );
+}
+
 type Seat = { seated: boolean; is_last_bidder?: boolean; can_leave?: boolean };
 
 // Canlı kutunun içinde: "Masaya otur" ⇄ "Masadan ayrıl" düğmesi ve teklif alanı.
@@ -55,6 +75,8 @@ export default function BidPanel(props: {
   useEffect(() => { if (!touched) setAmount(nextMin); }, [nextMin, touched]);
 
   const started = now !== 0 && new Date(startsAt).getTime() <= now;
+  const preMs = now === 0 ? Infinity : new Date(startsAt).getTime() - now;
+  const showRing = now !== 0 && preMs > 0 && preMs <= PRE_MS;
   const ended = now !== 0 && new Date(endsAt).getTime() <= now;
 
   async function run(fn: () => PromiseLike<{ error: { message?: string } | null }>, done: string) {
@@ -92,6 +114,14 @@ export default function BidPanel(props: {
     <div className="bp" aria-label="Masa ve teklif">
       {msg && <p className={`alert ${msg.t === "ok" ? "alert-ok" : "alert-err"}`} role="status" style={{ margin: 0 }}>{msg.s}</p>}
 
+      {showRing && (
+        <div className="ring-wrap">
+          <PreStartRing startsAt={new Date(startsAt).getTime()} now={now} />
+          <p style={{ margin: 0, fontSize: 14 }}>
+            <strong>Açık artırma başlıyor.</strong> Yerini almak için masaya otur; teklif alanı süre sıfırlanınca açılır.
+          </p>
+        </div>
+      )}
       <div className="bp-row">
         {signedIn === false ? (
           <Link href={loginHref} className="btn btn-l">Masaya otur</Link>
