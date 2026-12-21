@@ -31,7 +31,7 @@ export default function ListingPreview({ data, onEdit, publicView }: Props) {
   const Miss = ({ children }: { children: ReactNode }) => (publicView ? <span className="muted">-</span> : <MissMark>{children}</MissMark>);
   const [cur, setCur] = useState(0);
   const edit = (step: number, text = "Düzenle") =>
-    onEdit ? <button type="button" className="pv-edit" onClick={() => onEdit(step)}>{text}</button> : null;
+    onEdit ? <button type="button" className="pv-edit" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(step); }}>{text}</button> : null;
   const auction = data.kind === "auction";
   const where = [data.city, data.district].filter(Boolean).join(" / ");
   const marked = PART_IDS.filter((p) => data.paint[p] !== "original");
@@ -84,8 +84,8 @@ export default function ListingPreview({ data, onEdit, publicView }: Props) {
         </section>
       </div>
 
-      <section className="pv-sec" aria-label="Boya ve değişen durumu">
-        <h2>Boya ve değişen durumu {edit(4)}</h2>
+      <details className="pv-sec pv-fold" open>
+        <summary><h2>Boya ve değişen durumu {edit(4)}</h2></summary>
         {!data.paintSet && <p><Miss>Boya ve değişen durumu henüz kaydedilmedi.</Miss> {edit(4, "Tamamla")}</p>}
         <div className="pv-paint">
           <PaintSchema value={data.paint} />
@@ -95,23 +95,26 @@ export default function ListingPreview({ data, onEdit, publicView }: Props) {
               : <ul className="pv-parts">{marked.map((p) => <li key={p}><strong>{PART_LABEL[p]}</strong>: {STATUS_LABEL[data.paint[p]]}</li>)}</ul>}
           </div>
         </div>
-      </section>
+      </details>
 
-      <section className="pv-sec" aria-label="Donanım">
-        <h2>Donanım ve özellikler {edit(5)}</h2>
+      <details className="pv-sec pv-fold" open>
+        <summary><h2>Donanım ve özellikler {edit(5)}</h2></summary>
         {data.features.length === 0
           ? <p className="pv-none">{publicView ? "Donanım bilgisi girilmemiş." : "Donanım işaretlenmedi. İstersen aracındaki donanımları ekleyebilirsin."}</p>
           : <div className="pv-feats">{data.features.map((g) => (
-              <div key={g.group}><h3>{g.group}</h3><ul>{g.items.map((x) => <li key={x}>{x}</li>)}</ul></div>
+              <details key={g.group} className="pv-grp">
+                <summary><h3>{g.group} <span className="pv-n">({g.items.length})</span></h3></summary>
+                <ul>{g.items.map((x) => <li key={x}>{x}</li>)}</ul>
+              </details>
             ))}</div>}
-      </section>
+      </details>
 
-      <section className="pv-sec" aria-label="Açıklama">
-        <h2>Açıklama {edit(7)}</h2>
+      <details className="pv-sec pv-fold" open>
+        <summary><h2>Açıklama {edit(7)}</h2></summary>
         {data.description.trim().length >= 20
           ? <p className="pv-desc">{data.description}</p>
           : <p><Miss>Açıklama eksik ya da çok kısa (en az 20 karakter).</Miss></p>}
-      </section>
+      </details>
       <p className="pv-note">Plaka güvenliğiniz için ilan sayfasında yazı olarak gösterilmez.</p>
     </article>
   );

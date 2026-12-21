@@ -55,6 +55,7 @@ function groupFeatures(list: ListingDetailData["features"]) {
 }
 
 function AuctionBox({ a }: { a: AuctionInfo }) {
+  const bidding = a.status === "live" || a.status === "scheduled";
   const now = new Date(a.server_now);
   const live = a.status === "live";
   const scheduled = a.status === "scheduled";
@@ -82,6 +83,17 @@ function AuctionBox({ a }: { a: AuctionInfo }) {
           </>
         )}
       </div>
+      {bidding && (
+        <BidPanel
+          auctionId={a.id}
+          nextMin={a.next_min_bid}
+          increment={a.min_increment}
+          blockAmount={a.block_amount ?? 0}
+          moduleFee={a.module_fee ?? 0}
+          startsAt={a.starts_at}
+          endsAt={a.ends_at}
+        />
+      )}
       <dl className="ab-facts">
         <div><dt>Teklif sayısı</dt><dd className="num">{a.bid_count}</dd></div>
         <div><dt>Masadaki kişi</dt><dd className="num">{a.seat_count}</dd></div>
@@ -164,18 +176,6 @@ export default async function ListingDetail({ id }: { id: string }) {
         <p className="alert alert-info">{NOT_PUBLIC[l.status] ?? "Bu ilan herkese açık değil."} Yalnızca sen ve yöneticiler görebilirsin.</p>
       )}
       {auction && <AuctionBox a={auction} />}
-      {auction && (auction.status === "live" || auction.status === "scheduled") && (
-        <BidPanel
-          auctionId={auction.id}
-          status={auction.status}
-          nextMin={auction.next_min_bid}
-          increment={auction.min_increment}
-          blockAmount={auction.block_amount ?? 0}
-          moduleFee={auction.module_fee ?? 0}
-          startsAt={auction.starts_at}
-          endsAt={auction.ends_at}
-        />
-      )}
       <ListingPreview data={data} publicView />
     </div>
   );

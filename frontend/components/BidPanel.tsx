@@ -8,9 +8,10 @@ import { useNow } from "./ticker";
 
 type Seat = { seated: boolean; is_last_bidder?: boolean; can_leave?: boolean };
 
-// "Masaya otur", teklif verme ve masadan ayrılma. Tüm denetim sunucudadır; burası yalnızca arayüzdür.
+// Canlı kutunun içinde: "Masaya otur" ⇄ "Masadan ayrıl" düğmesi ve teklif alanı.
+// Tüm denetim sunucudadır; burası yalnızca arayüzdür.
 export default function BidPanel(props: {
-  auctionId: string; status: string; nextMin: number; increment: number;
+  auctionId: string; nextMin: number; increment: number;
   blockAmount: number; moduleFee: number; startsAt: string; endsAt: string;
 }) {
   const { auctionId, nextMin, increment, blockAmount, moduleFee, startsAt, endsAt } = props;
@@ -19,6 +20,7 @@ export default function BidPanel(props: {
   const now = useNow();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [seat, setSeat] = useState<Seat>({ seated: false });
+  const [askSit, setAskSit] = useState(false);
   const [accept, setAccept] = useState(false);
   const [amount, setAmount] = useState<number>(nextMin);
   const [touched, setTouched] = useState(false);
@@ -26,15 +28,23 @@ export default function BidPanel(props: {
   const [msg, setMsg] = useState<{ t: "ok" | "err"; s: string } | null>(null);
 
   const loadSeat = useCallback(async () => {
-    const sb = createBrowserSupabase();
-    const { data } = await sb.auth.getSession();
-    setSignedIn(!!data.session);
-    if (!data.session) return;
-    const r = await sb.rpc("my_seat", { p_auction: auctionId });
-    if (!r.error && r.data) setSeat(r.data as Seat);
+    try {
+      const sb = createBrowserSupabase();
+      const { data } = await sb.auth.getSession();
+      setSignedIn(!!data.session);
+      if (!data.session) { setSeat({ seated: false }); return; }
+      const r = await sb.rpc("my_seat", { p_auction: auctionId });
+      if (!r.error && r.data) setSeat(r.data as Seat);
+    } catch {
+      setSignedIn((v) => (v === null ? false : v));
+    }
   }, [auctionId]);
 
-  useEffect(() => { loadSeat(); }, [loadSeat]);
+  useEffect(() => {
+    loadSeat();
+    const { data: sub } = createBrowserSupabase().auth.onAuthStateChange(() => { loadSeat(); });
+    return () => sub.subscription.unsubscribe();
+  }, [loadSeat]);
   // Masadaysa durum (ör. teklifim geçildi) birkaç saniyede bir tazelenir
   useEffect(() => {
     if (!seat.seated) return;
@@ -46,42 +56,80 @@ export default function BidPanel(props: {
 
   const started = now !== 0 && new Date(startsAt).getTime() <= now;
   const ended = now !== 0 && new Date(endsAt).getTime() <= now;
-  const ok = (s: string) => setMsg({ t: "ok", s });
-  const fail = (e: { message?: string } | null) => setMsg({ t: "err", s: e?.message || "İşlem yapılamadı" });
 
   async function run(fn: () => PromiseLike<{ error: { message?: string } | null }>, done: string) {
     setBusy(true); setMsg(null);
-    const r = await fn();
-    setBusy(false);
-    if (r.error) { fail(r.error); await loadSeat(); return false; }
-    ok(done);
-    await loadSeat();
-    router.refresh();
-    return true;
+    try {
+      const r = await fn();
+      if (r.error) { setMsg({ t: "err", s: r.error.message || "İşlem yapılamadı" }); await loadSeat(); return false; }
+      setMsg({ t: "ok", s: done });
+      await loadSeat();
+      router.refresh();
+      return true;
+    } catch {
+      setMsg({ t: "err", s: "Bağlantı hatası, tekrar dene" });
+      return false;
+    } finally {
+      setBusy(false);
+    }
   }
 
-  const sit = () => run(() => createBrowserSupabase().rpc("sit_down", { p_auction: auctionId, p_accept_fee: accept }), "Masaya oturdun.");
+  const sit = async () => {
+    if (await run(() => createBrowserSupabase().rpc("sit_down", { p_auction: auctionId, p_accept_fee: accept }), "Masaya oturdun.")) {
+      setAskSit(false); setAccept(false);
+    }
+  };
   const leave = () => run(() => createBrowserSupabase().rpc("leave_seat", { p_auction: auctionId }), "Masadan ayrıldın, blokeli tutar çözülecek.");
   async function bid() {
-    const ok2 = await run(() => createBrowserSupabase().rpc("place_bid", { p_auction: auctionId, p_amount: amount }), "Teklifin verildi.");
-    if (ok2) setTouched(false);
+    if (await run(() => createBrowserSupabase().rpc("place_bid", { p_auction: auctionId, p_amount: amount }), "Teklifin verildi.")) setTouched(false);
   }
 
   if (ended) return null;
   const next = Math.max(nextMin, 0);
+  const loginHref = `/giris?next=${encodeURIComponent(path || "/")}`;
 
   return (
-    <section className="ab bp" aria-label="Masa ve teklif">
+    <div className="bp" aria-label="Masa ve teklif">
       {msg && <p className={`alert ${msg.t === "ok" ? "alert-ok" : "alert-err"}`} role="status" style={{ margin: 0 }}>{msg.s}</p>}
 
-      {signedIn === false && (
-        <p style={{ margin: 0 }}>
-          Masaya oturmak ve teklif vermek için <Link href={`/giris?next=${encodeURIComponent(path || "/")}`}>giriş yapmalısın</Link>.
+      <div className="bp-row">
+        {signedIn === false ? (
+          <Link href={loginHref} className="btn btn-l">Masaya otur</Link>
+        ) : seat.seated ? (
+          <>
+            {started && (
+              <>
+                <label className="fld" style={{ margin: 0 }}>
+                  <span>Teklifin (₺)</span>
+                  <input type="number" inputMode="numeric" min={next} step={increment || 1} value={amount}
+                    onChange={(e) => { setTouched(true); setAmount(Number(e.target.value)); }} />
+                </label>
+                <button type="button" className="btn btn-p" disabled={busy || seat.is_last_bidder || amount < next} onClick={bid}>
+                  Teklif ver ({formatPrice(amount)})
+                </button>
+              </>
+            )}
+            <button type="button" className="btn btn-o" disabled={busy || seat.can_leave === false} onClick={leave}
+              title={seat.can_leave === false ? "Son teklif sendeyse masadan ayrılamazsın" : undefined}>
+              Masadan ayrıl
+            </button>
+          </>
+        ) : (
+          <button type="button" className="btn btn-l" disabled={signedIn === null || busy} onClick={() => setAskSit((v) => !v)}>
+            Masaya otur
+          </button>
+        )}
+      </div>
+
+      {seat.seated && (
+        <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>
+          {seat.is_last_bidder ? "Son teklif sende." : "Masadasın."}
+          {!started && <span style={{ fontWeight: 400 }}> Açık artırma başlayınca teklif verebilirsin.</span>}
         </p>
       )}
 
-      {signedIn && !seat.seated && (
-        <>
+      {signedIn && !seat.seated && askSit && (
+        <div className="bp-ask">
           <p style={{ margin: 0, fontSize: 14 }}>
             Masaya oturduğunda cüzdanından <strong>{formatPrice(blockAmount)}</strong> bloke edilir; masadan ayrılınca ya da açık artırma bitince çözülür.
             Modül ücreti: <strong>{formatPrice(moduleFee)}</strong>.
@@ -90,36 +138,9 @@ export default function BidPanel(props: {
             <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} />
             <span>Modül ücretini ve bloke tutarını kabul ediyorum.</span>
           </label>
-          <div><button type="button" className="btn btn-l" disabled={busy || !accept} onClick={sit}>Masaya otur</button></div>
-        </>
+          <div><button type="button" className="btn btn-n" disabled={busy || !accept} onClick={sit}>Onayla ve masaya otur</button></div>
+        </div>
       )}
-
-      {signedIn && seat.seated && (
-        <>
-          <p style={{ margin: 0, fontWeight: 600 }}>
-            {seat.is_last_bidder ? "Son teklif sende." : "Masadasın."}
-          </p>
-          {started ? (
-            <div className="bp-row">
-              <label className="fld" style={{ margin: 0 }}>
-                <span>Teklifin (₺)</span>
-                <input
-                  type="number" inputMode="numeric" min={next} step={increment || 1} value={amount}
-                  onChange={(e) => { setTouched(true); setAmount(Number(e.target.value)); }}
-                />
-              </label>
-              <button type="button" className="btn btn-p" disabled={busy || seat.is_last_bidder || amount < next} onClick={bid}>
-                Teklif ver ({formatPrice(amount)})
-              </button>
-            </div>
-          ) : (
-            <p style={{ margin: 0, fontSize: 14 }}>Açık artırma başlayınca teklif verebilirsin.</p>
-          )}
-          {seat.can_leave && (
-            <div><button type="button" className="btn btn-o" disabled={busy} onClick={leave}>Masadan ayrıl</button></div>
-          )}
-        </>
-      )}
-    </section>
+    </div>
   );
 }
