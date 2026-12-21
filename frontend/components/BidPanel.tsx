@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
@@ -27,6 +27,7 @@ function PreStartRing({ startsAt, now }: { startsAt: number; now: number }) {
 }
 
 type Seat = { seated: boolean; is_last_bidder?: boolean; can_leave?: boolean };
+type Wallet = { available: number; held: number };
 
 // Canlı kutunun içinde: "Masaya otur" ⇄ "Masadan ayrıl" düğmesi ve teklif alanı.
 // Tüm denetim sunucudadır; burası yalnızca arayüzdür.
@@ -45,6 +46,11 @@ export default function BidPanel(props: {
   const [amount, setAmount] = useState<number>(nextMin);
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [wallet, setWallet] = useState<Wallet | null>(null);
+  const [outbid, setOutbid] = useState(false);
+  const [sound, setSound] = useState(false);
+  const audio = useRef<AudioContext | null>(null);
+  const wasLast = useRef(false);
   const [msg, setMsg] = useState<{ t: "ok" | "err"; s: string } | null>(null);
 
   const loadSeat = useCallback(async () => {
@@ -55,6 +61,9 @@ export default function BidPanel(props: {
       if (!data.session) { setSeat({ seated: false }); return; }
       const r = await sb.rpc("my_seat", { p_auction: auctionId });
       if (!r.error && r.data) setSeat(r.data as Seat);
+      const w = await sb.rpc("wallet_summary");
+      const row = Array.isArray(w.data) ? w.data[0] : null;
+      if (!w.error && row) setWallet({ available: Number(row.available), held: Number(row.held) });
     } catch {
       setSignedIn((v) => (v === null ? false : v));
     }
@@ -71,6 +80,32 @@ export default function BidPanel(props: {
     const id = setInterval(() => { if (document.visibilityState === "visible") loadSeat(); }, 3000);
     return () => clearInterval(id);
   }, [seat.seated, loadSeat]);
+  // Teklifim geçilince uyarı (ve isteğe bağlı kısa ses)
+  useEffect(() => {
+    const now = !!seat.is_last_bidder;
+    if (wasLast.current && !now && seat.seated) {
+      setOutbid(true);
+      if (sound && audio.current) {
+        try {
+          const c = audio.current; const o = c.createOscillator(); const g = c.createGain();
+          o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = 0.08;
+          o.start(); setTimeout(() => o.stop(), 350);
+        } catch { /* ses çalışmazsa uyarı yine görünür */ }
+      }
+    }
+    if (now) setOutbid(false);
+    wasLast.current = now;
+  }, [seat.is_last_bidder, seat.seated, sound]);
+  function toggleSound(on: boolean) {
+    setSound(on);
+    if (on && !audio.current) {
+      try {
+        const C = (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext });
+        const Ctor = C.AudioContext ?? C.webkitAudioContext;
+        if (Ctor) audio.current = new Ctor();
+      } catch { /* yok say */ }
+    }
+  }
   // Teklif tutarı, kullanıcı elle değiştirmediyse en düşük geçerli teklife eşitlenir
   useEffect(() => { if (!touched) setAmount(nextMin); }, [nextMin, touched]);
 
@@ -112,6 +147,9 @@ export default function BidPanel(props: {
 
   return (
     <div className="bp" aria-label="Masa ve teklif">
+      {outbid && seat.seated && (
+        <p className="alert alert-err" role="alert" style={{ margin: 0, fontWeight: 600 }}>Teklifin geçildi! Yeni bir teklif vererek öne geçebilirsin.</p>
+      )}
       {msg && <p className={`alert ${msg.t === "ok" ? "alert-ok" : "alert-err"}`} role="status" style={{ margin: 0 }}>{msg.s}</p>}
 
       {showRing && (
@@ -137,6 +175,16 @@ export default function BidPanel(props: {
                 <button type="button" className="btn btn-p" disabled={busy || seat.is_last_bidder || amount < next} onClick={bid}>
                   Teklif ver ({formatPrice(amount)})
                 </button>
+                <div className="bp-chips" aria-label="Hızlı teklif">
+                  {[0, 2, 10].map((k) => {
+                    const v = next + k * (increment || 0);
+                    return (
+                      <button key={k} type="button" className={`btn btn-o bp-chip${amount === v ? " on" : ""}`} onClick={() => { setTouched(true); setAmount(v); }}>
+                        {formatPrice(v)}
+                      </button>
+                    );
+                  })}
+                </div>
               </>
             )}
             <button type="button" className="btn btn-o" disabled={busy || seat.can_leave === false} onClick={leave}
@@ -151,6 +199,17 @@ export default function BidPanel(props: {
         )}
       </div>
 
+      {signedIn && wallet && (
+        <p className="bp-wallet">
+          Cüzdan: kullanılabilir <strong>{formatPrice(wallet.available)}</strong> · bloke <strong>{formatPrice(wallet.held)}</strong>
+        </p>
+      )}
+      {seat.seated && (
+        <label className="chk" style={{ fontSize: 13 }}>
+          <input type="checkbox" checked={sound} onChange={(e) => toggleSound(e.target.checked)} />
+          <span>Teklifim geçilince sesli uyar</span>
+        </label>
+      )}
       {seat.seated && (
         <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>
           {seat.is_last_bidder ? "Son teklif sende." : "Masadasın."}

@@ -12,6 +12,7 @@ import LiveBid from "./LiveBid";
 import AutoRefresh from "./AutoRefresh";
 import BidPanel from "./BidPanel";
 import ViewerCount from "./ViewerCount";
+import AuctionResult from "./AuctionResult";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -90,6 +91,7 @@ function AuctionBox({ a }: { a: AuctionInfo }) {
           </>
         )}
       </div>
+      {!bidding && <AuctionResult auctionId={a.id} />}
       {bidding && (
         <BidPanel
           auctionId={a.id}

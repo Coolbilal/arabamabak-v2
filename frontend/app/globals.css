@@ -312,3 +312,7 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 .viewers{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-weight:600;color:#1F2328}
 .viewers .dot{width:8px;height:8px;border-radius:50%;background:var(--live-color)}
 .ab-last strong{font-size:16px}
+.bp-chips{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+.bp-chip{padding:6px 12px;font-size:13px}
+.bp-chip.on{border-color:var(--navy);background:color-mix(in srgb,var(--navy) 8%,#fff)}
+.bp-wallet{margin:0;font-size:13px;color:#5B5F66}
