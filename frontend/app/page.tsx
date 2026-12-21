@@ -12,8 +12,8 @@ import AutoRefresh from "@/components/AutoRefresh";
 import ServerClock from "@/components/ServerClock";
 import { photoUrl } from "@/lib/format";
 
-// Herkese açık sayfa: 5 saniyede bir yeniden üretilir; tarayıcı da 5 saniyede bir veriyi tazeler.
-export const revalidate = 5;
+// Herkese açık sayfa: 1 saniyede bir yeniden üretilir; tarayıcı da 1 saniyede bir veriyi tazeler.
+export const revalidate = 1;
 
 const dash = "-";
 const price = (n?: number) => (n == null ? dash : formatPrice(n));
@@ -170,7 +170,7 @@ export default async function HomePage() {
   return (
     <>
       <ServerClock />
-      <AutoRefresh seconds={5} />
+      <AutoRefresh seconds={1} />
       <SiteHeader theme={theme} />
       <Premium rows={premium} />
       <main className="wrap">
