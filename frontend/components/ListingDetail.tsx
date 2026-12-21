@@ -11,6 +11,7 @@ import AutoRefresh from "./AutoRefresh";
 import AuctionTop from "./AuctionTop";
 import BidPanel from "./BidPanel";
 import ViewerCount from "./ViewerCount";
+import FavoriteButton from "./FavoriteButton";
 import AuctionResult from "./AuctionResult";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -170,6 +171,7 @@ export default async function ListingDetail({ id }: { id: string }) {
       <nav className="crumbs" aria-label="Yol">
         <Link href="/">Anasayfa</Link> <span aria-hidden="true">›</span> <Link href="/ilanlar">İlanlar</Link>
         {l.public_code && <span className="code"> · {l.public_code}</span>}
+        <FavoriteButton listingId={l.id} />
         <ViewerCount id={l.id} />
       </nav>
       {l.status !== "live" && (

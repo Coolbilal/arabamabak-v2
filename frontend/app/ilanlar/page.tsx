@@ -6,6 +6,8 @@ import Thumb from "@/components/Thumb";
 import { getFilterOptions, LIST_PER_PAGE, searchListings, type ListFilters } from "@/lib/api/public";
 import type { ListingRow } from "@/lib/api/types";
 import { carName, formatPrice, yearKm } from "@/lib/format";
+import { Suspense } from "react";
+import SaveSearch from "@/components/SaveSearch";
 import Filters, { type FilterValues } from "./Filters";
 
 export const metadata: Metadata = { title: "İlanlar | arabamabak.com" };
@@ -104,6 +106,7 @@ export default async function Page({ searchParams }: { searchParams: SP }) {
     <PageShell full>
       <h1>İlanlar</h1>
       <Filters values={values} cities={opts.cities} types={opts.types} brands={opts.brands} models={opts.models} />
+      <Suspense fallback={null}><SaveSearch /></Suspense>
       <ViewSection title={page > 1 ? `Sayfa ${page}` : "Sonuçlar"} table={table} list={list} empty={rows.length === 0} />
       {rows.length === 0 && page === 1 && <p className="muted">Bu süzmeye uyan ilan bulunamadı. Süzmeyi gevşetip tekrar dene.</p>}
       {(page > 1 || hasNext) && (

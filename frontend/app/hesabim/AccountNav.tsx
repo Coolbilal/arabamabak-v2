@@ -10,6 +10,11 @@ const groups: { title: string; items: { href: string; label: string; icon: strin
     { href: "/hesabim/ekspertiz", label: "Ekspertiz taleplerim", icon: "🔧" },
     { href: "/cuzdan", label: "Cüzdanım", icon: "💳" },
   ] },
+  { title: "Takip", items: [
+    { href: "/hesabim/bildirimler", label: "Bildirimlerim", icon: "🔔" },
+    { href: "/hesabim/favoriler", label: "Favori ilanlarım", icon: "♥" },
+    { href: "/hesabim/aramalar", label: "Favori aramalarım", icon: "🔎" },
+  ] },
   { title: "Hesap", items: [
     { href: "/hesabim/bilgilerim", label: "Hesap bilgilerim", icon: "👤" },
     { href: "/hesabim/kimlik", label: "Kimlik doğrulama (e-Devlet)", icon: "🪪" },

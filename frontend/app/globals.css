@@ -382,3 +382,13 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 .kat-brands{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .kat-brands a{display:inline-block;padding:4px 10px;border:1px solid #DCE3F1;border-radius:999px;font-size:13px;color:var(--navy);text-decoration:none}
 .kat-brands a:hover{background:#DCE3F1}
+/* Favori, kayıtlı arama, bildirim */
+.fav{display:inline-flex;align-items:center;gap:8px;margin-left:auto;margin-right:12px}
+.fav-b{background:#fff;border:1px solid #CFCABB;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:#1F2328}
+.fav-b.on{border-color:#C62828;color:#C62828}
+.fav-err{color:#8A1212;font-size:12px}
+.sv{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}.sv-f{display:inline-flex;gap:8px;flex-wrap:wrap}
+.sv-f input{border:1px solid #CFCABB;border-radius:8px;padding:9px 12px;font:inherit;font-size:14px;min-width:240px}
+.sv-ok{color:#0F5C2A;font-size:13px}
+.bell{position:relative;display:inline-flex}.bell-n{position:absolute;top:-8px;right:-10px;background:#C62828;color:#fff;border-radius:999px;font-size:10px;font-weight:700;padding:1px 5px;min-width:16px;text-align:center}
+.acc-unread{border-left:4px solid var(--navy);background:color-mix(in srgb,var(--navy) 4%,#fff)}
