@@ -85,9 +85,14 @@ export default function BidPanel(props: {
     const now = !!seat.is_last_bidder;
     if (wasLast.current && !now && seat.seated) {
       setOutbid(true);
-      if (sound && audio.current) {
+      if (sound) {
         try {
-          const c = audio.current; const o = c.createOscillator(); const g = c.createGain();
+          if (!audio.current) {
+            const C = (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext });
+            const Ctor = C.AudioContext ?? C.webkitAudioContext;
+            if (Ctor) audio.current = new Ctor();
+          }
+          const c = audio.current as AudioContext; const o = c.createOscillator(); const g = c.createGain();
           o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = 0.08;
           o.start(); setTimeout(() => o.stop(), 350);
         } catch { /* ses çalışmazsa uyarı yine görünür */ }
@@ -96,8 +101,12 @@ export default function BidPanel(props: {
     if (now) setOutbid(false);
     wasLast.current = now;
   }, [seat.is_last_bidder, seat.seated, sound]);
+  useEffect(() => {
+    try { if (localStorage.getItem("ab.sound") === "1") setSound(true); } catch { /* yok say */ }
+  }, []);
   function toggleSound(on: boolean) {
     setSound(on);
+    try { localStorage.setItem("ab.sound", on ? "1" : "0"); } catch { /* yok say */ }
     if (on && !audio.current) {
       try {
         const C = (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext });
