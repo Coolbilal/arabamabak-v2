@@ -383,9 +383,9 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 .kat-brands a{display:inline-block;padding:4px 10px;border:1px solid #DCE3F1;border-radius:999px;font-size:13px;color:var(--navy);text-decoration:none}
 .kat-brands a:hover{background:#DCE3F1}
 /* Favori, kayıtlı arama, bildirim */
-.fav{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0 0 14px}
-.fav-b{background:var(--accent,#FFE600);border:2px solid #14295A;border-radius:10px;padding:11px 14px;font:inherit;font-size:16px;font-weight:800;cursor:pointer;color:#14295A;width:100%;box-shadow:0 2px 0 #14295A}.fav-b:hover{filter:brightness(.97)}.fav-b:active{transform:translateY(1px);box-shadow:none}
-.fav-b.on{background:#FDECEC;border-color:#C62828;color:#C62828;box-shadow:0 2px 0 #C62828}
+.fav{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px}
+.fav-b{background:var(--accent,#FFE600);border:1px solid #14295A;border-radius:999px;padding:5px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:#14295A}.fav-b:hover{filter:brightness(.96)}
+.fav-b.on{background:#FDECEC;border-color:#C62828;color:#C62828}
 .fav-err{color:#8A1212;font-size:12px}
 .sv{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}.sv-f{display:inline-flex;gap:8px;flex-wrap:wrap}
 .sv-f input{border:1px solid #CFCABB;border-radius:8px;padding:9px 12px;font:inherit;font-size:14px;min-width:240px}
@@ -401,3 +401,8 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 .shr-b{background:#fff;border:1px solid #CFCABB;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:#1F2328}
 
 .pv-act{margin-top:18px;padding-top:14px;border-top:1px dashed #CFCABB}.pv-act .shr{margin:0}
+
+.tip{position:relative;display:inline-block;margin-left:5px;vertical-align:middle;outline:none}
+.tip-i{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:#14295A;color:#fff;font-size:12px;font-weight:700;font-style:italic;cursor:help}
+.tip-b{display:none;position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:260px;max-width:80vw;background:#14295A;color:#fff;font-size:12.5px;line-height:1.4;padding:10px 12px;border-radius:8px;z-index:20;box-shadow:0 4px 14px rgba(0,0,0,.25);font-weight:400;text-align:left}
+.tip:hover .tip-b,.tip:focus .tip-b,.tip:focus-within .tip-b{display:block}

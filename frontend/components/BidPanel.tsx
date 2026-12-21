@@ -231,7 +231,14 @@ export default function BidPanel(props: {
         <div className="bp-ask">
           <p style={{ margin: 0, fontSize: 14 }}>
             Masaya oturduğunda cüzdanından <strong>{formatPrice(blockAmount)}</strong> bloke edilir; masadan ayrılınca ya da açık artırma bitince çözülür.
-            Modül ücreti: <strong>{formatPrice(moduleFee)}</strong>.
+            Modül ücreti: <strong>{formatPrice(moduleFee)}</strong>
+            <span className="tip" tabIndex={0} role="note" aria-label="Modül ücreti nedir?">
+              <span className="tip-i" aria-hidden="true">i</span>
+              <span className="tip-b">
+                <strong>Modül ücreti nedir?</strong> Açık artırmada son teklifi veren, yani kazanan kişi, modül ücretini ödemeyi kabul eder.
+                Son teklifi veren siz değilseniz blokeniz çözülür, paranız cüzdanınızda kalır.
+              </span>
+            </span>.
           </p>
           <label className="chk">
             <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} />

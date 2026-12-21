@@ -36,7 +36,7 @@ export default function FavoriteButton({ listingId }: { listingId: string }) {
   return (
     <span className="fav">
       <button type="button" className={state === "on" ? "fav-b on" : "fav-b"} onClick={toggle} aria-pressed={state === "on"}>
-        <span aria-hidden="true">{state === "on" ? "♥" : "♡"}</span> {state === "on" ? "Favorilerde" : "Favoriye ekle"}
+        <span aria-hidden="true">{state === "on" ? "★" : "☆"}</span> {state === "on" ? "Favorilerde" : "Favoriye ekle"}
       </button>
       {err && <small className="fav-err" role="alert">{err}</small>}
     </span>
