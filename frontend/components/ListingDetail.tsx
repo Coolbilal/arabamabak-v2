@@ -13,6 +13,7 @@ import BidPanel from "./BidPanel";
 import ViewerCount from "./ViewerCount";
 import FavoriteButton from "./FavoriteButton";
 import ShareBar from "./ShareBar";
+import BidHistory from "./BidHistory";
 import AuctionResult from "./AuctionResult";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -97,9 +98,8 @@ function AuctionBox({ a }: { a: AuctionInfo }) {
         </div>
         <aside className="ab-side">
           <dl className="ab-facts">
-            <div><dt>Teklif sayısı</dt><dd className="num">{a.bid_count}</dd></div>
+            <div><dt>Teklif sayısı</dt><dd><BidHistory auctionId={a.id} count={a.bid_count} /></dd></div>
             <div><dt>Masadaki kişi</dt><dd className="num">{a.seat_count}</dd></div>
-            <div><dt>Artış tutarı</dt><dd className="num">{formatPrice(a.min_increment)}</dd></div>
             {bidding && <div><dt>En düşük sonraki teklif</dt><dd className="num">{formatPrice(a.next_min_bid)}</dd></div>}
           </dl>
           <div className="ab-bids">
