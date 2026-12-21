@@ -1,0 +1,228 @@
+"use client";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { createBrowserSupabase } from "@/lib/supabase/client";
+import { rpc, type Named } from "@/lib/listing/api";
+import { formatPrice } from "@/lib/format";
+
+type Pkg = { id: string; name: string; description: string; price: number; is_default: boolean };
+type Dealer = { id: string; kind: string; name: string; city_id: number; city: string; district: string | null; address: string | null; phone: string | null };
+type Profile = { full_name: string | null; phone: string | null; email: string };
+
+const onlyDigits = (s: string) => s.replace(/[^0-9+]/g, "");
+const phoneOk = (s: string) => /^\+?[0-9]{10,13}$/.test(onlyDigits(s));
+
+// Ekspertiz talep formu: araç, araç sahibi, bulunduğu yer, bayi, paket, talep edenin iletişimi, ödeme (cüzdan)
+export default function ExpertiseForm() {
+  const sb = useMemo(() => createBrowserSupabase(), []);
+  const [signed, setSigned] = useState<boolean | null>(null);
+  const [prof, setProf] = useState<Profile | null>(null);
+  const [wallet, setWallet] = useState<number | null>(null);
+
+  const [brands, setBrands] = useState<Named[]>([]);
+  const [models, setModels] = useState<Named[]>([]);
+  const [cities, setCities] = useState<Named[]>([]);
+  const [districts, setDistricts] = useState<Named[]>([]);
+  const [pkgs, setPkgs] = useState<Pkg[]>([]);
+  const [dealers, setDealers] = useState<Dealer[] | null>(null);
+
+  const [brand, setBrand] = useState(""); const [model, setModel] = useState("");
+  const [year, setYear] = useState(""); const [km, setKm] = useState(""); const [plate, setPlate] = useState("");
+  const [ownerName, setOwnerName] = useState(""); const [ownerPhone, setOwnerPhone] = useState("");
+  const [city, setCity] = useState(""); const [district, setDistrict] = useState(""); const [address, setAddress] = useState("");
+  const [dealer, setDealer] = useState(""); const [pkg, setPkg] = useState("");
+  const [rName, setRName] = useState(""); const [rPhone, setRPhone] = useState(""); const [note, setNote] = useState("");
+  const [sameAsMe, setSameAsMe] = useState(false);
+  const [total, setTotal] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const { data: s } = await sb.auth.getSession();
+      if (!s.session) { setSigned(false); return; }
+      setSigned(true);
+      const [p, w, b, c, k] = await Promise.all([
+        sb.rpc("my_profile"), sb.rpc("wallet_summary"),
+        rpc<Named[]>(sb, "list_brands", { p_vehicle_type: null }), rpc<Named[]>(sb, "list_cities"), rpc<Pkg[]>(sb, "list_expertise_packages"),
+      ]);
+      const pr = p.data as Profile | null;
+      if (pr) { setProf(pr); setRName(pr.full_name ?? ""); setRPhone(pr.phone ?? ""); }
+      const av = (w.data as { available?: number } | null)?.available;
+      setWallet(typeof av === "number" ? av : null);
+      setBrands(b.data ?? []); setCities(c.data ?? []);
+      const list = k.data ?? [];
+      setPkgs(list); setPkg(list.find((x) => x.is_default)?.id ?? list[0]?.id ?? "");
+    })();
+  }, [sb]);
+
+  useEffect(() => { setModel(""); setModels([]); if (brand) rpc<Named[]>(sb, "list_models", { p_brand: Number(brand), p_vehicle_type: null }).then((r) => setModels(r.data ?? [])); }, [sb, brand]);
+  useEffect(() => { setDistrict(""); setDistricts([]); if (city) rpc<Named[]>(sb, "list_districts", { p_city: Number(city) }).then((r) => setDistricts(r.data ?? [])); }, [sb, city]);
+
+  // Bayiler: önce aracın ilindeki, yoksa hizmet verilen tüm bayiler
+  useEffect(() => {
+    setDealer(""); setDealers(null);
+    if (!city) return;
+    (async () => {
+      const near = await rpc<Dealer[]>(sb, "list_expertise_dealers", { p_city: Number(city), p_kind: null });
+      let list = near.data ?? [];
+      if (list.length === 0) list = (await rpc<Dealer[]>(sb, "list_expertise_dealers", { p_city: null, p_kind: null })).data ?? [];
+      setDealers(list);
+      if (list.length === 1) setDealer(list[0].id);
+    })();
+  }, [sb, city]);
+
+  // Hizmet bedeli
+  useEffect(() => {
+    setTotal(null);
+    if (!dealer || !city || !pkg) return;
+    sb.rpc("quote_expertise", { p_package: pkg, p_dealer: dealer, p_car_city: Number(city) }).then((r) => {
+      const t = (r.data as { total?: number } | null)?.total;
+      setTotal(typeof t === "number" ? t : null);
+    });
+  }, [sb, dealer, city, pkg]);
+
+  useEffect(() => { if (sameAsMe) { setOwnerName(rName); setOwnerPhone(rPhone); } }, [sameAsMe, rName, rPhone]);
+
+  const loginHref = "/giris?next=%2Fekspertiz";
+  if (signed === null) return <p>Yükleniyor…</p>;
+  if (signed === false) {
+    return (
+      <div className="stack">
+        <h1>Ekspertiz yaptır</h1>
+        <section className="card card-wide">
+          <p style={{ marginTop: 0 }}>Aracını bulunduğu yerden alıp ekspertizini yaptırıyoruz. Talep oluşturmak için giriş yapmalısın.</p>
+          <Link href={loginHref} className="btn btn-p">Giriş yap</Link> <Link href="/uye-ol" className="btn btn-o">Üye ol</Link>
+        </section>
+      </div>
+    );
+  }
+
+  const short = total != null && wallet != null && wallet < total;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setErr(null);
+    const y = Number(year), k = Number(km);
+    if (!brand || !model) return setErr("Aracın markasını ve modelini seç.");
+    if (!(y >= 1950 && y <= new Date().getFullYear() + 1)) return setErr("Model yılı geçersiz.");
+    if (!(k >= 0) || km === "") return setErr("Kilometreyi gir.");
+    if (!/^[0-9]{2}\s?[A-Za-z]{1,3}\s?[0-9]{2,4}$/.test(plate.trim())) return setErr("Plaka geçersiz. Örnek: 34 ABC 123");
+    if (ownerName.trim().length < 3 || !phoneOk(ownerPhone)) return setErr("Araç sahibinin adını ve telefonunu gir.");
+    if (!city || !district) return setErr("Aracın bulunduğu il ve ilçeyi seç.");
+    if (address.trim().length < 10) return setErr("Aracın bulunduğu açık adresi yaz (en az 10 karakter).");
+    if (!dealer) return setErr("Ekspertiz bayisini seç.");
+    if (!pkg) return setErr("Ekspertiz paketini seç.");
+    if (rName.trim().length < 3 || !phoneOk(rPhone)) return setErr("Talep eden kişinin adını ve telefonunu gir.");
+    if (short) return setErr("Cüzdan bakiyen yetersiz. Önce bakiye yükle.");
+    setBusy(true);
+    const { data, error } = await rpc<string>(sb, "create_expertise_request", {
+      p_package: pkg, p_dealer: dealer, p_car_city: Number(city), p_car_district: Number(district), p_address: address.trim(),
+      p_brand: Number(brand), p_model: Number(model), p_year: y, p_km: k, p_plate: plate.trim(),
+      p_owner_name: ownerName.trim(), p_owner_phone: onlyDigits(ownerPhone),
+      p_requester_name: rName.trim(), p_requester_phone: onlyDigits(rPhone), p_note: note.trim() || null,
+    });
+    setBusy(false);
+    if (error || !data) return setErr(error ?? "Talep oluşturulamadı.");
+    window.location.assign(`/hesabim/ekspertiz?id=${encodeURIComponent(data)}&yeni=1`);
+  }
+
+  return (
+    <form className="stack" onSubmit={submit} noValidate>
+      <h1>Ekspertiz yaptır</h1>
+      <p className="sub" style={{ margin: 0 }}>Aracını bulunduğu yerden alıyor, ekspertizini yaptırıyor ve sana teslim ediyoruz. Talebini oluşturduktan sonra tüm süreci <strong>Hesabım › Ekspertiz taleplerim</strong> bölümünden takip edersin.</p>
+      {err && <div className="alert alert-err" role="alert">{err}</div>}
+
+      <section className="card card-wide">
+        <h2>1. Araç bilgileri</h2>
+        <div className="grid2">
+          <div className="fld"><label htmlFor="eb">Marka</label>
+            <select id="eb" value={brand} onChange={(e) => setBrand(e.target.value)}><option value="">Seç</option>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
+          <div className="fld"><label htmlFor="em">Model</label>
+            <select id="em" value={model} onChange={(e) => setModel(e.target.value)} disabled={!brand}><option value="">Seç</option>{models.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
+          <div className="fld"><label htmlFor="ey">Model yılı</label><input id="ey" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="2018" /></div>
+          <div className="fld"><label htmlFor="ek">Kilometre</label><input id="ek" inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value.replace(/\D/g, "").slice(0, 7))} placeholder="85000" /></div>
+          <div className="fld"><label htmlFor="ep">Plaka</label><input id="ep" value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase().slice(0, 12))} placeholder="34 ABC 123" autoCapitalize="characters" />
+            <small>Plaka sitede herkese gösterilmez; yalnızca ekspertiz için kullanılır.</small></div>
+        </div>
+      </section>
+
+      <section className="card card-wide">
+        <h2>2. Talep eden kişi (senin iletişim bilgilerin)</h2>
+        <div className="grid2">
+          <div className="fld"><label htmlFor="rn">Ad soyad</label><input id="rn" value={rName} onChange={(e) => setRName(e.target.value)} autoComplete="name" /></div>
+          <div className="fld"><label htmlFor="rp">Telefon</label><input id="rp" type="tel" value={rPhone} onChange={(e) => setRPhone(e.target.value)} placeholder="05XX XXX XX XX" autoComplete="tel" /></div>
+          <div className="fld"><label htmlFor="re">E-posta</label><input id="re" value={prof?.email ?? ""} readOnly /></div>
+        </div>
+      </section>
+
+      <section className="card card-wide">
+        <h2>3. Araç sahibi</h2>
+        <label className="chk" style={{ marginBottom: 12 }}>
+          <input type="checkbox" checked={sameAsMe} onChange={(e) => setSameAsMe(e.target.checked)} />
+          <span>Araç sahibi benim</span>
+        </label>
+        <div className="grid2">
+          <div className="fld"><label htmlFor="on">Araç sahibinin adı soyadı</label><input id="on" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} readOnly={sameAsMe} /></div>
+          <div className="fld"><label htmlFor="op">Araç sahibinin telefonu</label><input id="op" type="tel" value={ownerPhone} onChange={(e) => setOwnerPhone(e.target.value)} readOnly={sameAsMe} placeholder="05XX XXX XX XX" /></div>
+        </div>
+        <small style={{ color: "#5B5F66" }}>Vale aracı teslim alırken bu kişiyle iletişime geçer.</small>
+      </section>
+
+      <section className="card card-wide">
+        <h2>4. Aracın bulunduğu yer</h2>
+        <div className="grid2">
+          <div className="fld"><label htmlFor="ci">İl</label>
+            <select id="ci" value={city} onChange={(e) => setCity(e.target.value)}><option value="">Seç</option>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+          <div className="fld"><label htmlFor="cd">İlçe</label>
+            <select id="cd" value={district} onChange={(e) => setDistrict(e.target.value)} disabled={!city}><option value="">Seç</option>{districts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+        </div>
+        <div className="fld"><label htmlFor="ad">Açık adres</label>
+          <textarea id="ad" rows={3} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Mahalle, cadde/sokak, bina no, tarif" /></div>
+      </section>
+
+      <section className="card card-wide">
+        <h2>5. Ekspertiz bayisi</h2>
+        {!city ? <p className="sub" style={{ margin: 0 }}>Önce aracın bulunduğu ili seç.</p>
+          : dealers === null ? <p style={{ margin: 0 }}>Bayiler yükleniyor…</p>
+          : dealers.length === 0 ? <p className="alert alert-err" style={{ margin: 0 }}>Şu an ekspertiz hizmeti verilen bayi yok.</p>
+          : (
+            <div className="xp-list" role="radiogroup" aria-label="Bayi">
+              {dealers.some((d) => d.city_id !== Number(city)) && <p className="sub" style={{ margin: "0 0 8px" }}>Aracın ilinde bayi yok; hizmet verilen bayiler listeleniyor.</p>}
+              {dealers.map((d) => (
+                <label key={d.id} className={"xp-opt" + (dealer === d.id ? " on" : "")}>
+                  <input type="radio" name="dealer" checked={dealer === d.id} onChange={() => setDealer(d.id)} />
+                  <span><strong>{d.name}</strong> · {d.city}{d.district ? `, ${d.district}` : ""}
+                    {d.kind === "franchise" && d.address && <small>{d.address}{d.phone ? ` · ${d.phone}` : ""}</small>}</span>
+                </label>
+              ))}
+            </div>
+          )}
+      </section>
+
+      <section className="card card-wide">
+        <h2>6. Ekspertiz paketi</h2>
+        {pkgs.length === 0 ? <p style={{ margin: 0 }}>Paketler yükleniyor…</p> : (
+          <div className="xp-list" role="radiogroup" aria-label="Paket">
+            {pkgs.map((p) => (
+              <label key={p.id} className={"xp-opt" + (pkg === p.id ? " on" : "")}>
+                <input type="radio" name="pkg" checked={pkg === p.id} onChange={() => setPkg(p.id)} />
+                <span><strong>{p.name}</strong>{p.description && <small>{p.description}</small>}</span>
+              </label>
+            ))}
+          </div>
+        )}
+        <div className="fld" style={{ marginTop: 16 }}><label htmlFor="nt">Eklemek istediğin not (isteğe bağlı)</label>
+          <textarea id="nt" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Örn. araç sabah 10'dan sonra hazır" /></div>
+      </section>
+
+      <section className="card card-wide xp-sum">
+        <h2>7. Özet ve ödeme</h2>
+        <p style={{ margin: "0 0 6px" }}>Hizmet bedeli: <strong className="num">{total != null ? formatPrice(total) : "—"}</strong>
+          {wallet != null && <span className="sub"> · Cüzdan bakiyen: {formatPrice(wallet)}</span>}</p>
+        <p className="sub" style={{ margin: "0 0 12px" }}>Ücret talep oluşturulurken cüzdanından alınır. Araç teslim alınmadan iptal edersen tamamı iade edilir.</p>
+        {short && <p className="alert alert-err">Bakiyen yetersiz. <Link href="/cuzdan" className="lnk">Bakiye yükle →</Link></p>}
+        <button type="submit" className="btn btn-p" disabled={busy || short}>{busy ? "Gönderiliyor…" : "Talebi oluştur ve öde"}</button>
+      </section>
+    </form>
+  );
+}

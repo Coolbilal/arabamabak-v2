@@ -181,7 +181,7 @@ declare b int; m int;
 begin
   select m2.brand_id, m2.id into b, m from core.models m2 join core.brands br on br.id = m2.brand_id where br.name = 'Toyota' and m2.name = 'Corolla' limit 1;
   return api.create_expertise_request(p_pkg, p_dealer, p_city, null, 'Atatürk Mah. Gül Sk. No:3 Kadıköy', b, m, 2018::smallint, 85000, p_plate,
-                                       'Ahmet Sahip', '0532 111 22 33');
+                                       'Ahmet Sahip', '0532 111 22 33', 'Test Üye', '0533 444 55 66', 'Test notu');
 end $f$;
 grant execute on function public.t_new_req(uuid, uuid, smallint, text) to authenticated;
 
@@ -318,7 +318,7 @@ do $$ declare j jsonb; i int; begin
   perform api.valet_mark_status((select id from ids where name='r1'), 'inspecting', 41.02, 29.05);
   begin perform api.valet_complete_job((select id from ids where name='r1'), 41.0, 29.0); raise exception 'raporsuz tamamlandı';
   exception when invalid_parameter_value then null; end;
-  begin perform api.upload_expertise_report((select id from ids where name='r1'), 'r/rapor.pdf');
+  begin perform api.upload_expertise_report((select id from ids where name='r1'), (select id::text from ids where name='r1')||'/rapor.pdf');
   exception when others then raise exception 'anlaşmalı firmada vale rapor yükleyebilmeli: %', sqlerrm; end;
   assert public.t_status((select id from ids where name='r1')) = 'report_uploaded';
   begin perform api.valet_complete_job((select id from ids where name='r1'), 41.0, 29.0); raise exception 'dönüş fotoğrafsız tamamlandı';
@@ -400,13 +400,13 @@ do $$ declare i int; begin
   perform api.valet_decide_job((select id from ids where name='r3'), true, null);
   for i in 1..4 loop perform api.valet_add_photo((select id from ids where name='r3'), 'pickup', 'z/' || i || '.jpg'); end loop;
   perform api.valet_mark_status((select id from ids where name='r3'), 'picked_up', 41.0, 29.0);
-  begin perform api.upload_expertise_report((select id from ids where name='r3'), 'x/rapor.pdf'); raise exception 'franchise işte vale rapor yükledi';
+  begin perform api.upload_expertise_report((select id from ids where name='r3'), (select id::text from ids where name='r3')||'/rapor.pdf'); raise exception 'franchise işte vale rapor yükledi';
   exception when insufficient_privilege then null; end;
 end $$;
 reset role;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e7');
 do $$ begin
-  begin perform api.upload_expertise_report((select id from ids where name='r3'), 'x/rapor.pdf'); raise exception 'başka bayi rapor yükledi';
+  begin perform api.upload_expertise_report((select id from ids where name='r3'), (select id::text from ids where name='r3')||'/rapor.pdf'); raise exception 'başka bayi rapor yükledi';
   exception when insufficient_privilege then null; end;
   assert jsonb_array_length(api.dealer_my_jobs()) = 0, 'başka bayinin işi görünmemeli';
 end $$;
@@ -415,7 +415,7 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000e6');
 do $$ declare j jsonb; begin
   j := api.dealer_my_jobs();
   assert jsonb_array_length(j) = 1 and not (j -> 0 ? 'owner_phone') and not (j -> 0 ? 'address'), 'bayi müşteri iletişimini görmemeli';
-  perform api.upload_expertise_report((select id from ids where name='r3'), 'x/rapor.pdf');
+  perform api.upload_expertise_report((select id from ids where name='r3'), (select id::text from ids where name='r3')||'/rapor.pdf');
   assert public.t_status((select id from ids where name='r3')) = 'report_uploaded';
 end $$;
 reset role;

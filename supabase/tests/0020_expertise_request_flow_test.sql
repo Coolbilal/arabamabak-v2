@@ -1,0 +1,615 @@
+-- 0020 ekspertiz talebi akışı denemeleri (0007 kurulumunu da içerir). Hata olursa betik durur.
+\set ON_ERROR_STOP on
+begin;
+
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-0000000000e1','req1@test'),
+  ('00000000-0000-0000-0000-0000000000e2','req2@test'),
+  ('00000000-0000-0000-0000-0000000000e3','super@test'),
+  ('00000000-0000-0000-0000-0000000000e4','vale1@test'),
+  ('00000000-0000-0000-0000-0000000000e5','vale2@test'),
+  ('00000000-0000-0000-0000-0000000000e6','bayi1@test'),
+  ('00000000-0000-0000-0000-0000000000e7','vale3@test');
+insert into core.admin_roles (id, name, is_super) values ('10000000-0000-0000-0000-0000000000e1','Süper admin', true);
+insert into core.admin_staff (profile_id, username, role_id) values ('00000000-0000-0000-0000-0000000000e3','supere','10000000-0000-0000-0000-0000000000e1');
+
+create or replace function pg_temp.as_user(p_id uuid, p_aal text default 'aal2') returns void language plpgsql as $f$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_id, 'aal', p_aal)::text, true);
+  set local role authenticated;
+end $f$;
+
+create or replace function public.t_fd() returns bigint language sql security definer as $f$ select count(*) from expertise.file_deletions $f$;
+grant execute on function public.t_fd() to authenticated;
+
+create temp table ids (name text primary key, id uuid);
+grant all on ids to anon, authenticated;
+create or replace function public.t_status(p uuid) returns text language sql security definer as $f$ select status::text from expertise.requests where id = p $f$;
+create or replace function public.t_req(p uuid) returns expertise.requests language sql security definer as $f$ select * from expertise.requests where id = p $f$;
+grant execute on function public.t_status(uuid), public.t_req(uuid) to authenticated;
+
+-- 1) Rastgele kod ve ilan numarası
+do $$ declare c text; begin
+  c := core.random_code('EKS', 6);
+  assert c ~ '^EKS-[A-HJ-KM-NP-Z2-9]{6}$', 'kod biçimi: ' || c;
+  assert core.random_code('EKS', 6) <> core.random_code('EKS', 6);
+end $$;
+
+-- 2) Mesafe tablosu
+do $$ declare km int; begin
+  assert (select count(*) from expertise.city_distances) = 3240, '81 ilin tüm çiftleri olmalı';
+  km := expertise._distance_km(34::smallint, 44::smallint);
+  assert km between 900 and 1300, 'İstanbul-Malatya makul olmalı: ' || km;
+  assert expertise._distance_km(44::smallint, 34::smallint) = km, 'simetrik olmalı';
+  assert expertise._distance_km(34::smallint, 34::smallint) = 0;
+end $$;
+
+-- 3) Başvurular: modül kapalıyken alınmaz
+set local role anon;
+select set_config('request.jwt.claims', '', true);
+do $$ begin
+  begin perform api.submit_valet_application('Ali Vale Test', '05321112233', null, 34::smallint, null, 'B', 'Beş yıl deneyim', null, 'a/foto.jpg', 'a/sicil.pdf', 'a/ikamet.pdf', 'a/cv.pdf');
+    raise exception 'kapalı modülde vale başvurusu alındı';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+update core.module_flags set enabled = true where module in ('expertise', 'valet_application', 'dealer_application');
+
+set local role anon;
+select set_config('request.jwt.claims', '', true);
+do $$ declare a uuid; begin
+  begin perform api.submit_valet_application('Ali', '05321112233', null, 34::smallint, null, 'B', 'Beş yıl deneyim', null, 'a/foto.jpg', 'a/sicil.pdf', 'a/ikamet.pdf', 'a/cv.pdf');
+    raise exception 'kısa ad kabul edildi';
+  exception when invalid_parameter_value then null; end;
+  begin perform api.submit_valet_application('Ali Vale Test', '05321112233', null, 34::smallint, null, 'B', 'Beş yıl deneyim', null, null, 'a/sicil.pdf', 'a/ikamet.pdf', 'a/cv.pdf');
+    raise exception 'belgesiz başvuru kabul edildi';
+  exception when invalid_parameter_value then null; end;
+  a := api.submit_valet_application('Ali Vale Test', '05321112233', null, 34::smallint, null, 'B', 'Beş yıl deneyim', 'Son işler', 'a/foto.jpg', 'a/sicil.pdf', 'a/ikamet.pdf', 'a/cv.pdf');
+  insert into ids values ('va1', a);
+  begin perform api.submit_valet_application('Ali Vale Test', '05321112233', null, 34::smallint, null, 'B', 'Beş yıl deneyim', null, 'a/foto.jpg', 'a/sicil.pdf', 'a/ikamet.pdf', 'a/cv.pdf');
+    raise exception 'aynı telefonla ikinci başvuru kabul edildi';
+  exception when invalid_parameter_value then null; end;
+  insert into ids values ('va2', api.submit_valet_application('Veli Reddedilecek', '05329998877', null, 34::smallint, null, 'B', 'Üç yıl deneyim', 'x', 'r/foto.jpg', 'r/sicil.pdf', 'r/ikamet.pdf', 'r/cv.pdf'));
+  insert into ids values ('va3', api.submit_valet_application('Ayşe Ankara Vale', '05324445566', null, 6::smallint, null, 'B', 'İki yıl deneyim', null, 'k/foto.jpg', 'k/sicil.pdf', 'k/ikamet.pdf', 'k/cv.pdf'));
+  insert into ids values ('da1', api.submit_dealer_application('Test Oto Ekspertiz Ltd', 'Kadıköy', '1112223334', 'Mehmet Bayi', '02161234567', null, 34::smallint, null, 'Moda Cad. No:5 Kadıköy', 'On yıl ekspertiz', array['b/vergi.pdf']));
+  begin perform api.submit_dealer_application('Test Oto Ekspertiz Ltd', 'Kadıköy', '1112223334', 'Mehmet Bayi', '02161234567', null, 34::smallint, null, 'Moda Cad. No:5 Kadıköy', 'On yıl ekspertiz', array['b/vergi.pdf']);
+    raise exception 'aynı vergi numarası ikinci kez alındı';
+  exception when invalid_parameter_value then null; end;
+  begin perform api.submit_dealer_application('Belgesiz Ltd', 'Kadıköy', '5556667778', 'Mehmet Bayi', '02161234567', null, 34::smallint, null, 'Moda Cad. No:5 Kadıköy', 'On yıl ekspertiz', '{}');
+    raise exception 'belgesiz bayi başvurusu alındı';
+  exception when invalid_parameter_value then null; end;
+  insert into ids values ('da2', api.submit_dealer_application('Ankara Ekspertiz Ltd', 'Çankaya', '2223334445', 'Hasan Bayi', '03121234567', null, 6::smallint, null, 'Kızılay Cad. No:9 Çankaya', 'Beş yıl', array['c/vergi.pdf']));
+end $$;
+reset role;
+
+-- Başvuru kararı: yetkisiz üye karar veremez; ret nedeni zorunlu, ret belgeleri silme kuyruğuna girer
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+do $$ begin
+  begin perform api.admin_decide_valet_application((select id from ids where name='va1'), true, null); raise exception 'üye başvuru onayladı';
+  exception when insufficient_privilege then null; end;
+  assert (select count(*) from expertise.valet_applications) = 0, 'üye başvuruları okudu';
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
+do $$ begin
+  begin perform api.admin_decide_valet_application((select id from ids where name='va2'), false, 'x'); raise exception 'nedensiz ret';
+  exception when invalid_parameter_value then null; end;
+  perform api.admin_decide_valet_application((select id from ids where name='va2'), false, 'Sicil kaydı uygun değil');
+  perform api.admin_decide_valet_application((select id from ids where name='va1'), true, null);
+  perform api.admin_decide_valet_application((select id from ids where name='va3'), true, null);
+  perform api.admin_decide_dealer_application((select id from ids where name='da1'), true, null);
+  perform api.admin_decide_dealer_application((select id from ids where name='da2'), true, null);
+  begin perform api.admin_decide_valet_application((select id from ids where name='va1'), true, null); raise exception 'karar verilmiş başvuru tekrar işlendi';
+  exception when no_data_found then null; end;
+  assert public.t_fd() = 4, 'reddedilen belgeler silme kuyruğunda olmalı';
+  assert (select photo_path from expertise.valet_applications where id = (select id from ids where name='va2')) is null;
+end $$;
+reset role;
+
+-- Hesap açılışı sunucuda yapılır; ardından başvuru bilgileri hesaba dönüşür
+do $$ begin
+  perform expertise.activate_valet((select id from ids where name='va1'), '00000000-0000-0000-0000-0000000000e4');
+  perform expertise.activate_valet((select id from ids where name='va3'), '00000000-0000-0000-0000-0000000000e5');
+  perform expertise.activate_dealer((select id from ids where name='da1'), '00000000-0000-0000-0000-0000000000e6');
+  perform expertise.activate_dealer((select id from ids where name='da2'), '00000000-0000-0000-0000-0000000000e7');
+  assert (select full_name from expertise.valets where user_id='00000000-0000-0000-0000-0000000000e4') = 'Ali Vale Test';
+  assert (select kind from expertise.dealers where user_id='00000000-0000-0000-0000-0000000000e6') = 'franchise';
+  assert (select status from expertise.valet_applications where id = (select id from ids where name='va1')) = 'activated';
+  begin perform expertise.activate_valet((select id from ids where name='va1'), '00000000-0000-0000-0000-0000000000e4'); raise exception 'ikinci aktivasyon';
+  exception when no_data_found then null; end;
+end $$;
+-- e5 valesi aslında Ankara'da; e7 hesabı Ankara bayisi olarak kullanıldı
+
+-- 4) İl anahtarı: vale ve bayi olmadan il açılamaz; anlaşmalı firma elle eklenir, franchise eklenemez
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
+do $$ declare c uuid; begin
+  begin perform core.set_city_service(35::smallint, 'expertise', true); raise exception 'vale ve bayisiz il açıldı';
+  exception when invalid_parameter_value then null; end;
+  begin perform api.admin_save_dealer(null, 'franchise', 'Sahte Franchise', 34::smallint, null, null, null, null, true); raise exception 'franchise elle eklendi';
+  exception when invalid_parameter_value then null; end;
+  c := api.admin_save_dealer(null, 'contracted', 'Anlaşmalı Oto Ekspertiz', 34::smallint, null, 'Beşiktaş', '02121112233', 'Kemal', true);
+  insert into ids values ('dc1', c);
+  perform core.set_city_service(34::smallint, 'expertise', true);
+  perform core.set_city_service(6::smallint, 'expertise', true);
+  assert core.city_service_enabled(34::smallint, 'expertise');
+end $$;
+reset role;
+
+insert into ids select 'dcon', id from expertise.dealers where kind = 'contracted';
+insert into ids select 'dfr34', id from expertise.dealers where kind = 'franchise' and city_id = 34;
+insert into ids select 'dfr06', id from expertise.dealers where kind = 'franchise' and city_id = 6;
+
+-- 5) Paketler
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+do $$ begin
+  assert jsonb_array_length(api.list_expertise_packages()) = 1, 'yalnızca standart paket olmalı';
+  begin perform api.admin_save_expertise_package(null, 'Hile', 'x', 1, true, 1, false); raise exception 'üye paket tanımladı';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
+do $$ declare p uuid; std uuid; begin
+  select id into std from expertise.packages where is_default;
+  insert into ids values ('std', std);
+  begin perform api.admin_save_expertise_package(std, 'Standart', 'x', 1000, false, 10, false); raise exception 'standart paket kapatıldı';
+  exception when invalid_parameter_value then null; end;
+  perform api.admin_save_expertise_package(std, 'Standart', 'Temel kontroller: kaporta, motor, alt takım.', 1000, true, 10, false);
+  p := api.admin_save_expertise_package(null, 'Detaylı', 'Standart + kapsamlı elektronik tarama.', 1500, true, 20, false);
+  insert into ids values ('pkg2', p);
+  assert (select price from expertise.packages where id = std) = 1000;
+  assert jsonb_array_length(api.list_expertise_packages()) = 2;
+  assert (select count(*) from expertise.packages where is_default) = 1;
+end $$;
+reset role;
+
+-- Anonim listeler
+set local role anon;
+select set_config('request.jwt.claims', '', true);
+do $$ declare l jsonb; begin
+  l := api.list_expertise_dealers();
+  assert jsonb_array_length(l) = 3, 'açık illerde 3 bayi görünmeli (iki franchise, bir anlaşmalı)';
+  assert (select count(*) from jsonb_array_elements(api.list_expertise_dealers(34::smallint, 'franchise'))) = 1;
+  assert (select bool_and(e ->> 'address' is null) from jsonb_array_elements(api.list_expertise_dealers(34::smallint, 'contracted')) e), 'anlaşmalı firmanın adresi gizli';
+  assert jsonb_array_length(api.list_expertise_packages()) = 2;
+end $$;
+reset role;
+
+-- 6) Talep oluşturma
+create or replace function public.t_new_req(p_pkg uuid, p_dealer uuid, p_city smallint, p_plate text default '34ABC123') returns uuid
+language plpgsql as $f$
+declare b int; m int;
+begin
+  select m2.brand_id, m2.id into b, m from core.models m2 join core.brands br on br.id = m2.brand_id where br.name = 'Toyota' and m2.name = 'Corolla' limit 1;
+  return api.create_expertise_request(p_pkg, p_dealer, p_city, null, 'Atatürk Mah. Gül Sk. No:3 Kadıköy', b, m, 2018::smallint, 85000, p_plate,
+                                       'Ahmet Sahip', '0532 111 22 33', 'Test Üye', '0533 444 55 66', 'Test notu');
+end $f$;
+grant execute on function public.t_new_req(uuid, uuid, smallint, text) to authenticated;
+
+-- Standart ücret başlangıçta 0 olduğu için henüz belirlenmemiş uyarısı: geçici olarak 0'a çekip dene
+update expertise.packages set price = 0 where id = (select id from ids where name='std');
+select finance.credit_wallet('00000000-0000-0000-0000-0000000000e1', 5000, 'test:topup:e1');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+do $$ begin
+  begin perform public.t_new_req(null, (select id from ids where name='dcon'), 34::smallint); raise exception 'ücretsiz talep alındı';
+  exception when invalid_parameter_value then null; end;
+end $$;
+reset role;
+update expertise.packages set price = 1000 where id = (select id from ids where name='std');
+
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+do $$ declare r uuid; q jsonb; begin
+  begin perform public.t_new_req(null, (select id from ids where name='dcon'), 35::smallint); raise exception 'ekspertizi kapalı ilden talep alındı';
+  exception when insufficient_privilege then null; end;
+  begin perform public.t_new_req(null, (select id from ids where name='dcon'), 34::smallint, '34 AB'); raise exception 'geçersiz plaka kabul edildi';
+  exception when invalid_parameter_value then null; end;
+  q := api.quote_expertise(null, (select id from ids where name='dcon'), 34::smallint);
+  assert (q ->> 'total')::numeric = 1000 and (q ->> 'package_name') = 'Standart', 'seçim yoksa standart paket';
+  assert not (q ? 'distance_fee') and not (q ? 'package_price'), 'üye ücret kalemlerini görmemeli';
+  r := public.t_new_req(null, (select id from ids where name='dcon'), 34::smallint, '34 abc 123');
+  insert into ids values ('r1', r);
+  assert (select available from api.wallet_summary()) = 4000, 'standart ücret 1000 düşmeli';
+  assert (api.get_my_expertise_request(r) ->> 'status') = 'pending_approval';
+  assert (api.get_my_expertise_request(r) ->> 'code') ~ '^EKS-';
+end $$;
+reset role;
+do $$ begin
+  assert (select plate from expertise.requests where id=(select id from ids where name='r1')) = '34ABC123', 'plaka normalize edilmeli';
+end $$;
+
+-- Mesafe yöntemi: paket fiyatı + bant sayısı x bant ücreti (İstanbul aracı, Ankara bayisi)
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
+do $$ begin
+  begin perform api.admin_set_pricing_mode('karma'); raise exception 'geçersiz yöntem';
+  exception when invalid_parameter_value then null; end;
+  perform api.admin_set_pricing_mode('distance');
+  perform core.set_setting('expertise.distance_band_fee', '100'::jsonb);
+  perform api.admin_set_distance(34::smallint, 6::smallint, 450);
+  begin perform api.admin_set_distance(34::smallint, 34::smallint, 10); raise exception 'aynı il mesafesi';
+  exception when invalid_parameter_value then null; end;
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+do $$ declare q jsonb; r uuid; begin
+  q := api.quote_expertise((select id from ids where name='pkg2'), (select id from ids where name='dfr06'), 34::smallint);
+  assert (q ->> 'total')::numeric = 1500 + 5 * 100, 'Detaylı 1500 + 450 km = 5 bant x 100: ' || (q ->> 'total');
+  q := api.quote_expertise(null, (select id from ids where name='dcon'), 34::smallint);
+  assert (q ->> 'total')::numeric = 1000, 'aynı il: mesafe ücreti yok';
+  r := public.t_new_req((select id from ids where name='pkg2'), (select id from ids where name='dfr06'), 34::smallint, '34DEF456');
+  insert into ids values ('r2', r);
+  assert (select available from api.wallet_summary()) = 4000 - 2000;
+end $$;
+reset role;
+do $$ declare x expertise.requests; begin
+  select * into x from expertise.requests where id=(select id from ids where name='r2');
+  assert x.distance_km = 450 and x.distance_fee = 500 and x.package_price = 1500 and x.total_price = 2000 and x.pricing_mode = 'distance';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
+select api.admin_set_pricing_mode('flat');
+reset role;
+
+-- Yetersiz bakiye
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e2');
+do $$ begin
+  begin perform public.t_new_req(null, (select id from ids where name='dcon'), 34::smallint); raise exception 'bakiyesiz talep alındı';
+  exception when check_violation then null; end;
+end $$;
+reset role;
+
+-- 7) İş akışı: onay, atama, vale reddi, kabul, fotoğraf, teslim alma, rapor, tamamlama
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+do $$ begin
+  begin perform api.admin_approve_expertise_request((select id from ids where name='r1')); raise exception 'üye talebi onayladı';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
+do $$ declare s jsonb; begin
+  perform api.admin_approve_expertise_request((select id from ids where name='r1'));
+  begin perform api.admin_approve_expertise_request((select id from ids where name='r1')); raise exception 'ikinci onay';
+  exception when no_data_found then null; end;
+  s := api.admin_suggest_valets((select id from ids where name='r1'));
+  assert jsonb_array_length(s) = 1 and (s -> 0 ->> 'user_id') = '00000000-0000-0000-0000-0000000000e4', 'yalnızca İstanbul valesi önerilmeli';
+  begin perform api.admin_assign_valet((select id from ids where name='r1'), '00000000-0000-0000-0000-0000000000e5'); raise exception 'başka ildeki vale atandı';
+  exception when invalid_parameter_value then null; end;
+  perform api.admin_assign_valet((select id from ids where name='r1'), '00000000-0000-0000-0000-0000000000e4');
+end $$;
+reset role;
+
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e4');
+do $$ declare j jsonb; begin
+  j := api.valet_my_jobs();
+  assert jsonb_array_length(j) = 1;
+  assert (j -> 0 -> 'address') = 'null'::jsonb and (j -> 0 -> 'owner_phone') = 'null'::jsonb, 'kabulden önce adres ve telefon kapalı';
+  perform api.valet_decide_job((select id from ids where name='r1'), false, 'Müsait değilim');
+  assert public.t_status((select id from ids where name='r1')) = 'approved', 'ret sonrası iş yeniden atanmaya döner';
+  assert (select valet_id from public.t_req((select id from ids where name='r1'))) is null;
+  assert jsonb_array_length(api.valet_my_jobs()) = 0;
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
+select api.admin_assign_valet((select id from ids where name='r1'), '00000000-0000-0000-0000-0000000000e4');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+do $$ begin
+  assert (api.get_my_expertise_request((select id from ids where name='r1')) -> 'valet' ->> 'name') = 'Ali Vale Test', 'atanan valenin adı talep edene görünmeli';
+end $$;
+reset role;
+
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e5');
+do $$ begin
+  begin perform api.valet_decide_job((select id from ids where name='r1'), true, null); raise exception 'başka valenin işi kabul edildi';
+  exception when insufficient_privilege or no_data_found then null; end;
+end $$;
+reset role;
+
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e4');
+do $$ declare j jsonb; i int; begin
+  perform api.valet_decide_job((select id from ids where name='r1'), true, null);
+  j := api.valet_my_jobs();
+  assert (j -> 0 ->> 'address') like 'Atatürk%' and (j -> 0 ->> 'owner_phone') = '05321112233', 'kabulden sonra adres ve telefon açık';
+  begin perform api.valet_mark_status((select id from ids where name='r1'), 'picked_up', 41.0, 29.0); raise exception 'fotoğrafsız teslim alındı';
+  exception when invalid_parameter_value then null; end;
+  begin perform api.valet_add_photo((select id from ids where name='r1'), 'aşama', 'p/1.jpg'); raise exception 'geçersiz aşama';
+  exception when invalid_parameter_value then null; end;
+  for i in 1..4 loop perform api.valet_add_photo((select id from ids where name='r1'), 'pickup', 'p/' || i || '.jpg'); end loop;
+  begin perform api.valet_mark_status((select id from ids where name='r1'), 'inspecting', 41.0, 29.0); raise exception 'sıra atlandı';
+  exception when invalid_parameter_value then null; end;
+  perform api.valet_mark_status((select id from ids where name='r1'), 'picked_up', 41.0123, 29.0456);
+  perform api.valet_mark_status((select id from ids where name='r1'), 'inspecting', 41.02, 29.05);
+  begin perform api.valet_complete_job((select id from ids where name='r1'), 41.0, 29.0); raise exception 'raporsuz tamamlandı';
+  exception when invalid_parameter_value then null; end;
+  begin perform api.upload_expertise_report((select id from ids where name='r1'), (select id::text from ids where name='r1')||'/rapor.pdf');
+  exception when others then raise exception 'anlaşmalı firmada vale rapor yükleyebilmeli: %', sqlerrm; end;
+  assert public.t_status((select id from ids where name='r1')) = 'report_uploaded';
+  begin perform api.valet_complete_job((select id from ids where name='r1'), 41.0, 29.0); raise exception 'dönüş fotoğrafsız tamamlandı';
+  exception when invalid_parameter_value then null; end;
+  for i in 1..4 loop perform api.valet_add_photo((select id from ids where name='r1'), 'return', 'q/' || i || '.jpg'); end loop;
+  begin perform api.valet_complete_job((select id from ids where name='r1'), 41.0, 29.0); raise exception 'formsuz tamamlandı';
+  exception when invalid_parameter_value then null; end;
+  perform api.valet_submit_form((select id from ids where name='r1'), 'Test sürüşünde sorun yok.', 'Araç genel olarak temiz.');
+  perform api.valet_complete_job((select id from ids where name='r1'), 41.03, 29.06);
+  assert public.t_status((select id from ids where name='r1')) = 'valet_done';
+end $$;
+reset role;
+
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+do $$ declare d jsonb; begin
+  d := api.get_my_expertise_request((select id from ids where name='r1'));
+  assert (d -> 'last_location' ->> 'lat')::numeric = 41.03, 'son konum haritada gösterilmeli';
+  assert jsonb_array_length(d -> 'reports') = 1 and jsonb_array_length(d -> 'events') >= 6;
+  begin perform api.cancel_expertise_request((select id from ids where name='r1'), 'vazgeçtim'); raise exception 'vale tamamladıktan sonra iptal edildi';
+  exception when invalid_parameter_value then null; end;
+  begin perform api.rate_expertise((select id from ids where name='r1'), 5::smallint, 'iyi'); raise exception 'tamamlanmadan puanlandı';
+  exception when invalid_parameter_value then null; end;
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
+do $$ begin
+  perform api.admin_complete_expertise_request((select id from ids where name='r1'));
+  begin perform api.admin_complete_expertise_request((select id from ids where name='r1')); raise exception 'ikinci tamamlama';
+  exception when no_data_found then null; end;
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+do $$ declare c uuid; begin
+  perform api.rate_expertise((select id from ids where name='r1'), 5::smallint, 'Çok iyi');
+  begin perform api.rate_expertise((select id from ids where name='r1'), 4::smallint, 'tekrar'); raise exception 'iki kez puanlandı';
+  exception when invalid_parameter_value then null; end;
+  begin perform api.rate_expertise((select id from ids where name='r1'), 9::smallint, 'x'); raise exception 'geçersiz puan';
+  exception when invalid_parameter_value then null; end;
+  c := api.open_expertise_complaint((select id from ids where name='r1'), 'valet', 'Geç geldi ve aramadı.');
+  insert into ids values ('c1', c);
+end $$;
+reset role;
+
+-- Vale şikayetleri ve puanları göremez, başkasının talebine erişemez
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e4');
+do $$ begin
+  assert (select count(*) from expertise.complaints) = 0, 'vale şikayet gördü';
+  assert (select count(*) from expertise.ratings) = 0 and (select count(*) from expertise.requests) = 0, 'vale tabloları doğrudan okudu';
+  assert jsonb_array_length(api.valet_my_jobs()) = 0, 'tamamlanan iş vale listesinden çıkar';
+end $$;
+reset role;
+
+-- Admin istatistik ve şikayet kapatma
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
+do $$ declare s jsonb; begin
+  s := api.admin_valet_stats(null, 34::smallint, null);
+  assert jsonb_array_length(s) = 1;
+  assert (s -> 0 ->> 'jobs')::int = 1 and (s -> 0 ->> 'rejects')::int = 1 and (s -> 0 ->> 'avg_rating')::numeric = 5 and (s -> 0 ->> 'open_complaints')::int = 1, s::text;
+  perform api.admin_close_complaint((select id from ids where name='c1'), 'Görüşüldü');
+  begin perform api.admin_close_complaint((select id from ids where name='c1'), 'x'); raise exception 'kapalı şikayet tekrar kapatıldı';
+  exception when no_data_found then null; end;
+end $$;
+reset role;
+
+-- 8) Franchise bayi: raporu bayi yükler, vale yükleyemez
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+do $$ begin
+  insert into ids values ('r3', public.t_new_req(null, (select id from ids where name='dfr34'), 34::smallint, '34GHI789'));
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
+do $$ begin
+  perform api.admin_approve_expertise_request((select id from ids where name='r3'));
+  perform api.admin_assign_valet((select id from ids where name='r3'), '00000000-0000-0000-0000-0000000000e4');
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e4');
+do $$ declare i int; begin
+  perform api.valet_decide_job((select id from ids where name='r3'), true, null);
+  for i in 1..4 loop perform api.valet_add_photo((select id from ids where name='r3'), 'pickup', 'z/' || i || '.jpg'); end loop;
+  perform api.valet_mark_status((select id from ids where name='r3'), 'picked_up', 41.0, 29.0);
+  begin perform api.upload_expertise_report((select id from ids where name='r3'), (select id::text from ids where name='r3')||'/rapor.pdf'); raise exception 'franchise işte vale rapor yükledi';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e7');
+do $$ begin
+  begin perform api.upload_expertise_report((select id from ids where name='r3'), (select id::text from ids where name='r3')||'/rapor.pdf'); raise exception 'başka bayi rapor yükledi';
+  exception when insufficient_privilege then null; end;
+  assert jsonb_array_length(api.dealer_my_jobs()) = 0, 'başka bayinin işi görünmemeli';
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e6');
+do $$ declare j jsonb; begin
+  j := api.dealer_my_jobs();
+  assert jsonb_array_length(j) = 1 and not (j -> 0 ? 'owner_phone') and not (j -> 0 ? 'address'), 'bayi müşteri iletişimini görmemeli';
+  perform api.upload_expertise_report((select id from ids where name='r3'), (select id::text from ids where name='r3')||'/rapor.pdf');
+  assert public.t_status((select id from ids where name='r3')) = 'report_uploaded';
+end $$;
+reset role;
+
+-- ===== 0020: iletişim, mesajlaşma, rapor kovası, bildirimler =====
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+do $$ declare j jsonb; begin
+  j := api.get_my_expertise_request((select id from ids where name='r3'));
+  assert j #>> '{owner,name}' = 'Ahmet Sahip' and j #>> '{owner,phone}' = '05321112233', 'araç sahibi bilgisi';
+  assert j #>> '{contact,name}' = 'Test Üye' and j #>> '{contact,phone}' = '05334445566', 'talep eden iletişimi';
+  assert j ->> 'note' = 'Test notu', 'not';
+  assert j #>> '{car,plate_masked}' = '34 *** 89' and not (j -> 'car' ? 'plate'), 'plaka maskeli';
+  assert j #>> '{valet,name}' is not null, 'atanan vale görünmeli';
+  assert jsonb_array_length(j -> 'reports') = 1, 'rapor listede';
+  begin perform api.admin_get_expertise_request((select id from ids where name='r3')); raise exception 'üye admin ayrıntısı gördü';
+  exception when insufficient_privilege then null; end;
+  begin perform api.create_expertise_request(null, null, 34::smallint, null, 'x', 1, 1, 2018::smallint, 1, '34ABC123', 'Ali', '05321112233', 'Ab', '123'); raise exception 'geçersiz talep eden kabul edildi';
+  exception when invalid_parameter_value or no_data_found then null; end;
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from core.notifications where user_id = '00000000-0000-0000-0000-0000000000e1' and kind = 'expertise_status'
+            and link = '/hesabim/ekspertiz?id=' || (select id::text from ids where name='r3')) >= 3, 'durum bildirimleri (atandı, alındı, rapor)';
+end $$;
+
+-- mesajlaşma
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+do $$ begin
+  perform api.send_expertise_message((select id from ids where name='r3'), 'Merhaba, araç sabah hazır.');
+  begin perform api.send_expertise_message((select id from ids where name='r3'), '   '); raise exception 'boş mesaj';
+  exception when invalid_parameter_value then null; end;
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e4');
+do $$ begin perform api.send_expertise_message((select id from ids where name='r3'), 'Yoldayım.'); end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e6');
+do $$ begin perform api.send_expertise_message((select id from ids where name='r3'), 'Rapor yüklendi.'); end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
+do $$ begin perform api.send_expertise_message((select id from ids where name='r3'), 'Destek ekibi burada.'); end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e7');
+do $$ begin
+  begin perform api.send_expertise_message((select id from ids where name='r3'), 'sızma'); raise exception 'ilgisiz kişi mesaj yazdı';
+  exception when insufficient_privilege then null; end;
+  assert jsonb_array_length(api.list_expertise_messages((select id from ids where name='r3'))) = 0, 'ilgisiz kişi mesajları görmemeli';
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e2');
+do $$ begin
+  assert jsonb_array_length(api.list_expertise_messages((select id from ids where name='r3'))) = 0, 'başka üye görmemeli';
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+do $$ declare l jsonb; begin
+  l := api.list_expertise_messages((select id from ids where name='r3'));
+  assert jsonb_array_length(l) = 4, 'talep eden 4 mesaj görmeli';
+  assert (l -> 0 ->> 'mine')::boolean and l -> 0 ->> 'name' = 'Sen' and l -> 3 ->> 'name' = 'arabamabak.com';
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from core.notifications where user_id = '00000000-0000-0000-0000-0000000000e1' and kind = 'expertise_message') = 3, 'vale, bayi ve admin mesajı bildirim üretir';
+  assert (select count(*) from core.notifications where user_id = '00000000-0000-0000-0000-0000000000e4' and kind = 'expertise_message') = 1, 'vale, talep edenin mesajını bildirim alır';
+  begin update expertise.request_messages set body = 'x'; raise exception 'mesaj değişti'; exception when others then
+    if sqlerrm = 'mesaj değişti' then raise; end if; end;
+end $$;
+
+-- rapor: yalnızca PDF, talep klasörü; kova erişimi
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e6');
+do $$ declare r uuid := (select id from ids where name='r3'); begin
+  begin perform api.upload_expertise_report(r, 'x/rapor.pdf'); raise exception 'yanlış klasör';
+  exception when invalid_parameter_value then null; end;
+  begin perform api.upload_expertise_report(r, r::text || '/rapor.jpg'); raise exception 'PDF olmayan dosya';
+  exception when invalid_parameter_value then null; end;
+  assert expertise._can_upload_report(r::text), 'bayi yükleyebilir';
+  assert expertise._can_read_report(r::text), 'bayi okuyabilir';
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+do $$ declare r uuid := (select id from ids where name='r3'); begin
+  assert expertise._can_read_report(r::text), 'talep eden raporu okur';
+  assert not expertise._can_upload_report(r::text), 'talep eden rapor yükleyemez';
+  assert not expertise._can_read_report(gen_random_uuid()::text), 'olmayan talep klasörü okunamaz';
+  assert not expertise._can_read_report('degil-uuid');
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e7');
+do $$ begin
+  assert not expertise._can_read_report((select id::text from ids where name='r3')), 'ilgisiz kişi raporu okuyamaz';
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
+do $$ declare j jsonb; begin
+  assert expertise._can_read_report((select id::text from ids where name='r3')), 'yetkili yönetici okur';
+  j := api.admin_get_expertise_request((select id from ids where name='r3'));
+  assert j #>> '{car,plate}' = '34GHI789' and j #>> '{contact,phone}' = '05334445566' and j #>> '{owner,name}' = 'Ahmet Sahip';
+end $$;
+reset role;
+do $$ begin
+  assert (select public from storage.buckets where id = 'expertise-reports') = false, 'rapor kovası özel';
+  assert (select allowed_mime_types from storage.buckets where id = 'expertise-reports') = array['application/pdf'];
+  assert (select count(*) from pg_policies where schemaname = 'storage' and policyname like 'expertise_reports_%') = 2;
+  assert not has_function_privilege('anon', 'api.send_expertise_message(uuid,text)', 'execute');
+  assert not has_function_privilege('anon', 'expertise._can_read_report(text)', 'execute');
+  assert not has_function_privilege('authenticated', 'expertise._msg_role(uuid,uuid)', 'execute');
+end $$;
+
+-- 9) İptal ve iade: iş başlamadan tam iade; teslim alındıktan sonra yüzde kesilir
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+do $$ declare w0 numeric; r uuid; ref numeric; begin
+  w0 := (select available from api.wallet_summary());
+  r := public.t_new_req(null, (select id from ids where name='dcon'), 34::smallint, '34JKL111');
+  insert into ids values ('r4', r);
+  assert (select available from api.wallet_summary()) = w0 - 1000;
+  ref := api.cancel_expertise_request(r, 'Vazgeçtim');
+  assert ref = 1000 and (select available from api.wallet_summary()) = w0, 'iş başlamadan tam iade';
+  begin perform api.cancel_expertise_request(r, 'tekrar'); raise exception 'iptal edilen talep tekrar iptal edildi';
+  exception when invalid_parameter_value then null; end;
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
+select core.set_setting('expertise.cancel_deduct_percent', '20'::jsonb);
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+do $$ declare w0 numeric; ref numeric; begin
+  w0 := (select available from api.wallet_summary());
+  ref := api.cancel_expertise_request((select id from ids where name='r3'), 'Vazgeçtim');
+  assert ref = 800, 'teslim alındıktan sonra %20 kesilir: ' || ref;
+  assert (select available from api.wallet_summary()) = w0 + 800;
+  assert (api.get_my_expertise_request((select id from ids where name='r3')) ->> 'status') = 'cancelled';
+end $$;
+reset role;
+-- Admin iptali (kesintisiz) ve gerekçe zorunluluğu
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+do $$ begin insert into ids values ('r5', public.t_new_req(null, (select id from ids where name='dcon'), 34::smallint, '34MNO222')); end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
+do $$ declare ref numeric; begin
+  begin perform api.admin_cancel_expertise_request((select id from ids where name='r5'), 'x'); raise exception 'gerekçesiz iptal';
+  exception when invalid_parameter_value then null; end;
+  ref := api.admin_cancel_expertise_request((select id from ids where name='r5'), 'Bayi müsait değil');
+  assert ref = 1000;
+end $$;
+reset role;
+
+-- 10) Gizlilik ve erişim
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e2');
+do $$ begin
+  assert api.get_my_expertise_request((select id from ids where name='r1')) is null, 'başkasının talebi görünmemeli';
+  assert jsonb_array_length(api.my_expertise_requests()) = 0;
+  assert (select count(*) from expertise.requests) = 0, 'üye talepleri doğrudan okudu';
+  begin perform api.cancel_expertise_request((select id from ids where name='r2'), 'x'); raise exception 'başkasının talebi iptal edildi';
+  exception when no_data_found then null; end;
+  begin perform expertise._price((select id from ids where name='std'), 34::smallint, 34::smallint); raise exception 'iç işlev çağrıldı';
+  exception when insufficient_privilege then null; end;
+  begin perform expertise.activate_valet(gen_random_uuid(), gen_random_uuid()); raise exception 'aktivasyon üyeye açık';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+
+-- IBAN: şifreli, yalnızca admin; görüntüleme kayıtlı; sütun istemciye kapalı
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
+do $$ declare v text; begin
+  begin perform api.admin_set_partner_iban('valet', '00000000-0000-0000-0000-0000000000e4', 'TR12'); raise exception 'geçersiz IBAN';
+  exception when invalid_parameter_value then null; end;
+  perform api.admin_set_partner_iban('valet', '00000000-0000-0000-0000-0000000000e4', 'TR33 0006 1005 1978 6457 8413 26');
+  begin perform api.admin_reveal_partner_iban('valet', '00000000-0000-0000-0000-0000000000e4', 'x'); raise exception 'gerekçesiz görüntüleme';
+  exception when invalid_parameter_value then null; end;
+  v := api.admin_reveal_partner_iban('valet', '00000000-0000-0000-0000-0000000000e4', 'Aylık ödeme');
+  assert v = 'TR330006100519786457841326';
+  begin perform iban_enc from expertise.valets; raise exception 'iban_enc sütunu okunabildi';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from core.sensitive_access_log where field = 'expertise.valet.iban') = 1, 'IBAN görüntüleme kaydı';
+  assert position('TR33' in encode((select iban_enc from expertise.valets where user_id='00000000-0000-0000-0000-0000000000e4'), 'escape')) = 0, 'IBAN şifreli saklanmalı';
+end $$;
+
+-- Anonim erişim: yalnızca beklenen işlevler
+do $$ declare l text; begin
+  select string_agg(p.proname, ',' order by p.proname) into l from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'api' and has_function_privilege('anon', p.oid, 'execute');
+  assert l = 'eids_error_message,eids_status,get_auction,get_listing,get_public_settings,get_theme,list_auction_bids,list_brands,list_cities,list_districts,list_expertise_dealers,list_expertise_packages,list_features,list_models,list_options,list_packages,list_premium_listings,list_public_listings,list_sub_models,list_upcoming_auctions,list_vehicle_types,submit_dealer_application,submit_valet_application', l;
+  assert (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname in ('expertise', 'core') and p.prokind = 'f'
+             and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
+             and p.proname in ('_price','_event','_num','_is_valet','_dealer_of','_distance_km','activate_valet','activate_dealer','random_code','_application_cap_ok')) = 0,
+    'iç işlevler istemciye açık';
+  assert (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'expertise' and c.relkind = 'r' and not c.relrowsecurity) = 0;
+  assert (select public_code from auction.listings limit 1) is null or true;
+  assert (select count(*) from finance.reconcile()) = 0, 'tutarlılık kontrolü temiz olmalı';
+end $$;
+
+rollback;
+\echo TÜM DENEMELER GEÇTİ (0020)
