@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
+import { rpc } from "@/lib/listing/api";
 
 type Row = { id: string; code: string; status: string; package_name: string; total_price: number; dealer: string; created_at: string };
 type Detail = {
@@ -11,6 +12,7 @@ type Detail = {
   car: { city_id: number; district_id: number | null; address: string; brand_id: number; model_id: number; year: number; km: number; plate_masked: string };
   owner: { name: string; phone: string }; contact: { name: string; phone: string; email: string | null };
   valet: { name: string; phone: string } | null; events: { status: string; at: string }[];
+  delivery_mode: "valet" | "self"; appointment_at: string | null; dealer_id: string;
   reports: string[]; rating: { rating: number; comment: string | null } | null;
 };
 type Msg = { id: number; role: string; mine: boolean; name: string; body: string; at: string };
@@ -18,7 +20,7 @@ type Msg = { id: number; role: string; mine: boolean; name: string; body: string
 const stText: Record<string, string> = {
   pending_approval: "Onay bekliyor", approved: "Onaylandı", assigned: "Vale atandı", accepted: "Vale kabul etti",
   picked_up: "Araç teslim alındı", inspecting: "Ekspertizde", report_uploaded: "Rapor yüklendi",
-  valet_done: "Araç sana teslim edildi", completed: "Tamamlandı", cancelled: "İptal edildi",
+  valet_done: "Araç teslim edildi", completed: "Tamamlandı", cancelled: "İptal edildi",
 };
 const dt = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
@@ -30,7 +32,7 @@ export default function Expertise() {
   const [star, setStar] = useState(5);
   const [comment, setComment] = useState("");
   const [complaint, setComplaint] = useState("");
-  const [target, setTarget] = useState("valet");
+  const [target, setTarget] = useState("dealer");
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [place, setPlace] = useState("");
@@ -121,19 +123,26 @@ export default function Expertise() {
         <section className="card card-wide">
           <p style={{ margin: 0 }}><strong>{stText[open.status] ?? open.status}</strong> · {open.package_name} · {formatPrice(open.total_price)}</p>
           {open.status === "cancelled" && <p className="sub">İade: {formatPrice(Number(open.refunded_amount ?? 0))}{open.cancel_reason ? ` · ${open.cancel_reason}` : ""}</p>}
-          {isNew && <p className="alert alert-ok" style={{ marginTop: 12 }}>Talebin alındı. Onaylanıp valen atandığında burada ve bildirimlerinde göreceksin.</p>}
+          {isNew && <p className="alert alert-ok" style={{ marginTop: 12 }}>Talebin alındı. Onaylandığında ve süreç ilerledikçe burada ve bildirimlerinde göreceksin.</p>}
           <h2 style={{ marginTop: 20 }}>Talep bilgileri</h2>
           <dl className="xp-kv">
             <div><dt>Araç</dt><dd>{carName || "-"} · {open.car.year} · {open.car.km.toLocaleString("tr-TR")} km</dd></div>
             <div><dt>Plaka</dt><dd>{open.car.plate_masked}</dd></div>
-            <div><dt>Aracın bulunduğu yer</dt><dd>{place || "-"}<br /><span style={{ fontWeight: 400 }}>{open.car.address}</span></dd></div>
+            {open.delivery_mode === "self" ? (
+              <div><dt>Teslim yöntemi</dt><dd>Araç sahibi aracı bayiye kendisi getirecek<br /><span style={{ fontWeight: 400 }}>Randevu: {open.appointment_at ? dt.format(new Date(open.appointment_at)) : "-"}</span></dd></div>
+            ) : (
+              <div><dt>Aracın bulunduğu yer</dt><dd>{place || "-"}<br /><span style={{ fontWeight: 400 }}>{open.car.address}</span></dd></div>
+            )}
             <div><dt>Ekspertiz bayisi</dt><dd>{open.dealer.name}{open.dealer.address ? <><br /><span style={{ fontWeight: 400 }}>{open.dealer.address}{open.dealer.phone ? ` · ${open.dealer.phone}` : ""}</span></> : null}</dd></div>
             <div><dt>Araç sahibi</dt><dd>{open.owner.name} · {open.owner.phone}</dd></div>
             <div><dt>Talep eden</dt><dd>{open.contact.name} · {open.contact.phone}{open.contact.email ? ` · ${open.contact.email}` : ""}</dd></div>
             {open.note && <div><dt>Notun</dt><dd style={{ fontWeight: 400 }}>{open.note}</dd></div>}
           </dl>
-          <h2 style={{ marginTop: 20 }}>Atanan vale</h2>
-          {open.valet ? (
+          {open.delivery_mode === "self" && ["pending_approval", "approved"].includes(open.status) && (
+            <Reschedule req={open} onDone={(t) => { setMsg({ kind: "ok", text: "Randevu güncellendi." }); setOpen({ ...open, appointment_at: t }); }} />
+          )}
+          {open.delivery_mode === "valet" && <h2 style={{ marginTop: 20 }}>Atanan vale</h2>}
+          {open.delivery_mode === "self" ? null : open.valet ? (
             <p style={{ margin: 0 }}><strong>{open.valet.name}</strong>{open.valet.phone ? <> · <a href={`tel:${open.valet.phone}`} className="lnk">{open.valet.phone}</a></> : null}</p>
           ) : <p className="sub" style={{ margin: 0 }}>{open.status === "cancelled" ? "Talep iptal edildi." : "Talebin onaylandıktan sonra sana bir vale atanır; bilgileri burada görünür."}</p>}
           <h2 style={{ marginTop: 20 }}>Ekspertiz raporu</h2>
@@ -168,7 +177,7 @@ export default function Expertise() {
           )}
         </section>
 
-        {open.status === "completed" && (
+        {open.status === "completed" && open.delivery_mode === "valet" && (
           <section className="card card-wide">
             <h2>Valeyi oyla</h2>
             {open.rating ? (
@@ -191,7 +200,7 @@ export default function Expertise() {
           <section className="card card-wide">
             <h2>Şikayet bildir</h2>
             <div className="fld"><label htmlFor="ct">Kime ilişkin</label>
-              <select id="ct" value={target} onChange={(e) => setTarget(e.target.value)}><option value="valet">Vale</option><option value="dealer">Ekspertiz bayisi</option><option value="other">Diğer</option></select></div>
+              <select id="ct" value={target} onChange={(e) => setTarget(e.target.value)}>{open.delivery_mode === "valet" && <option value="valet">Vale</option>}<option value="dealer">Ekspertiz bayisi</option><option value="other">Diğer</option></select></div>
             <div className="fld"><label htmlFor="cb">Şikayetin</label><textarea id="cb" value={complaint} onChange={(e) => setComplaint(e.target.value)} /></div>
             <button type="button" className="btn btn-o" disabled={busy || complaint.trim().length < 5} onClick={() => run("open_expertise_complaint", { p_id: open.id, p_target: target, p_body: complaint }, "Şikayetin alındı.")}>Şikayeti gönder</button>
           </section>
@@ -222,6 +231,49 @@ export default function Expertise() {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+// Randevu değiştirme (kendi getirme talebi; araç teslim alınmadan önce)
+function Reschedule({ req, onDone }: { req: Detail; onDone: (iso: string) => void }) {
+  const [sb] = useState(() => createBrowserSupabase());
+  const [show, setShow] = useState(false);
+  const [day, setDay] = useState("");
+  const [slots, setSlots] = useState<{ at: string; free: boolean }[] | null>(null);
+  const [slot, setSlot] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const fmtDay = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
+  const hh = (iso: string) => new Date(iso).toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
+
+  useEffect(() => {
+    setSlot(""); setSlots(null);
+    if (!show || !day) return;
+    rpc<{ at: string; free: boolean }[]>(sb, "list_dealer_slots", { p_dealer: req.dealer_id, p_day: day }).then((r) => setSlots(r.data ?? []));
+  }, [sb, show, day, req.dealer_id]);
+
+  async function save() {
+    setErr(null); setBusy(true);
+    const r = await rpc<null>(sb, "reschedule_expertise_appointment", { p_id: req.id, p_at: slot });
+    setBusy(false);
+    if (r.error) return setErr(r.error);
+    setShow(false); onDone(slot);
+  }
+
+  if (!show) return <button type="button" className="btn btn-o" style={{ marginTop: 12 }} onClick={() => setShow(true)}>Randevuyu değiştir</button>;
+  return (
+    <div style={{ marginTop: 12 }}>
+      <div className="fld" style={{ maxWidth: 240 }}><label htmlFor="rsd">Yeni randevu günü</label>
+        <input id="rsd" type="date" value={day} min={fmtDay(new Date())} max={fmtDay(new Date(Date.now() + 30 * 86400000))} onChange={(e) => setDay(e.target.value)} /></div>
+      {day && (slots === null ? <p className="sub">Saatler yükleniyor…</p> : (
+        <div className="xp-slots" role="radiogroup" aria-label="Yeni randevu saati">
+          {slots.map((t) => <button key={t.at} type="button" role="radio" aria-checked={slot === t.at} disabled={!t.free} className={"xp-slot" + (slot === t.at ? " on" : "")} onClick={() => setSlot(t.at)}>{hh(t.at)}</button>)}
+        </div>
+      ))}
+      {err && <p className="alert alert-err" role="alert">{err}</p>}
+      <button type="button" className="btn btn-p" disabled={busy || !slot} onClick={save}>{busy ? "Kaydediliyor…" : "Randevuyu kaydet"}</button>{" "}
+      <button type="button" className="btn btn-o" onClick={() => setShow(false)}>Vazgeç</button>
     </div>
   );
 }

@@ -447,3 +447,9 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 .xp-m.me{align-self:flex-end;background:#DCE3F1}
 .xp-m small{display:block;color:#5B5F66;font-size:11px;margin-bottom:2px}
 .xp-send{display:flex;gap:8px}.xp-send input{flex:1;border:1px solid #CFCABB;border-radius:8px;padding:10px 12px;font:inherit}
+
+.xp-slots{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.xp-slot{border:1px solid #C9CED8;background:#fff;border-radius:8px;padding:8px 12px;font:inherit;font-weight:600;cursor:pointer;min-width:64px}
+.xp-slot:hover:not(:disabled){border-color:#14295A}
+.xp-slot.on{background:#14295A;color:#fff;border-color:#14295A}
+.xp-slot:disabled{background:#F1F2F5;color:#9AA0AB;text-decoration:line-through;cursor:not-allowed}
