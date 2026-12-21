@@ -41,7 +41,6 @@ export default function BidPanel(props: {
   const now = useNow();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [seat, setSeat] = useState<Seat>({ seated: false });
-  const [askSit, setAskSit] = useState(false);
   const [accept, setAccept] = useState(false);
   const [amount, setAmount] = useState<number>(nextMin);
   const [touched, setTouched] = useState(false);
@@ -142,7 +141,7 @@ export default function BidPanel(props: {
 
   const sit = async () => {
     if (await run(() => createBrowserSupabase().rpc("sit_down", { p_auction: auctionId, p_accept_fee: accept }), "Masaya oturdun.")) {
-      setAskSit(false); setAccept(false);
+      setAccept(false);
     }
   };
   const leave = () => run(() => createBrowserSupabase().rpc("leave_seat", { p_auction: auctionId }), "Masadan ayrıldın, blokeli tutar çözülecek.");
@@ -202,12 +201,31 @@ export default function BidPanel(props: {
             </button>
           </>
         ) : (
-          <button type="button" className="btn btn-l" disabled={signedIn === null || busy} onClick={() => setAskSit((v) => !v)}>
+          <button type="button" className="btn btn-l" disabled={signedIn === null || busy || !accept} title={!accept ? "Önce aşağıdaki kutuyu işaretle" : undefined} onClick={sit}>
             Masaya otur
           </button>
         )}
       </div>
 
+      {signedIn && !seat.seated && (
+        <div className="bp-ask">
+          <p style={{ margin: 0, fontSize: 14 }}>
+            Masaya oturduğunda cüzdanından <strong>{formatPrice(blockAmount)}</strong> bloke edilir; masadan ayrılınca ya da açık artırma bitince çözülür.
+            Modül ücreti: <strong>{formatPrice(moduleFee)}</strong>
+            <span className="tip" tabIndex={0} role="note" aria-label="Modül ücreti nedir?">
+              <span className="tip-i" aria-hidden="true">i</span>
+              <span className="tip-b">
+                <strong>Modül ücreti nedir?</strong> Açık artırmada son teklifi veren, yani kazanan kişi, modül ücretini ödemeyi kabul eder.
+                Son teklifi veren siz değilseniz blokeniz çözülür, paranız cüzdanınızda kalır.
+              </span>
+            </span>.
+          </p>
+          <label className="chk">
+            <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} />
+            <span>Modül ücretini ve bloke tutarını kabul ediyorum.</span>
+          </label>
+        </div>
+      )}
       {signedIn && wallet && (
         <p className="bp-wallet">
           Cüzdan: kullanılabilir <strong>{formatPrice(wallet.available)}</strong> · bloke <strong>{formatPrice(wallet.held)}</strong>
@@ -227,26 +245,6 @@ export default function BidPanel(props: {
         </p>
       )}
 
-      {signedIn && !seat.seated && askSit && (
-        <div className="bp-ask">
-          <p style={{ margin: 0, fontSize: 14 }}>
-            Masaya oturduğunda cüzdanından <strong>{formatPrice(blockAmount)}</strong> bloke edilir; masadan ayrılınca ya da açık artırma bitince çözülür.
-            Modül ücreti: <strong>{formatPrice(moduleFee)}</strong>
-            <span className="tip" tabIndex={0} role="note" aria-label="Modül ücreti nedir?">
-              <span className="tip-i" aria-hidden="true">i</span>
-              <span className="tip-b">
-                <strong>Modül ücreti nedir?</strong> Açık artırmada son teklifi veren, yani kazanan kişi, modül ücretini ödemeyi kabul eder.
-                Son teklifi veren siz değilseniz blokeniz çözülür, paranız cüzdanınızda kalır.
-              </span>
-            </span>.
-          </p>
-          <label className="chk">
-            <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} />
-            <span>Modül ücretini ve bloke tutarını kabul ediyorum.</span>
-          </label>
-          <div><button type="button" className="btn btn-n" disabled={busy || !accept} onClick={sit}>Onayla ve masaya otur</button></div>
-        </div>
-      )}
     </div>
   );
 }
