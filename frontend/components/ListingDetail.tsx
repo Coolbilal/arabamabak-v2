@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getOptionLabels } from "@/lib/api/public";
 import type { AuctionInfo, ListingDetailData } from "@/lib/api/types";
-import { formatKm, formatPrice, startLabel } from "@/lib/format";
+import { formatKm, formatPrice, photoUrl, startLabel } from "@/lib/format";
 import { emptyParts, PART_IDS, type PartId, type PartStatus } from "@/lib/paint/schema";
 import ListingPreview, { type PreviewData } from "./ListingPreview";
 import AutoRefresh from "./AutoRefresh";
@@ -12,6 +12,7 @@ import AuctionTop from "./AuctionTop";
 import BidPanel from "./BidPanel";
 import ViewerCount from "./ViewerCount";
 import FavoriteButton from "./FavoriteButton";
+import ShareBar from "./ShareBar";
 import AuctionResult from "./AuctionResult";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -174,6 +175,7 @@ export default async function ListingDetail({ id }: { id: string }) {
         <FavoriteButton listingId={l.id} />
         <ViewerCount id={l.id} />
       </nav>
+      {l.status === "live" && <ShareBar title={l.title || "arabamabak.com ilanı"} />}
       {l.status !== "live" && (
         <p className="alert alert-info">{NOT_PUBLIC[l.status] ?? "Bu ilan herkese açık değil."} Yalnızca sen ve yöneticiler görebilirsin.</p>
       )}
@@ -181,4 +183,20 @@ export default async function ListingDetail({ id }: { id: string }) {
       <ListingPreview data={data} publicView />
     </div>
   );
+}
+
+// Paylaşım önizlemesi (Facebook, WhatsApp, X vb. bağlantıyı açarken gösterir). Plaka içermez.
+export async function listingMetadata(id: string): Promise<import("next").Metadata> {
+  const l = await fetchListing(id);
+  if (!l) return { title: "İlan | arabamabak.com" };
+  const title = `${l.title} | arabamabak.com`;
+  const img = photoUrl(l.photos?.[0] ?? null);
+  const desc = l.price ? `${formatPrice(l.price)} · ${l.kind === "auction" ? "Açık artırma ilanı" : "Satılık araç"} · arabamabak.com` : "arabamabak.com ilanı";
+  return {
+    title,
+    description: desc,
+    robots: l.status !== "live" ? { index: false } : undefined,
+    openGraph: { title, description: desc, type: "website", siteName: "arabamabak.com", locale: "tr_TR", ...(img ? { images: [{ url: img }] } : {}) },
+    twitter: { card: img ? "summary_large_image" : "summary", title, description: desc, ...(img ? { images: [img] } : {}) },
+  };
 }

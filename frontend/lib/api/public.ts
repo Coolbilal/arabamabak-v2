@@ -114,3 +114,16 @@ export async function getOptionLabels(vehicleType: string | null): Promise<Optio
   });
   return out;
 }
+
+// Sosyal medya hesap adresleri (core.settings > social.*). Boş ya da https olmayanlar atılır.
+export type SocialKey = "facebook" | "instagram" | "x" | "youtube" | "tiktok" | "linkedin" | "telegram" | "whatsapp";
+export const SOCIAL_ORDER: SocialKey[] = ["facebook", "instagram", "x", "youtube", "tiktok", "linkedin", "telegram", "whatsapp"];
+export async function getSocialLinks(): Promise<Partial<Record<SocialKey, string>>> {
+  const s = await rpcJson<Record<string, unknown>>("get_public_settings");
+  const out: Partial<Record<SocialKey, string>> = {};
+  for (const k of SOCIAL_ORDER) {
+    const v = s?.[`social.${k}`];
+    if (typeof v === "string" && /^https:\/\/\S+$/.test(v)) out[k] = v;
+  }
+  return out;
+}
