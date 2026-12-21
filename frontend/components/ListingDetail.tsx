@@ -172,15 +172,17 @@ export default async function ListingDetail({ id }: { id: string }) {
       <nav className="crumbs" aria-label="Yol">
         <Link href="/">Anasayfa</Link> <span aria-hidden="true">›</span> <Link href="/ilanlar">İlanlar</Link>
         {l.public_code && <span className="code"> · {l.public_code}</span>}
-        <FavoriteButton listingId={l.id} />
         <ViewerCount id={l.id} />
       </nav>
-      {l.status === "live" && <ShareBar title={l.title || "arabamabak.com ilanı"} />}
       {l.status !== "live" && (
         <p className="alert alert-info">{NOT_PUBLIC[l.status] ?? "Bu ilan herkese açık değil."} Yalnızca sen ve yöneticiler görebilirsin.</p>
       )}
       {auction && <AuctionBox a={auction} />}
-      <ListingPreview data={data} publicView />
+      <ListingPreview
+        data={data}
+        publicView
+        extra={<><FavoriteButton listingId={l.id} />{l.status === "live" && <ShareBar title={l.title || "arabamabak.com ilanı"} />}</>}
+      />
     </div>
   );
 }

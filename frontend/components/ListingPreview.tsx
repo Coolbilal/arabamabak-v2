@@ -20,13 +20,13 @@ export type PreviewData = {
   flags: string[];                        // İlk sahibi, Garantili, Takas olur
 };
 
-type Props = { data: PreviewData; onEdit?: (step: number) => void; publicView?: boolean };
+type Props = { data: PreviewData; onEdit?: (step: number) => void; publicView?: boolean; extra?: ReactNode };
 
 const MissMark = ({ children }: { children: ReactNode }) => <span className="pv-miss">{children}</span>;
 
 // İlanın sitede göründüğü gibi önizleme. Eksik alanlar kırmızı gösterilir, "Düzenle" ile ilgili adıma gidilir.
 // Plaka hiçbir yerde yazı olarak gösterilmez.
-export default function ListingPreview({ data, onEdit, publicView }: Props) {
+export default function ListingPreview({ data, onEdit, publicView, extra }: Props) {
   // Herkese açık görünümde eksik alanlar kırmızı uyarı yerine "-" gösterir.
   const Miss = ({ children }: { children: ReactNode }) => (publicView ? <span className="muted">-</span> : <MissMark>{children}</MissMark>);
   const [cur, setCur] = useState(0);
@@ -81,6 +81,7 @@ export default function ListingPreview({ data, onEdit, publicView }: Props) {
             <div><dt>Tramer kaydı</dt><dd>{data.tramer ? data.tramer : <><Miss>Eksik</Miss> {edit(4, "Tamamla")}</>}</dd></div>
           </dl>
           {data.flags.length > 0 && <p className="pv-flags">{data.flags.map((x) => <span key={x}>{x}</span>)}</p>}
+          {extra && <div className="pv-act">{extra}</div>}
         </section>
       </div>
 
