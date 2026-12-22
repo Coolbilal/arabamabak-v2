@@ -44,3 +44,4 @@ Kullanıcının "MUTLAKA olacak" dediği her şey burada. Bir ekran bitince [x] 
 - [ ] Mevcut rollere `free_listing` yetkisi gerekiyorsa Roller ekranından verilmeli (süper roller otomatik).
 - [x] Katalog ekranı (marka, model, alt model, CSV yükleme) yazıldı 23 Aralık; Vercel'de denenecek.
 - [x] Donanım ve özellik listesi ekranı yazıldı 23 Aralık; Vercel'de denenecek.
+- [x] Donanım şablonları (otomatik işaretle): 0028 + admin ekranı + ilan formu düğmesi yazıldı 23 Aralık; 0028 UYGULAMA ONAYI BEKLİYOR. Kullanıcı kararı: şablon verisini kullanıcı/admin CSV ile doldurur, başlangıç verisi Claude'dan beklenmez.

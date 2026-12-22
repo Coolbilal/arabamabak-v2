@@ -487,3 +487,8 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 .offer dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0}
 .offer dt{color:#5A6068}.offer dd{margin:0;text-align:right;font-weight:600}
 .offer .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+/* Donanım şablonu: otomatik işaretle */
+.feat-auto{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#F4F6FC;border:1px solid #C9D3EA;border-radius:10px;padding:12px 14px;margin:10px 0}
+.feat-auto small{display:block;color:#5A6275;margin-top:2px}
+.autotag{display:inline-block;margin-left:6px;font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;background:#E1EBFB;color:#1B3F8F;border-radius:4px;padding:1px 5px}

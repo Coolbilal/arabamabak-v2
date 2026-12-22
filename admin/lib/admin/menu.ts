@@ -40,6 +40,7 @@ export const MENU: MenuGroup[] = [
   { title: "Katalog", items: [
     { href: "/katalog", label: "Marka, model, alt model", icon: "📚", built: true, area: "settings" },
     { href: "/donanim", label: "Donanım ve özellik listesi", icon: "🧰", built: true, area: "settings" },
+    { href: "/donanim-sablonlari", label: "Donanım şablonları (otomatik işaretle)", icon: "✅", built: true, area: "settings" },
     { href: "/boya-semasi", label: "Boya şeması (SVG, filigran)", icon: "🎨", built: false, area: "settings" },
   ] },
   { title: "Site ayarları", items: [
