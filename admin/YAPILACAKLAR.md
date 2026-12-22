@@ -1,0 +1,36 @@
+# Admin paneli: yapılacaklar kontrol listesi
+Kullanıcının "MUTLAKA olacak" dediği her şey burada. Bir ekran bitince [x] yapılır, menüde `built: true` olur.
+
+## Hazır (22 Aralık)
+- [x] Giriş: kullanıcı adı + şifre + 2FA (TOTP), ilk girişte şifre değiştirme ve 2FA kurulumu, 30 dk boşta çıkış
+- [x] Hesabım: şifre değiştirme, 2FA cihazı ekleme/kaldırma (son cihaz silinemez)
+- [x] Panel özeti (yetkiye göre kartlar)
+- [x] Personel (süper yönetici): ekle, rol/durum, şifre sıfırla, 2FA sıfırla
+- [x] Roller ve yetki matrisi (alan alan: görür/düzenler/onaylar)
+- [x] Ayarlar (genel düzenleyici, geçmiş): `auction.min_increment`, bloke/modül ücreti, `auction.seller_contact_visibility`, `listing.free_contact_visibility`, ekspertiz ayarları (randevu saatleri, kapasite, vale/kendi getirme anahtarı, fiyat yöntemi), `social.*` adresleri, premium ücreti ve süresi, favori limitleri, bildirim süreleri
+- [x] Modül anahtarları
+- [x] Denetim kaydı, zamanlanmış işler günlüğü
+
+## Sırada (kullanıcı notları)
+- [ ] İlan onayı/yönetimi (onay modu, ilan kaldırma: yönetici ücretli açık artırma ilanını kaldıramaz)
+- [ ] Açık artırmalar, slotlar ve slot kuralları, elle slot değiştirme
+- [ ] "Açık artırmaya çıkar" oyları (özellik onaylanınca)
+- [ ] Ekspertiz talepleri: onayla, vale/bayi ata (aracın konumuna yakın müsait vale önerisi), mesajlar (tüm kanallar), iptal/iade, tamamla, no-show
+- [ ] Ekspertiz paketleri ve fiyat, fiyat yöntemi, 81 il mesafe tablosu, il anahtarları (il ancak aktif vale + bayi varsa açılır)
+- [ ] TEST bayileri ve "Detaylı (TEST)" paketini gerçekleriyle değiştir/sil
+- [ ] Vale ve bayi yönetimi, başvuru onayları (belge inceleme, IBAN görüntüleme kaydı)
+- [ ] Bayi müsaitliği (kendi bayimiz: gün/saat/kapasite) ve vale müsaitliği
+- [ ] Üyeler (durum, askıya alma), kurumsal başvuru onayı (vergi levhası, EİDS yetki, yetkili T.C. görüntüleme kaydı)
+- [ ] Cüzdan ve hareketler, bakiye düzeltme, para tutarlılık raporu, finans raporları
+- [ ] Mesajlar (tüm ekspertiz yazışmaları), Şikayetler (kapatma), Öneriler (veritabanı tablosu henüz yok), Sayfalar/duyurular
+- [ ] Katalog: marka, model, alt model ekleme-çıkarma + toplu CSV yükleme (0015 işlevleri hazır)
+- [ ] Donanım ve özellik listesi (0016 işlevleri hazır)
+- [ ] Boya şeması: SVG yükleme, filigran yazısı, köşeli parça/renk göstergesi daire düzeltmesi
+- [ ] Görünüm ve logo (renkler, logo dosyası yükleme, okunabilirlik denetimi `admin_set_theme`)
+- [ ] Sosyal medya hesapları ekranı (`social.*`, https:// adresleri; boşken alt bilgide simge yok)
+- [ ] EİDS: gizli anahtarlar (yalnızca ekle/sil, değer görünmez), mod, hata kodu açıklamaları, sorgu günlüğü, alt model aday kuyruğu
+- [ ] Reklam alanı yönetimi (970x90 / 358x60), yasal metinler (/yasal/kosullar, /yasal/kvkk) ve sürümleri
+- [ ] Vale taşıma koşulları ve sigorta/sorumluluk metni (avukattan gelecek)
+- [ ] İlan verme kurallarına "iletişim bilgilerimin ilan altında yayınlanmasını kabul ediyorum" onayı (site tarafı + metin)
+- [ ] Örnek veriyi silme (`supabase/seed/ornek_veri_sil.sql`), eski Supabase projesi kararı
+- [ ] Başka personelin şifresini e-postayla sıfırlama yok (e-posta sentetik); şimdilik süper yönetici geçici şifre verir

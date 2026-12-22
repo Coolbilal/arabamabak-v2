@@ -1,0 +1,58 @@
+// Menü tek yerde tanımlanır. `built: false` olan kalemler menüde GÖRÜNMEZ ("yakında" sayfası yok);
+// yazıldıkça true yapılır. Yetki: alan + en az seviye. super: yalnızca süper yönetici.
+export type MenuItem = { href: string; label: string; icon: string; built: boolean; area?: string; level?: "view" | "edit" | "approve"; super?: boolean };
+export type MenuGroup = { title: string; items: MenuItem[] };
+
+export const MENU: MenuGroup[] = [
+  { title: "Genel", items: [
+    { href: "/", label: "Panel özeti", icon: "🏠", built: true },
+  ] },
+  { title: "İlan ve açık artırma", items: [
+    { href: "/ilanlar", label: "İlan onayı ve yönetimi", icon: "🚗", built: false, area: "auction" },
+    { href: "/acik-artirmalar", label: "Açık artırmalar", icon: "⏱️", built: false, area: "auction" },
+    { href: "/slotlar", label: "Slot ve slot kuralları", icon: "🗓️", built: false, area: "auction" },
+    { href: "/oylar", label: "Açık artırmaya çıkar oyları", icon: "🗳️", built: false, area: "auction" },
+  ] },
+  { title: "Ekspertiz, vale, bayi", items: [
+    { href: "/ekspertiz-talepleri", label: "Ekspertiz talepleri", icon: "🔧", built: false, area: "expertise" },
+    { href: "/ekspertiz-ayarlari", label: "Paketler, fiyat, randevu", icon: "💲", built: false, area: "expertise" },
+    { href: "/valeler", label: "Valeler", icon: "🧑‍✈️", built: false, area: "dealer" },
+    { href: "/bayiler", label: "Bayiler", icon: "🏢", built: false, area: "dealer" },
+    { href: "/basvurular", label: "Vale ve bayi başvuruları", icon: "📝", built: false, area: "dealer" },
+  ] },
+  { title: "Üyeler", items: [
+    { href: "/uyeler", label: "Üyeler", icon: "👥", built: false, area: "users" },
+    { href: "/kurumsal", label: "Kurumsal başvurular", icon: "🏬", built: false, area: "users" },
+  ] },
+  { title: "Finans", items: [
+    { href: "/cuzdanlar", label: "Cüzdan ve hareketler", icon: "💳", built: false, area: "finance" },
+    { href: "/raporlar", label: "Finans raporları", icon: "📊", built: false, area: "finance" },
+  ] },
+  { title: "İçerik ve iletişim", items: [
+    { href: "/mesajlar", label: "Mesajlar", icon: "✉️", built: false, area: "expertise" },
+    { href: "/sikayetler", label: "Şikayetler", icon: "⚠️", built: false, area: "expertise" },
+    { href: "/oneriler", label: "Öneriler", icon: "💡", built: false, area: "content" },
+    { href: "/icerik", label: "Sayfalar ve duyurular", icon: "📰", built: false, area: "content" },
+  ] },
+  { title: "Katalog", items: [
+    { href: "/katalog", label: "Marka, model, alt model", icon: "📚", built: false, area: "settings" },
+    { href: "/donanim", label: "Donanım ve özellik listesi", icon: "🧰", built: false, area: "settings" },
+    { href: "/boya-semasi", label: "Boya şeması (SVG, filigran)", icon: "🎨", built: false, area: "settings" },
+  ] },
+  { title: "Site ayarları", items: [
+    { href: "/ayarlar", label: "Ayarlar (ücret, süre, görünürlük)", icon: "⚙️", built: true, area: "settings" },
+    { href: "/moduller", label: "Modül anahtarları", icon: "🔌", built: true, area: "settings" },
+    { href: "/gorunum", label: "Görünüm ve logo", icon: "🖌️", built: false, area: "settings" },
+    { href: "/sosyal", label: "Sosyal medya hesapları", icon: "🔗", built: false, area: "settings" },
+    { href: "/eids", label: "EİDS", icon: "🪪", built: false, area: "settings" },
+  ] },
+  { title: "Yönetim", items: [
+    { href: "/personel", label: "Personel", icon: "🧑‍💼", built: true, super: true },
+    { href: "/roller", label: "Roller ve yetkiler", icon: "🔐", built: true, super: true },
+    { href: "/denetim", label: "Denetim kaydı", icon: "🧾", built: true, area: "general" },
+    { href: "/isler", label: "Zamanlanmış işler", icon: "🕒", built: true, area: "general" },
+  ] },
+  { title: "Hesabım", items: [
+    { href: "/hesabim", label: "Şifre ve 2 adımlı doğrulama", icon: "🛡️", built: true },
+  ] },
+];
