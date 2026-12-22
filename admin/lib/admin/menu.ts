@@ -8,8 +8,8 @@ export const MENU: MenuGroup[] = [
     { href: "/", label: "Panel özeti", icon: "🏠", built: true },
   ] },
   { title: "Açık artırma", items: [
-    { href: "/ilanlar", label: "Açık artırma ilanları", icon: "🚗", built: true, area: "auction" },
-    { href: "/acik-artirmalar", label: "Açık artırmalar", icon: "⏱️", built: true, area: "auction" },
+    { href: "/ilanlar", label: "Açık artırma ilan başvuru onay", icon: "🚗", built: true, area: "auction" },
+    { href: "/acik-artirmalar", label: "Açık artırma canlı takip", icon: "⏱️", built: true, area: "auction" },
     { href: "/slotlar", label: "Slot ve slot kuralları", icon: "🗓️", built: true, area: "auction" },
   ] },
   { title: "Ücretsiz ilanlar", items: [

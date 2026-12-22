@@ -54,7 +54,7 @@ export default function AuctionsPage() {
 
   return (
     <>
-      <PageHead title="Açık artırmalar" sub="Canlı, yaklaşan ve sonuçlanmış açık artırmalar. Canlı listeler 5 saniyede bir tazelenir." />
+      <PageHead title="Açık artırma canlı takip" sub="Canlı, yaklaşan ve sonuçlanmış açık artırmalar. Canlı listeler 5 saniyede bir tazelenir." />
       <Tabs items={tabs} value={tab} onChange={(k) => { setTab(k); setOffset(0); }} />
       <form className="filters" onSubmit={(e) => { e.preventDefault(); setQ(qInput.trim()); setOffset(0); }}>
         <input type="search" value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="İlan no, ILN kodu ya da başlık" aria-label="Açık artırma ara" />

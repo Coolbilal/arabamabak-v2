@@ -71,7 +71,7 @@ function Inner({ kind }: { kind: "auction" | "free" }) {
 
   return (
     <>
-      <PageHead title={kind === "auction" ? "Açık artırma ilanları" : "Ücretsiz ilanlar"}
+      <PageHead title={kind === "auction" ? "Açık artırma ilan başvuru onay" : "Ücretsiz ilanlar"}
         sub={kind === "auction" ? "İlanı satırdan açıp inceleyin; onay, ret ve slot atama işlemlerini doğrudan satırdan yapın."
                                 : "İlanı satırdan açıp inceleyin; onay, ret ve kaldırma işlemlerini doğrudan satırdan yapın. Oy toplayan ilanlar için \"Açık artırmaya çıkar oyları\" ekranına bakın."} />
       <Tabs items={tabs} value={tab} onChange={(k) => change(() => setTab(k))} />
