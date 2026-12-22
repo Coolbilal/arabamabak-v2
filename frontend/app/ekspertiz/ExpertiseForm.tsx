@@ -309,8 +309,9 @@ export default function ExpertiseForm() {
                   <div className="xp-card-b">
                     {groups.size === 0 ? <p className="sub" style={{ margin: 0 }}>Paket içeriği yakında burada listelenecek.</p> :
                       [...groups].map(([g, names]) => (
-                        <div key={g} className="xp-grp"><strong>{g}</strong>
-                          <ul>{names.map((n) => <li key={n}>{n}</li>)}</ul></div>))}
+                        <details key={g} className="xp-grp">
+                          <summary><span>{g}</span><small>{names.length}</small></summary>
+                          <ul>{names.map((n) => <li key={n}>{n}</li>)}</ul></details>))}
                   </div>
                   <button type="button" className={"btn " + (pkg === p.id ? "btn-p" : "btn-o")} onClick={() => setPkg(p.id)}>
                     {pkg === p.id ? "✓ Seçildi" : "Paketi seç"}</button>

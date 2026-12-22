@@ -445,8 +445,14 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 .xp-price{font-size:24px;font-weight:800;margin:2px 0 4px}
 .xp-desc{margin:0;font-size:13px;color:#5B5F66}
 .xp-card-b{flex:1;border-top:1px dashed #CFCABB;padding-top:10px}
-.xp-grp{margin-bottom:10px}.xp-grp strong{font-size:12px;color:#5B5F66;text-transform:uppercase;letter-spacing:.03em}
-.xp-grp ul{list-style:none;margin:4px 0 0;padding:0}
+.xp-grp{border-bottom:1px solid #EEEBE0}
+.xp-grp:last-child{border-bottom:0}
+.xp-grp summary{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;padding:7px 0;font-size:13px;font-weight:700;color:#14295A;list-style:none}
+.xp-grp summary::-webkit-details-marker{display:none}
+.xp-grp summary::after{content:"▾";margin-left:auto;color:#5B5F66;transition:transform .15s}
+.xp-grp[open] summary::after{transform:rotate(180deg)}
+.xp-grp summary small{background:#EEF1F8;color:#14295A;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700}
+.xp-grp ul{list-style:none;margin:0 0 8px;padding:0}
 .xp-grp li{position:relative;padding:2px 0 2px 22px;font-size:14px}
 .xp-grp li::before{content:"✓";position:absolute;left:0;color:#1E8E3E;font-weight:800}
 .xp-sum{background:color-mix(in srgb,var(--navy) 4%,#fff)}
