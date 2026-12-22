@@ -5,6 +5,7 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
 
 type L = { id: string; listing_no: number; kind: string; status: string; title: string; price: number; created_at: string; published_at: string | null; expires_at: string | null; decision_note: string | null };
+type Offer = { listing_id: string; title: string | null; votes: number; expires_at: string };
 type Quota = { year_limit: number; year_used: number; year_remaining: number; max_live: number; live_now: number; can_submit_free: boolean };
 
 const statusText: Record<string, string> = {
@@ -16,12 +17,14 @@ const day = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day:
 export default function MyListings() {
   const [rows, setRows] = useState<L[] | null>(null);
   const [quota, setQuota] = useState<Quota | null>(null);
+  const [offers, setOffers] = useState<Offer[]>([]);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const sb = createBrowserSupabase();
-    const [l, q] = await Promise.all([sb.rpc("my_listings"), sb.rpc("my_listing_quota")]);
+    const [l, q, o] = await Promise.all([sb.rpc("my_listings"), sb.rpc("my_listing_quota"), sb.rpc("my_auction_offers")]);
+    setOffers(Array.isArray(o.data) ? (o.data as Offer[]) : []);
     setRows(Array.isArray(l.data) ? (l.data as L[]) : []);
     const qr = Array.isArray(q.data) ? q.data[0] : null;
     if (qr) setQuota(qr as Quota);
@@ -46,6 +49,12 @@ export default function MyListings() {
       {quota && (
         <p className="alert alert-info">Ücretsiz ilan hakkın: son 12 ayda <strong>{quota.year_used}/{quota.year_limit}</strong> kullandın, kalan <strong>{quota.year_remaining}</strong>. Aynı anda yayında en çok {quota.max_live} ücretsiz ilan olabilir.</p>
       )}
+      {offers.map((o) => (
+        <p key={o.listing_id} className="alert alert-info">
+          <strong>{o.title || "İlanın"}</strong> açık artırmaya çıkmak için <strong>{o.votes}</strong> oy aldı. Son gün: {day.format(new Date(o.expires_at))}.{" "}
+          <Link href={`/ilan/${o.listing_id}/acik-artirmaya-cik`}>Teklifi gör ve karar ver</Link>
+        </p>
+      ))}
       {msg && <p className={msg.kind === "ok" ? "alert alert-ok" : "alert alert-err"} role="status">{msg.text}</p>}
       {rows === null ? <p>Yükleniyor…</p> : rows.length === 0 ? (
         <section className="card card-wide"><p style={{ marginTop: 0 }}>Henüz ilanın yok.</p><Link href="/ilan-ver" className="btn btn-p">İlk ilanını ver</Link></section>
