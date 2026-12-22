@@ -5,7 +5,7 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 import { rpc, type Named } from "@/lib/listing/api";
 import { formatPrice } from "@/lib/format";
 
-type Pkg = { id: string; name: string; description: string; price: number; is_default: boolean };
+type Pkg = { id: string; name: string; description: string; price: number; is_default: boolean; items?: { group: string; name: string }[] };
 type Dealer = { id: string; kind: string; name: string; city_id: number; city: string; district: string | null; address: string | null; phone: string | null };
 type Profile = { full_name: string | null; phone: string | null; email: string };
 type Slot = { at: string; free: boolean };
@@ -294,13 +294,28 @@ export default function ExpertiseForm() {
       <section className="card card-wide">
         <h2>7. Ekspertiz paketi</h2>
         {pkgs.length === 0 ? <p style={{ margin: 0 }}>Paketler yükleniyor…</p> : (
-          <div className="xp-list" role="radiogroup" aria-label="Paket">
-            {pkgs.map((p) => (
-              <label key={p.id} className={"xp-opt" + (pkg === p.id ? " on" : "")}>
-                <input type="radio" name="pkg" checked={pkg === p.id} onChange={() => setPkg(p.id)} />
-                <span><strong>{p.name}</strong>{p.description && <small>{p.description}</small>}</span>
-              </label>
-            ))}
+          <div className="xp-board" role="radiogroup" aria-label="Paket">
+            {pkgs.map((p) => {
+              const groups = new Map<string, string[]>();
+              (p.items ?? []).forEach((i) => groups.set(i.group, [...(groups.get(i.group) ?? []), i.name]));
+              return (
+                <div key={p.id} className={"xp-card" + (pkg === p.id ? " on" : "")} role="radio" aria-checked={pkg === p.id}>
+                  <div className="xp-card-h">
+                    {p.is_default && <span className="xp-tag">Standart</span>}
+                    <h3>{p.name}</h3>
+                    <div className="xp-price num">{formatPrice(p.price)}</div>
+                    {p.description && <p className="xp-desc">{p.description}</p>}
+                  </div>
+                  <div className="xp-card-b">
+                    {groups.size === 0 ? <p className="sub" style={{ margin: 0 }}>Paket içeriği yakında burada listelenecek.</p> :
+                      [...groups].map(([g, names]) => (
+                        <div key={g} className="xp-grp"><strong>{g}</strong>
+                          <ul>{names.map((n) => <li key={n}>{n}</li>)}</ul></div>))}
+                  </div>
+                  <button type="button" className={"btn " + (pkg === p.id ? "btn-p" : "btn-o")} onClick={() => setPkg(p.id)}>
+                    {pkg === p.id ? "✓ Seçildi" : "Paketi seç"}</button>
+                </div>);
+            })}
           </div>
         )}
         <div className="fld" style={{ marginTop: 16 }}><label htmlFor="nt">Eklemek istediğin not (isteğe bağlı)</label>

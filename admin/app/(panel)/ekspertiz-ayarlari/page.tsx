@@ -5,7 +5,8 @@ import { rpc } from "@/lib/admin/api";
 import { fmtMoney } from "@/lib/admin/format";
 import { Badge, ConfirmDialog, Empty, Loading, Modal, Msg, PageHead, Pager, Tabs, fmtDate } from "@/components/ui";
 
-type Pkg = { id: string; name: string; description: string; price: number; is_default: boolean; is_active: boolean; sort_order: number; used: number };
+type Pkg = { id: string; name: string; description: string; price: number; is_default: boolean; is_active: boolean; sort_order: number; used: number; item_ids?: string[] };
+type ItemGroup = { id: string; name: string; sort_order: number; is_active: boolean; items: { id: string; name: string; sort_order: number; is_active: boolean; packages: number }[] };
 type Setting = { key: string; value: unknown; value_type: string; description: string; updated_at: string; editable: boolean };
 type City = { city_id: number; city: string; enabled: boolean; valets: number; dealers: number };
 type Dist = { a: number; a_name: string; b: number; b_name: string; km: number; updated_at: string };
@@ -17,11 +18,12 @@ export default function EkspertizAyarlari() {
   const edit = can("expertise", "edit");
   return (
     <>
-      <PageHead title="Ekspertiz ayarları" sub="Paketler ve fiyatlar, fiyat yöntemi ve randevu ayarları, il anahtarları, mesafe tablosu ve anlaşmalı firmalar." />
+      <PageHead title="Ekspertiz ayarları" sub="Paketler ve fiyatlar, paket içerikleri, fiyat yöntemi ve randevu ayarları, il anahtarları, mesafe tablosu ve anlaşmalı firmalar." />
       <Tabs value={tab} onChange={setTab} items={[
-        { key: "pkg", label: "Paketler ve fiyat" }, { key: "set", label: "Fiyat yöntemi ve ayarlar" }, { key: "city", label: "İl anahtarları" },
+        { key: "pkg", label: "Paketler ve fiyat" }, { key: "items", label: "Paket içerikleri" }, { key: "set", label: "Fiyat yöntemi ve ayarlar" }, { key: "city", label: "İl anahtarları" },
         { key: "dist", label: "Mesafe tablosu" }, { key: "firm", label: "Anlaşmalı firmalar" }]} />
       {tab === "pkg" && <Packages edit={edit} />}
+      {tab === "items" && <Items edit={edit} />}
       {tab === "set" && <Settings />}
       {tab === "city" && <Cities edit={edit} />}
       {tab === "dist" && <Distances edit={edit} />}
@@ -49,11 +51,12 @@ function Packages({ edit }: { edit: boolean }) {
       {edit && <p><button type="button" className="btn btn-p" onClick={() => setDlg({ is_active: true, price: 0, sort_order: 100 })}>+ Yeni paket</button></p>}
       {!rows ? <Loading /> : rows.length === 0 ? <Empty>Paket yok.</Empty> : (
         <div className="tcard ltable ltable-auto"><table>
-          <thead><tr><th>Paket</th><th>Açıklama</th><th className="num">Fiyat</th><th>Durum</th><th className="num">Kullanım</th><th></th></tr></thead>
+          <thead><tr><th>Paket</th><th>Açıklama</th><th>İçerik</th><th className="num">Fiyat</th><th>Durum</th><th className="num">Kullanım</th><th></th></tr></thead>
           <tbody>{rows.map((p) => (
             <tr key={p.id} className="lmain">
               <td><b>{p.name}</b> {p.is_default && <Badge tone="navy">Standart</Badge>}<br /><small className="mute">Sıra {p.sort_order}</small></td>
               <td>{p.description || <span className="mute">-</span>}</td>
+              <td>{(p.item_ids?.length ?? 0) > 0 ? `${p.item_ids!.length} madde` : <span className="mute">Seçilmedi</span>}</td>
               <td className="num">{fmtMoney(p.price)}</td>
               <td>{p.is_active ? <Badge tone="green">Açık</Badge> : <Badge tone="gray">Kapalı</Badge>}</td>
               <td className="num">{p.used}</td>
@@ -69,11 +72,28 @@ function PkgDialog({ p, onClose, onDone }: { p: Partial<Pkg>; onClose: () => voi
   const [price, setPrice] = useState(String(p.price ?? 0)); const [sort, setSort] = useState(String(p.sort_order ?? 100));
   const [active, setActive] = useState(p.is_active ?? true); const [def, setDef] = useState(false);
   const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false);
+  const [groups, setGroups] = useState<ItemGroup[] | null>(null);
+  const [sel, setSel] = useState<Set<string>>(new Set(p.item_ids ?? []));
+  useEffect(() => {
+    rpc<ItemGroup[]>(sb, "admin_expertise_items").then((r) => { if (r.error) setErr(r.error); else setGroups((r.data ?? []).filter((g) => g.is_active)); });
+  }, [sb]);
   const bad = name.trim().length < 2 || !(Number(price) >= 0) || price === "";
+  function toggle(id: string) { setSel((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; }); }
+  function toggleGroup(g: ItemGroup, on: boolean) {
+    setSel((o) => { const n = new Set(o); g.items.filter((i) => i.is_active).forEach((i) => (on ? n.add(i.id) : n.delete(i.id))); return n; });
+  }
   async function go() {
     setBusy(true); setErr(null);
-    const r = await rpc(sb, "admin_save_expertise_package", { p_id: p.id ?? null, p_name: name, p_description: desc, p_price: Number(price), p_active: active, p_sort: Number(sort) || 100, p_make_default: def });
-    setBusy(false); if (r.error) return setErr(r.error); onDone("Paket kaydedildi.");
+    const r = await rpc<string>(sb, "admin_save_expertise_package", { p_id: p.id ?? null, p_name: name, p_description: desc, p_price: Number(price), p_active: active, p_sort: Number(sort) || 100, p_make_default: def });
+    if (r.error) { setBusy(false); return setErr(r.error); }
+    if (groups) {
+      // Listede görünmeyen (pasif) maddeler pakette kalır; yalnızca görünenler kutucuğa göre belirlenir
+      const visible = new Set(groups.flatMap((g) => g.items.filter((i) => i.is_active).map((i) => i.id)));
+      const keep = (p.item_ids ?? []).filter((id) => !visible.has(id));
+      const r2 = await rpc(sb, "admin_set_package_items", { p_package: (r.data as string) ?? p.id, p_item_ids: [...keep, ...[...sel].filter((id) => visible.has(id))] });
+      if (r2.error) { setBusy(false); return setErr("Paket kaydedildi ama içerik kaydedilemedi: " + r2.error); }
+    }
+    setBusy(false); onDone("Paket kaydedildi.");
   }
   return (
     <Modal title={p.id ? "Paketi düzenle" : "Yeni paket"} onClose={busy ? () => {} : onClose} footer={<>
@@ -88,6 +108,118 @@ function PkgDialog({ p, onClose, onDone }: { p: Partial<Pkg>; onClose: () => voi
         </div>
         <label className="chk"><input type="checkbox" checked={active} disabled={p.is_default} onChange={(e) => setActive(e.target.checked)} /> Açık (kullanıcı seçebilir)</label>
         {!p.is_default && <label className="chk"><input type="checkbox" checked={def} onChange={(e) => setDef(e.target.checked)} /> Standart paket yap</label>}
+        <div className="fld"><span>Paket içeriği (kullanıcı pakette bunları görür)</span>
+          {!groups ? <Loading /> : groups.length === 0 ? <p className="mute" style={{ margin: 0 }}>Henüz içerik maddesi yok. Önce "Paket içerikleri" sekmesinden ekle.</p> : (
+            <div className="stack" style={{ maxHeight: 280, overflow: "auto", border: "1px solid #CFCABB", borderRadius: 8, padding: 10 }}>
+              {groups.map((g) => { const act = g.items.filter((i) => i.is_active); if (!act.length) return null; const all = act.every((i) => sel.has(i.id));
+                return (<div key={g.id}>
+                  <label className="chk"><input type="checkbox" checked={all} onChange={(e) => toggleGroup(g, e.target.checked)} /> <b>{g.name}</b> <small className="mute">({act.filter((i) => sel.has(i.id)).length}/{act.length})</small></label>
+                  <div style={{ paddingLeft: 24 }}>{act.map((i) => (
+                    <label key={i.id} className="chk" style={{ display: "flex" }}><input type="checkbox" checked={sel.has(i.id)} onChange={() => toggle(i.id)} /> {i.name}</label>))}</div>
+                </div>); })}
+            </div>)}
+          <small className="mute">{sel.size} madde seçili</small>
+        </div>
+        {err && <Msg kind="err">{err}</Msg>}
+      </div>
+    </Modal>
+  );
+}
+
+/* ---------- Paket içerikleri ---------- */
+function Items({ edit }: { edit: boolean }) {
+  const { sb } = useAdmin();
+  const [rows, setRows] = useState<ItemGroup[] | null>(null);
+  const [err, setErr] = useState<string | null>(null); const [ok, setOk] = useState<string | null>(null);
+  const [gd, setGd] = useState<Partial<ItemGroup> | null>(null);
+  const [idlg, setIdlg] = useState<{ group: ItemGroup; item?: ItemGroup["items"][number] } | null>(null);
+  const [showOff, setShowOff] = useState(false);
+  const load = useCallback(async () => {
+    const r = await rpc<ItemGroup[]>(sb, "admin_expertise_items");
+    if (r.error) return setErr(r.error); setErr(null); setRows(r.data ?? []);
+  }, [sb]);
+  useEffect(() => { void load(); }, [load]);
+  async function setItemActive(g: ItemGroup, i: ItemGroup["items"][number], a: boolean) {
+    const r = await rpc(sb, "admin_save_expertise_item", { p_id: i.id, p_group: g.id, p_name: i.name, p_sort: i.sort_order, p_active: a });
+    if (r.error) return setErr(r.error); setOk(a ? "Madde açıldı." : "Madde kapatıldı."); await load();
+  }
+  return (
+    <>
+      {err && <Msg kind="err">{err}</Msg>}{ok && <Msg kind="ok">{ok}</Msg>}
+      <p className="mute">Burada ekspertizde bakılan maddeleri grup grup tanımlarsın. Paketi eklerken ya da düzenlerken bu listeden kutucukla seçersin; kullanıcı paket kartında seçili maddeleri görür. Maddeler silinmez, kapatılır (kapalı madde kullanıcıya görünmez).</p>
+      <div className="filters">
+        {edit && <button type="button" className="btn btn-p" onClick={() => setGd({ is_active: true, sort_order: 100 })}>+ Yeni grup</button>}
+        <label className="chk"><input type="checkbox" checked={showOff} onChange={(e) => setShowOff(e.target.checked)} /> Kapalıları göster</label>
+      </div>
+      {!rows ? <Loading /> : rows.length === 0 ? <Empty>Henüz grup yok. "Yeni grup" ile başla (örn. Motor ve mekanik).</Empty> : rows.filter((g) => showOff || g.is_active).map((g) => (
+        <div key={g.id} className="tcard" style={{ marginBottom: 14 }}>
+          <div className="row" style={{ justifyContent: "space-between", padding: "10px 12px" }}>
+            <span><b>{g.name}</b> {!g.is_active && <Badge tone="gray">Kapalı</Badge>} <small className="mute">Sıra {g.sort_order} · {g.items.length} madde</small></span>
+            {edit && <span className="qacts">
+              <button type="button" className="qb qb-o" onClick={() => setGd(g)}>Grubu düzenle</button>
+              <button type="button" className="qb qb-g" onClick={() => setIdlg({ group: g })}>+ Madde ekle</button></span>}
+          </div>
+          <div className="ltable ltable-auto"><table><tbody>
+            {g.items.filter((i) => showOff || i.is_active).map((i) => (
+              <tr key={i.id} className="lmain">
+                <td>{i.name} {!i.is_active && <Badge tone="gray">Kapalı</Badge>}</td>
+                <td className="num"><small className="mute">{i.packages} pakette</small></td>
+                <td className="num"><small className="mute">Sıra {i.sort_order}</small></td>
+                <td className="c-act">{edit && <div className="qacts">
+                  <button type="button" className="qb qb-o" onClick={() => setIdlg({ group: g, item: i })}>Düzenle</button>
+                  <button type="button" className="qb qb-n" onClick={() => setItemActive(g, i, !i.is_active)}>{i.is_active ? "Kapat" : "Aç"}</button></div>}</td>
+              </tr>))}
+            {g.items.length === 0 && <tr><td className="mute">Bu grupta madde yok.</td></tr>}
+          </tbody></table></div>
+        </div>))}
+      {gd && <GroupDialog g={gd} onClose={() => setGd(null)} onDone={async (t) => { setGd(null); setOk(t); await load(); }} />}
+      {idlg && <ItemDialog groups={rows ?? []} start={idlg} onClose={() => setIdlg(null)} onDone={async (t) => { setIdlg(null); setOk(t); await load(); }} />}
+    </>
+  );
+}
+function GroupDialog({ g, onClose, onDone }: { g: Partial<ItemGroup>; onClose: () => void; onDone: (t: string) => void }) {
+  const { sb } = useAdmin();
+  const [name, setName] = useState(g.name ?? ""); const [sort, setSort] = useState(String(g.sort_order ?? 100)); const [active, setActive] = useState(g.is_active ?? true);
+  const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false);
+  async function go() {
+    setBusy(true); setErr(null);
+    const r = await rpc(sb, "admin_save_expertise_item_group", { p_id: g.id ?? null, p_name: name, p_sort: Number(sort) || 100, p_active: active });
+    setBusy(false); if (r.error) return setErr(r.error); onDone("Grup kaydedildi.");
+  }
+  return (
+    <Modal title={g.id ? "Grubu düzenle" : "Yeni grup"} onClose={busy ? () => {} : onClose} footer={<>
+      <button type="button" className="btn btn-o" disabled={busy} onClick={onClose}>Vazgeç</button>
+      <button type="button" className="btn btn-p" disabled={busy || name.trim().length < 2} onClick={go}>{busy ? "Kaydediliyor…" : "Kaydet"}</button></>}>
+      <div className="stack">
+        <label className="fld"><span>Grup adı</span><input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoFocus /></label>
+        <label className="fld"><span>Sıra</span><input type="number" value={sort} onChange={(e) => setSort(e.target.value)} /></label>
+        <label className="chk"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Açık</label>
+        {err && <Msg kind="err">{err}</Msg>}
+      </div>
+    </Modal>
+  );
+}
+function ItemDialog({ groups, start, onClose, onDone }: { groups: ItemGroup[]; start: { group: ItemGroup; item?: ItemGroup["items"][number] }; onClose: () => void; onDone: (t: string) => void }) {
+  const { sb } = useAdmin();
+  const it = start.item;
+  const [group, setGroup] = useState(start.group.id); const [name, setName] = useState(it?.name ?? "");
+  const [sort, setSort] = useState(String(it?.sort_order ?? 100)); const [active, setActive] = useState(it?.is_active ?? true);
+  const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false);
+  async function go() {
+    setBusy(true); setErr(null);
+    const r = await rpc(sb, "admin_save_expertise_item", { p_id: it?.id ?? null, p_group: group, p_name: name, p_sort: Number(sort) || 100, p_active: active });
+    setBusy(false); if (r.error) return setErr(r.error); onDone("Madde kaydedildi.");
+  }
+  return (
+    <Modal title={it ? "Maddeyi düzenle" : "Yeni madde"} onClose={busy ? () => {} : onClose} footer={<>
+      <button type="button" className="btn btn-o" disabled={busy} onClick={onClose}>Vazgeç</button>
+      <button type="button" className="btn btn-p" disabled={busy || name.trim().length < 2} onClick={go}>{busy ? "Kaydediliyor…" : "Kaydet"}</button></>}>
+      <div className="stack">
+        <label className="fld"><span>Grup</span><select value={group} onChange={(e) => setGroup(e.target.value)}>
+          {groups.filter((g) => g.is_active || g.id === group).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
+        <label className="fld"><span>Madde adı</span><input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} autoFocus placeholder="Örn. Fren diski ve balata kontrolü" /></label>
+        <label className="fld"><span>Sıra</span><input type="number" value={sort} onChange={(e) => setSort(e.target.value)} /></label>
+        <label className="chk"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Açık</label>
         {err && <Msg kind="err">{err}</Msg>}
       </div>
     </Modal>
