@@ -32,7 +32,7 @@ Kullanıcının "MUTLAKA olacak" dediği her şey burada. Bir ekran bitince [x] 
 - [ ] Donanım ve özellik listesi (0016 işlevleri hazır)
 - [ ] Boya şeması: SVG yükleme, filigran yazısı, köşeli parça/renk göstergesi daire düzeltmesi
 - [ ] Görünüm ve logo (renkler, logo dosyası yükleme, okunabilirlik denetimi `admin_set_theme`)
-- [ ] Sosyal medya hesapları ekranı (`social.*`, https:// adresleri; boşken alt bilgide simge yok)
+- [x] Sosyal medya hesapları ekranı (`/sosyal`, `social.*`, https:// adresleri; boşken alt bilgide simge yok) yazıldı 23 Aralık; Vercel'de denenecek. Yetki alanı `general` (ayarların gerçek alanı).
 - [ ] EİDS: gizli anahtarlar (yalnızca ekle/sil, değer görünmez), mod, hata kodu açıklamaları, sorgu günlüğü, alt model aday kuyruğu
 - [ ] Reklam alanı yönetimi (970x90 / 358x60), yasal metinler (/yasal/kosullar, /yasal/kvkk) ve sürümleri
 - [ ] Vale taşıma koşulları ve sigorta/sorumluluk metni (avukattan gelecek)
@@ -44,4 +44,4 @@ Kullanıcının "MUTLAKA olacak" dediği her şey burada. Bir ekran bitince [x] 
 - [ ] Mevcut rollere `free_listing` yetkisi gerekiyorsa Roller ekranından verilmeli (süper roller otomatik).
 - [x] Katalog ekranı (marka, model, alt model, CSV yükleme) yazıldı 23 Aralık; Vercel'de denenecek.
 - [x] Donanım ve özellik listesi ekranı yazıldı 23 Aralık; Vercel'de denenecek.
-- [x] Donanım şablonları (otomatik işaretle): 0028 + admin ekranı + ilan formu düğmesi yazıldı 23 Aralık; 0028 UYGULAMA ONAYI BEKLİYOR. Kullanıcı kararı: şablon verisini kullanıcı/admin CSV ile doldurur, başlangıç verisi Claude'dan beklenmez.
+- [x] Donanım şablonları (otomatik işaretle): 0028 + admin ekranı + ilan formu düğmesi yazıldı 23 Aralık; 0028 gerçek projeye UYGULANDI (23 Aralık). Kullanıcı kararı: şablon verisini kullanıcı/admin CSV ile doldurur, başlangıç verisi Claude'dan beklenmez.
