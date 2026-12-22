@@ -42,3 +42,4 @@ Kullanıcının "MUTLAKA olacak" dediği her şey burada. Bir ekran bitince [x] 
 
 - [x] Menü ayrımı, /ucretsiz-ilanlar, /oylar, roller 9. alan (22 Aralık).
 - [ ] Mevcut rollere `free_listing` yetkisi gerekiyorsa Roller ekranından verilmeli (süper roller otomatik).
+- [x] Katalog ekranı (marka, model, alt model, CSV yükleme) yazıldı 23 Aralık; Vercel'de denenecek.

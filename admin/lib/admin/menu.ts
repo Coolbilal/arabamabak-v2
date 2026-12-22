@@ -38,7 +38,7 @@ export const MENU: MenuGroup[] = [
     { href: "/icerik", label: "Sayfalar ve duyurular", icon: "📰", built: false, area: "content" },
   ] },
   { title: "Katalog", items: [
-    { href: "/katalog", label: "Marka, model, alt model", icon: "📚", built: false, area: "settings" },
+    { href: "/katalog", label: "Marka, model, alt model", icon: "📚", built: true, area: "settings" },
     { href: "/donanim", label: "Donanım ve özellik listesi", icon: "🧰", built: false, area: "settings" },
     { href: "/boya-semasi", label: "Boya şeması (SVG, filigran)", icon: "🎨", built: false, area: "settings" },
   ] },
