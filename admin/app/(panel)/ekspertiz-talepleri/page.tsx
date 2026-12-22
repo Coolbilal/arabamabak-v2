@@ -121,8 +121,10 @@ export default function ExpertiseRequests() {
                     <td className="c-act" onClick={(e) => e.stopPropagation()}>
                       <div className="qacts">
                         {canApprove && r.status === "pending_approval" && <button type="button" className="qb qb-g" onClick={() => setDlg({ t: "approve", r })}>Onayla</button>}
-                        {canApprove && r.delivery_mode === "valet" && (r.status === "approved" || r.status === "assigned" || r.status === "accepted") &&
+                        {canApprove && r.delivery_mode === "valet" && (r.status === "approved" || r.status === "assigned") &&
                           <button type="button" className="qb qb-n" onClick={() => setDlg({ t: "valet", r })}>{r.valet_id ? "Vale değiştir" : "Vale ata"}</button>}
+                        {canApprove && r.delivery_mode === "valet" && r.status === "pending_approval" &&
+                          <button type="button" className="qb qb-n" disabled title="Önce talebi onayla; ondan sonra vale atanır">Vale ata</button>}
                         {canApprove && r.delivery_mode === "valet" && ["pending_approval", "approved", "assigned", "accepted"].includes(r.status) &&
                           <button type="button" className="qb qb-o" onClick={() => setDlg({ t: "dealer", r })}>Bayi ata</button>}
                         {canApprove && r.status === "valet_done" && <button type="button" className="qb qb-g" onClick={() => setDlg({ t: "complete", r })}>Tamamla</button>}
