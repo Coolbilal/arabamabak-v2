@@ -44,7 +44,7 @@ export default function Roles() {
           <label className="fld"><span>Açıklama</span><input value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></label>
           <table><thead><tr><th>Alan</th><th>Yetki</th></tr></thead><tbody>
             {AREAS.map((a) => (
-              <tr key={a.key}><td>{a.label}</td><td>
+              <tr key={a.key}><td><b>{a.label}</b><br /><small className="mute">{a.desc}</small></td><td>
                 <select value={edit.perms[a.key] ?? "none"} onChange={(e) => setEdit({ ...edit, perms: { ...edit.perms, [a.key]: e.target.value } })}>
                   {LEVELS.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}
                 </select></td></tr>
