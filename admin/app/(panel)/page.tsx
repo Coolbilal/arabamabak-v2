@@ -1,16 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useAdmin } from "@/components/AdminShell";
 import { rpc } from "@/lib/admin/api";
 import { Msg, PageHead } from "@/components/ui";
 
 type Dash = Record<string, number>;
-const CARDS: { key: string; label: string; area: string; warn?: boolean }[] = [
-  { key: "listings_pending", label: "Onay bekleyen ilan", area: "auction", warn: true },
-  { key: "listings_live", label: "Yayındaki ilan", area: "auction" },
-  { key: "auctions_live", label: "Canlı açık artırma", area: "auction" },
-  { key: "auctions_scheduled", label: "Yaklaşan açık artırma", area: "auction" },
-  { key: "auctions_awaiting_owner", label: "Satıcı onayı bekleyen", area: "auction", warn: true },
+const CARDS: { key: string; label: string; area: string; warn?: boolean; href?: string }[] = [
+  { key: "listings_pending", label: "Onay bekleyen ilan", area: "auction", warn: true, href: "/ilanlar?durum=pending_approval" },
+  { key: "listings_live", label: "Yayındaki ilan", area: "auction", href: "/ilanlar?durum=live" },
+  { key: "auctions_live", label: "Canlı açık artırma", area: "auction", href: "/acik-artirmalar" },
+  { key: "auctions_scheduled", label: "Yaklaşan açık artırma", area: "auction", href: "/acik-artirmalar" },
+  { key: "auctions_awaiting_owner", label: "Satıcı onayı bekleyen", area: "auction", warn: true, href: "/acik-artirmalar" },
   { key: "expertise_pending", label: "Onay bekleyen ekspertiz talebi", area: "expertise", warn: true },
   { key: "expertise_active", label: "Süren ekspertiz işi", area: "expertise" },
   { key: "complaints_open", label: "Açık şikayet", area: "expertise", warn: true },
@@ -37,11 +38,13 @@ export default function Dashboard() {
       {!d && !err && <p className="sub">Yükleniyor…</p>}
       {d && cards.length === 0 && <p className="sub">Rolünde görüntülenecek bir özet yok. Yetkilerin için süper yöneticiye başvur.</p>}
       <div className="cards">
-        {cards.map((c) => (
-          <div key={c.key} className={"card stat" + (c.warn && d![c.key] > 0 ? " warn" : "")}>
-            <strong className="num">{d![c.key]}</strong><span>{c.label}</span>
-          </div>
-        ))}
+        {cards.map((c) => {
+          const body = <><strong className="num">{d![c.key]}</strong><span>{c.label}</span></>;
+          const cls = "card stat" + (c.warn && d![c.key] > 0 ? " warn" : "");
+          return c.href
+            ? <Link key={c.key} href={c.href} className={cls + " statlink"}>{body}</Link>
+            : <div key={c.key} className={cls}>{body}</div>;
+        })}
       </div>
     </>
   );

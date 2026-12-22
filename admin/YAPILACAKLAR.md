@@ -11,9 +11,13 @@ Kullanıcının "MUTLAKA olacak" dediği her şey burada. Bir ekran bitince [x] 
 - [x] Modül anahtarları
 - [x] Denetim kaydı, zamanlanmış işler günlüğü
 
+- [x] İlan onayı ve yönetimi (`/ilanlar`, `/ilanlar/[id]`): sekmeler ve sayaçlar, arama (ilan no, ILN, başlık, satıcı, e-posta, telefon, plaka), onayla, reddet (gerekçe, ücret iadesi), ücretsiz ilanı kaldır (ücretli açık artırma ilanı kaldırılamaz), slot ata, kontrol listesi, plaka yalnızca yönetimde ve görüntüleme denetim kaydında (0025, 23 Aralık)
+- [x] Slotlar (`/slotlar`): takvim, toplu slot oluşturma, kapasite ve açık/kapalı, slot kuralları (ekle, düzenle, sil); Açık artırmalar (`/acik-artirmalar`): durum sekmeleri, 5 sn tazeleme (0025)
+
 ## Sırada (kullanıcı notları)
-- [ ] İlan onayı/yönetimi (onay modu, ilan kaldırma: yönetici ücretli açık artırma ilanını kaldıramaz)
-- [ ] Açık artırmalar, slotlar ve slot kuralları, elle slot değiştirme
+- [ ] İlan onay modu (`listing.approval_mode` admin/auto) ayarı için kolay anahtar; şimdilik Ayarlar ekranından değişir
+- [ ] Elle slot değiştirme (`admin_change_slot`, ayar `auction.manual_slot_change` kapalı) ekranı: açık artırma satırına eklenecek
+- [ ] İlan ayrıntısında fotoğraf/boya/açıklama düzeltme yok (yönetici ilanı düzenleyemez, yalnızca onay/ret/kaldır); gerekirse sonra sorulacak
 - [ ] "Açık artırmaya çıkar" oyları (özellik onaylanınca)
 - [ ] Ekspertiz talepleri: onayla, vale/bayi ata (aracın konumuna yakın müsait vale önerisi), mesajlar (tüm kanallar), iptal/iade, tamamla, no-show
 - [ ] Ekspertiz paketleri ve fiyat, fiyat yöntemi, 81 il mesafe tablosu, il anahtarları (il ancak aktif vale + bayi varsa açılır)

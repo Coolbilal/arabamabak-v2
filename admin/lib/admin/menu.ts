@@ -8,9 +8,9 @@ export const MENU: MenuGroup[] = [
     { href: "/", label: "Panel özeti", icon: "🏠", built: true },
   ] },
   { title: "İlan ve açık artırma", items: [
-    { href: "/ilanlar", label: "İlan onayı ve yönetimi", icon: "🚗", built: false, area: "auction" },
-    { href: "/acik-artirmalar", label: "Açık artırmalar", icon: "⏱️", built: false, area: "auction" },
-    { href: "/slotlar", label: "Slot ve slot kuralları", icon: "🗓️", built: false, area: "auction" },
+    { href: "/ilanlar", label: "İlan onayı ve yönetimi", icon: "🚗", built: true, area: "auction" },
+    { href: "/acik-artirmalar", label: "Açık artırmalar", icon: "⏱️", built: true, area: "auction" },
+    { href: "/slotlar", label: "Slot ve slot kuralları", icon: "🗓️", built: true, area: "auction" },
     { href: "/oylar", label: "Açık artırmaya çıkar oyları", icon: "🗳️", built: false, area: "auction" },
   ] },
   { title: "Ekspertiz, vale, bayi", items: [
