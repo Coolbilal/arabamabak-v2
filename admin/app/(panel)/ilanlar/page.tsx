@@ -1,11 +1,12 @@
 "use client";
 import { Suspense, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useAdmin } from "@/components/AdminShell";
 import { rpc } from "@/lib/admin/api";
-import { AUCTION_STATUS, KIND, LISTING_STATUS, fmtDateTime, fmtMoney, fmtNum, photoUrl } from "@/lib/admin/format";
+import { LISTING_STATUS, fmtDateTime, fmtMoney, fmtNum, photoUrl } from "@/lib/admin/format";
 import { Badge, Empty, Loading, Msg, PageHead, Pager, Tabs } from "@/components/ui";
+import ListingExpand from "@/components/ListingExpand";
+import { ListingDialogs, RowActions, type DlgKind } from "@/components/listing-shared";
 
 type Item = {
   id: string; listing_no: number; public_code: string; kind: string; status: string; title: string | null; price: number | null;
@@ -18,7 +19,6 @@ const LIMIT = 25;
 
 function Inner() {
   const { sb } = useAdmin();
-  const router = useRouter();
   const sp = useSearchParams();
   const first = sp?.get("durum");
   const [tab, setTab] = useState(first && first.length > 0 ? first : "pending_approval");
@@ -29,7 +29,11 @@ function Inner() {
   const [res, setRes] = useState<Res | null>(null);
   const [slotWait, setSlotWait] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [ok, setOk] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
+  const [open, setOpen] = useState<string | null>(null);
+  const [ver, setVer] = useState(0);
+  const [act, setAct] = useState<{ item: Item; dlg: DlgKind } | null>(null);
   const seq = useRef(0);
 
   useEffect(() => {
@@ -42,7 +46,7 @@ function Inner() {
         if (r.error) { setErr(r.error); return; }
         setErr(null); setRes(r.data);
       });
-  }, [sb, tab, kind, q, offset]);
+  }, [sb, tab, kind, q, offset, ver]);
   useEffect(() => {
     rpc<Res>(sb, "admin_list_listings", { p_status: "needs_slot", p_limit: 1, p_offset: 0 }).then((r) => { if (r.data) setSlotWait(r.data.total); });
   }, [sb, res]);
@@ -58,11 +62,12 @@ function Inner() {
     { key: "removed", label: "Kaldırılan", count: c.removed ?? 0 },
     { key: "all", label: "Tümü" },
   ];
-  const change = (fn: () => void) => { fn(); setOffset(0); };
+  const change = (fn: () => void) => { fn(); setOffset(0); setOpen(null); setOk(null); };
+  const toggle = (id: string) => setOpen((o) => (o === id ? null : id));
 
   return (
     <>
-      <PageHead title="İlan onayı ve yönetimi" sub="Üyelerin verdiği ilanları inceleyin, onaylayın ya da reddedin; açık artırma ilanlarına slot atayın." />
+      <PageHead title="İlan onayı ve yönetimi" sub="İlanı satırdan açıp inceleyin; onay, ret, slot atama ve kaldırma işlemlerini doğrudan satırdan yapın." />
       <Tabs items={tabs} value={tab} onChange={(k) => change(() => setTab(k))} />
       <form className="filters" onSubmit={(e) => { e.preventDefault(); change(() => setQ(qInput.trim())); }}>
         <input type="search" value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="İlan no, ILN kodu, başlık, satıcı adı, e-posta, telefon ya da plaka" aria-label="İlan ara" />
@@ -72,44 +77,77 @@ function Inner() {
         <button type="submit" className="btn btn-o">Ara</button>
         {(q || kind) && <button type="button" className="btn btn-o" onClick={() => { setQInput(""); change(() => { setQ(""); setKind(""); }); }}>Süzgeçleri temizle</button>}
       </form>
+      {ok && <Msg kind="ok">{ok}</Msg>}
       {err && <Msg kind="err">{err}</Msg>}
       {!res && busy && <Loading />}
       {res && res.items.length === 0 && <Empty>{q || kind ? "Bu süzgece uyan ilan yok." : "Bu durumda ilan yok."}</Empty>}
       {res && res.items.length > 0 && (
-        <div className="tcard" style={{ opacity: busy ? 0.6 : 1 }}>
+        <div className="tcard ltable" style={{ opacity: busy ? 0.6 : 1 }}>
           <table>
-            <thead><tr><th></th><th>İlan</th><th>Araç</th><th>Satıcı</th><th className="num">Fiyat</th><th>Durum</th><th>Tarih</th></tr></thead>
-            <tbody>
-              {res.items.map((i) => {
-                const url = photoUrl(i.thumb);
-                const st = LISTING_STATUS[i.status] ?? { label: i.status, tone: "gray" as const };
-                const au = i.auction_status ? AUCTION_STATUS[i.auction_status] : null;
-                return (
-                  <tr key={i.id} className="link" onClick={() => router.push(`/ilanlar/${i.id}`)}>
-                    <td>{url ? <img className="thumb" src={url} alt="" loading="lazy" /> : <span className="thumb none">foto yok</span>}</td>
-                    <td><div className="cell2">
-                      <Link className="rowlink" href={`/ilanlar/${i.id}`} onClick={(e) => e.stopPropagation()}>{i.title || "(başlıksız)"}</Link>
-                      <small>{i.public_code} · No {i.listing_no} · {i.photo_count} foto</small>
-                      <span><Badge tone={i.kind === "auction" ? "navy" : "gray"}>{KIND[i.kind]}</Badge></span>
-                    </div></td>
-                    <td><div className="cell2"><span>{[i.brand, i.model].filter(Boolean).join(" ") || "-"}</span>
-                      <small>{i.sub_model_name ?? ""}</small><small>{i.model_year ?? "-"} · {fmtNum(i.km)} km · {i.city ?? "-"}</small></div></td>
-                    <td><div className="cell2"><span>{i.owner_name ?? "-"}</span><small>{i.owner_type === "corporate" ? "Kurumsal" : "Bireysel"}</small></div></td>
+            <colgroup>
+              <col style={{ width: 34 }} /><col style={{ width: 56 }} /><col style={{ width: 122 }} /><col />
+              <col style={{ width: 136 }} /><col className="c-city" style={{ width: 78 }} /><col className="c-own" style={{ width: 112 }} />
+              <col style={{ width: 94 }} /><col style={{ width: 112 }} /><col style={{ width: 226 }} />
+            </colgroup>
+            <thead>
+              <tr>
+                <th></th><th></th><th>İlan</th><th>Araç</th><th>Yıl · Km</th><th className="c-city">İl</th><th className="c-own">Satıcı</th>
+                <th className="num">Fiyat</th><th>Durum</th><th>İşlemler</th>
+              </tr>
+            </thead>
+            {res.items.map((i) => {
+              const url = photoUrl(i.thumb);
+              const st = LISTING_STATUS[i.status] ?? { label: i.status, tone: "gray" as const };
+              const isOpen = open === i.id;
+              const car = [i.brand, i.model].filter(Boolean).join(" ");
+              const stripe = i.status === "pending_approval" ? " st-pend" : i.needs_slot ? " st-slot" : "";
+              const waited = fmtDateTime(i.submitted_at ?? i.created_at);
+              return (
+                <tbody key={i.id} className={"lrow" + (isOpen ? " open" : "")}>
+                  <tr className={"lmain" + stripe} onClick={() => toggle(i.id)}>
+                    <td className="c-x">
+                      <button type="button" className="xbtn" aria-expanded={isOpen} aria-label={isOpen ? "Ayrıntıyı kapat" : "Ayrıntıyı aç"}
+                        onClick={(e) => { e.stopPropagation(); toggle(i.id); }}>{isOpen ? "▾" : "▸"}</button>
+                    </td>
+                    <td>{url ? <img className="lthumb" src={url} alt="" loading="lazy" /> : <span className="lthumb none">—</span>}</td>
+                    <td className="c-no" title={`${i.title || "(başlıksız)"} · İlan no ${i.listing_no} · ${i.photo_count} fotoğraf`}>
+                      <span className={"kchip " + (i.kind === "auction" ? "k-auc" : "k-free")}>{i.kind === "auction" ? "AA" : "Ü"}</span>
+                      <b>{i.public_code}</b>
+                    </td>
+                    <td className="c-car" title={i.title || ""}>
+                      <b>{car || i.title || "(başlıksız)"}</b>{i.sub_model_name && <span className="mute"> {i.sub_model_name}</span>}
+                    </td>
+                    <td className="c-ykm">{i.model_year ?? "-"} · {i.km != null ? `${fmtNum(i.km)} km` : "-"}</td>
+                    <td className="c-city">{i.city ?? "-"}</td>
+                    <td className="c-own" title={i.owner_name ?? ""}>{i.owner_name ?? "-"}{i.owner_type === "corporate" && <span className="kchip k-corp" title="Kurumsal üye">K</span>}</td>
                     <td className="num">{fmtMoney(i.price)}</td>
-                    <td><div className="cell2">
-                      <span><Badge tone={st.tone}>{st.label}</Badge></span>
-                      {i.needs_slot && <span><Badge tone="orange">Slot bekliyor</Badge></span>}
-                      {au && <small>{au.label}{i.auction_starts_at ? ` · ${fmtDateTime(i.auction_starts_at)}` : ""}</small>}
-                    </div></td>
-                    <td><small>{fmtDateTime(i.submitted_at ?? i.created_at)}</small></td>
+                    <td className="c-st" title={`Gönderilme: ${waited}`}>
+                      <Badge tone={st.tone}>{st.label}</Badge>
+                      {i.needs_slot && <Badge tone="orange">Slot</Badge>}
+                    </td>
+                    <td className="c-act" onClick={(e) => e.stopPropagation()}>
+                      <RowActions it={i} onAct={(dlg) => setAct({ item: i, dlg })} />
+                    </td>
                   </tr>
-                );
-              })}
-            </tbody>
+                  {isOpen && (
+                    <tr className="ldetail">
+                      <td colSpan={10}>
+                        <ListingExpand id={i.id} ver={ver} item={i} onAct={(dlg) => setAct({ item: i, dlg })} />
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              );
+            })}
           </table>
         </div>
       )}
-      {res && <Pager total={res.total} limit={LIMIT} offset={offset} onChange={setOffset} />}
+      {res && <Pager total={res.total} limit={LIMIT} offset={offset} onChange={(o) => { setOffset(o); setOpen(null); }} />}
+
+      {act && (
+        <ListingDialogs dlg={act.dlg} id={act.item.id} kind={act.item.kind} onClose={() => setAct(null)}
+          onDone={(m) => { setOk(m); setVer((v) => v + 1); }} />
+      )}
     </>
   );
 }

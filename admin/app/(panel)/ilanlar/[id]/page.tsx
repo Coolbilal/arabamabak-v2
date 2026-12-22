@@ -6,28 +6,11 @@ import { useAdmin } from "@/components/AdminShell";
 import { rpc } from "@/lib/admin/api";
 import {
   ACCOUNT_TYPE, AUCTION_STATUS, KIND, LISTING_STATUS, PAINT_PARTS, PAINT_STATUS, TRAMER,
-  dayKey, fmtDateTime, fmtDay, fmtDayLong, fmtMoney, fmtNum, fmtTime, istDate, addDaysStr, photoUrl, yesNo,
+  fmtDateTime, fmtDay, fmtMoney, fmtNum, fmtTime, photoUrl, yesNo,
 } from "@/lib/admin/format";
-import { Badge, ConfirmDialog, Empty, Loading, Modal, Msg, PageHead } from "@/components/ui";
+import { Badge, Empty, Loading, Msg, PageHead } from "@/components/ui";
+import { Checklist, ListingDialogs, buildChecks, type Detail } from "@/components/listing-shared";
 
-type Auc = {
-  id: string; status: string; starts_at: string; ends_at: string; opening_price: number; current_price: number; bid_count: number;
-  last_bidder: string | null; confirm_deadline: string | null; decided_at: string | null; decided_by_system: boolean | null;
-};
-type Detail = {
-  id: string; listing_no: number; public_code: string; kind: string; status: string; title: string | null; description: string | null;
-  price: number | null; city: string | null; district: string | null; published_at: string | null; expires_at: string | null;
-  is_premium: boolean; premium_until: string | null;
-  vehicle: Record<string, string | number | boolean | null>;
-  paint_parts: Record<string, string>; photos: string[]; documents: { kind: string; source: string; file_path: string }[];
-  features: { id: number; name: string; group_id: number; group: string }[];
-  owner: {
-    id: string; full_name: string | null; email: string | null; phone: string | null; phone_verified: boolean; account_type: string; status: string;
-    created_at: string; corporate_name: string | null; listings_total: number; listings_sold: number; listings_rejected: number; listings_removed: number;
-  };
-  plate: string | null; created_at: string; submitted_at: string | null; removed_at: string | null; decision_note: string | null;
-  decided_by_name: string | null; fee_paid: boolean; min_photos: number; photo_count: number; auctions: Auc[]; needs_slot: boolean;
-};
 
 export default function ListingDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -44,13 +27,6 @@ export default function ListingDetailPage() {
   }, [sb, id]);
   useEffect(() => { void load(); }, [load]);
 
-  async function act(fn: string, args: Record<string, unknown>, done: string): Promise<string | null> {
-    const r = await rpc(sb, fn, args);
-    if (r.error) return r.error;
-    setOk(done); await load();
-    return null;
-  }
-
   if (err && !d) return <><Link className="back" href="/ilanlar">‹ İlanlara dön</Link><Msg kind="err">{err}</Msg></>;
   if (!d) return <Loading />;
 
@@ -61,17 +37,8 @@ export default function ListingDetailPage() {
   const paintCount = Object.keys(d.paint_parts ?? {}).length;
   const damaged = Object.values(d.paint_parts ?? {}).filter((s) => s !== "original").length;
 
-  type Ck = { ok: boolean; warn?: boolean; text: string };
-  const checks: Ck[] = [
-    { ok: d.photo_count >= d.min_photos, text: `Fotoğraf: ${d.photo_count} adet (en az ${d.min_photos})` },
-    { ok: v.plate_verified === true, text: v.plate_verified ? "Plaka doğrulandı" : "Plaka doğrulanmadı" },
-    { ok: !!d.title && (d.description ?? "").trim().length >= 20, text: "Başlık ve açıklama dolu" },
-    { ok: d.price != null && d.price > 0, text: d.price ? `Fiyat girildi (${fmtMoney(d.price)})` : "Fiyat girilmemiş" },
-    { ok: paintCount === 13, text: `Boya durumu: ${paintCount}/13 parça girildi` },
-    { ok: d.owner.phone_verified, warn: true, text: d.owner.phone_verified ? "Satıcı telefonu doğrulanmış" : "Satıcı telefonu doğrulanmamış (SMS henüz yok)" },
-    { ok: d.owner.listings_rejected === 0, warn: true, text: d.owner.listings_rejected === 0 ? "Satıcının önceki reddedilen ilanı yok" : `Satıcının ${d.owner.listings_rejected} reddedilen ilanı var` },
-  ];
-  const hardFail = checks.filter((c) => !c.ok && !c.warn);
+  const checks = buildChecks(d);
+
   const groups = Array.from(new Set((d.features ?? []).map((f) => f.group)));
 
   return (
@@ -197,11 +164,7 @@ export default function ListingDetailPage() {
           {d.status === "pending_approval" && (
             <section className="card">
               <h2>Kontrol listesi</h2>
-              <ul className="checklist">
-                {checks.map((c) => (
-                  <li key={c.text}><span className={c.ok ? "ck-ok" : c.warn ? "ck-w" : "ck-no"} aria-hidden="true">{c.ok ? "✔" : c.warn ? "!" : "✖"}</span><span>{c.text}</span></li>
-                ))}
-              </ul>
+              <Checklist checks={checks} />
             </section>
           )}
 
@@ -233,80 +196,10 @@ export default function ListingDetailPage() {
         </aside>
       </div>
 
-      {dlg === "approve" && (
-        <ConfirmDialog title="İlanı onayla" confirmLabel="Onayla ve yayına al" onClose={() => setDlg(null)}
-          text={<>
-            <p>Bu ilan yayına alınacak{d.kind === "auction" ? " ve slot kurallarına göre ilk uygun boş slota yerleşecek" : ""}.</p>
-            {hardFail.length > 0 && <Msg kind="err">Kontrol listesinde eksik var: {hardFail.map((c) => c.text).join("; ")}. Yine de onaylayabilirsin.</Msg>}
-          </>}
-          onConfirm={(_r) => act("admin_approve_listing", { p_id: d.id }, "İlan onaylandı ve yayına alındı.")} />
-      )}
-      {dlg === "reject" && (
-        <ConfirmDialog title="İlanı reddet" confirmLabel="Reddet" danger reasonLabel="Ret nedeni (satıcıya gösterilir)" minReason={5} onClose={() => setDlg(null)}
-          text={<p>İlan reddedilecek{d.fee_paid ? "; ödenen ilan ücreti iade edilecek" : ""}. Bu işlem geri alınamaz.</p>}
-          onConfirm={(r) => act("admin_reject_listing", { p_id: d.id, p_reason: r }, "İlan reddedildi.")} />
-      )}
-      {dlg === "remove" && (
-        <ConfirmDialog title="İlanı yayından kaldır" confirmLabel="Kaldır" danger reasonLabel="Kaldırma gerekçesi" minReason={5} onClose={() => setDlg(null)}
-          text={<p>İlan yayından kaldırılacak. Bu işlem geri alınamaz.</p>}
-          onConfirm={(r) => act("admin_remove_listing", { p_id: d.id, p_reason: r }, "İlan kaldırıldı.")} />
-      )}
-      {dlg === "slot" && (
-        <SlotPicker listingId={d.id} onClose={() => setDlg(null)}
-          onDone={async () => { setOk("Slot atandı, açık artırma yaklaşanlara eklendi."); await load(); setDlg(null); }} />
-      )}
+
+      <ListingDialogs dlg={dlg} id={d.id} kind={d.kind} feePaid={d.fee_paid} detail={d} onClose={() => setDlg(null)}
+        onDone={async (m) => { setOk(m); await load(); }} />
     </>
   );
 }
 
-type SlotRow = { id: string; starts_at: string; ends_at: string; capacity: number; is_active: boolean; used: number };
-
-function SlotPicker({ listingId, onClose, onDone }: { listingId: string; onClose: () => void; onDone: () => Promise<void> }) {
-  const { sb } = useAdmin();
-  const [slots, setSlots] = useState<SlotRow[] | null>(null);
-  const [pick, setPick] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    const today = istDate();
-    rpc<SlotRow[]>(sb, "admin_list_slots", { p_from: today, p_to: addDaysStr(today, 14) }).then((r) => {
-      if (r.error) { setErr(r.error); return; }
-      const now = Date.now();
-      setSlots((r.data ?? []).filter((s) => s.is_active && s.used < s.capacity && new Date(s.starts_at).getTime() > now));
-    });
-  }, [sb]);
-  const days = Array.from(new Set((slots ?? []).map((s) => dayKey(s.starts_at))));
-  async function go() {
-    if (!pick) return;
-    setBusy(true); setErr(null);
-    const r = await rpc(sb, "admin_assign_slot", { p_listing: listingId, p_slot: pick });
-    setBusy(false);
-    if (r.error) { setErr(r.error); return; }
-    await onDone();
-  }
-  return (
-    <Modal title="Slot ata" onClose={busy ? () => {} : onClose} footer={
-      <>
-        <button type="button" className="btn btn-o" onClick={onClose} disabled={busy}>Vazgeç</button>
-        <button type="button" className="btn btn-p" onClick={go} disabled={!pick || busy}>{busy ? "Atanıyor…" : "Bu slota ata"}</button>
-      </>}>
-      <p className="sub">Önümüzdeki 14 günün boş slotları. Açık artırma slotun başında başlar, slotun bitişinde biter.</p>
-      {err && <Msg kind="err">{err}</Msg>}
-      {!slots && !err && <Loading />}
-      {slots && slots.length === 0 && <Empty>Boş slot yok. Önce Slotlar sayfasından slot oluşturun.</Empty>}
-      <div className="pick">
-        {days.map((day) => (
-          <div key={day} className="stack">
-            <strong>{fmtDayLong(`${day}T12:00:00+03:00`)}</strong>
-            {(slots ?? []).filter((s) => dayKey(s.starts_at) === day).map((s) => (
-              <button key={s.id} type="button" className={"pickrow" + (pick === s.id ? " on" : "")} onClick={() => setPick(s.id)}>
-                <span><strong>{fmtTime(s.starts_at)}</strong> – {fmtTime(s.ends_at)}</span>
-                <span className="mute">{s.used}/{s.capacity} dolu</span>
-              </button>
-            ))}
-          </div>
-        ))}
-      </div>
-    </Modal>
-  );
-}
