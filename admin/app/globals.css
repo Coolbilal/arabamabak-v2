@@ -195,3 +195,14 @@ a.statlink{text-decoration:none;color:inherit}a.statlink:hover{border-color:var(
 /* Oy ilerleme çubuğu (/oylar) */
 .votebar{height:7px;border-radius:4px;background:#E3E8F2;overflow:hidden;margin-bottom:3px}
 .votebar>span{display:block;height:100%;background:#1B7A3E;border-radius:4px}
+
+/* Çok işlemli listeler (ekspertiz talepleri, valeler, bayiler): sütunlar içeriğe göre, işlem düğmeleri kendi sütununda */
+.ltable-auto table{table-layout:auto}
+.ltable-auto td{white-space:normal;overflow:visible;text-overflow:clip;vertical-align:middle;padding:8px}
+.ltable-auto tr.lmain{height:auto}
+.ltable-auto td.c-act{width:1%;white-space:nowrap;padding-left:12px;border-left:1px solid #E7EAF1}
+.ltable-auto .qacts{display:grid;grid-template-columns:repeat(2,minmax(86px,auto));gap:6px;justify-content:end}
+.ltable-auto .qacts .qb{justify-content:center}
+.ltable-auto td.num,.ltable-auto th.num{text-align:right;white-space:nowrap}
+.ltable-auto tr.ldetail-row>td{white-space:normal;padding:0}
+@media (max-width:1180px){.ltable-auto .qacts{grid-template-columns:minmax(86px,auto)}}

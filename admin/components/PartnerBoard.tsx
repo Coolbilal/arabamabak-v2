@@ -131,7 +131,7 @@ export default function PartnerBoard({ kind }: { kind: Kind }) {
       {busy && !(isApp ? appsRes : accRes) && <Loading />}
 
       {isApp && appsRes && (appsRes.items.length === 0 ? <Empty>Bu durumda başvuru yok.</Empty> : (
-        <div className="tcard ltable" style={{ opacity: busy ? 0.7 : 1 }}>
+        <div className="tcard ltable ltable-auto" style={{ opacity: busy ? 0.7 : 1 }}>
           <table>
             <thead><tr><th>{isV ? "Başvuran" : "Firma"}</th><th>İl</th><th>İletişim</th><th>Durum</th><th>Tarih</th><th></th></tr></thead>
             <tbody>{appsRes.items.map((a) => {
@@ -152,7 +152,7 @@ export default function PartnerBoard({ kind }: { kind: Kind }) {
                       </div>
                     </td>
                   </tr>
-                  {isOpen && <tr><td colSpan={6} style={{ background: "#F7F9FF" }}><AppDetail a={a} isV={isV} /></td></tr>}
+                  {isOpen && <tr className="ldetail-row"><td colSpan={6} style={{ background: "#F7F9FF" }}><AppDetail a={a} isV={isV} /></td></tr>}
                 </Fragment>
               );
             })}</tbody>
@@ -162,7 +162,7 @@ export default function PartnerBoard({ kind }: { kind: Kind }) {
       {isApp && appsRes && <Pager total={appsRes.total} limit={LIMIT} offset={offset} onChange={setOffset} />}
 
       {!isApp && accRes && (accRes.items.length === 0 ? <Empty>Kayıt yok.</Empty> : (
-        <div className="tcard ltable" style={{ opacity: busy ? 0.7 : 1 }}>
+        <div className="tcard ltable ltable-auto" style={{ opacity: busy ? 0.7 : 1 }}>
           <table>
             <thead><tr><th>{word}</th><th>İl</th><th>Panel hesabı</th><th className="num">Açık iş</th><th className="num">Bu ay</th><th className="num">Toplam</th>{isV && <th className="num">Puan</th>}<th></th></tr></thead>
             <tbody>{accRes.items.map((x) => {
@@ -187,7 +187,7 @@ export default function PartnerBoard({ kind }: { kind: Kind }) {
                       </div>
                     </td>
                   </tr>
-                  {isOpen && <tr><td colSpan={isV ? 8 : 7} style={{ background: "#F7F9FF" }}><Jobs kind={kind} id={key} x={x} /></td></tr>}
+                  {isOpen && <tr className="ldetail-row"><td colSpan={isV ? 8 : 7} style={{ background: "#F7F9FF" }}><Jobs kind={kind} id={key} x={x} /></td></tr>}
                 </Fragment>
               );
             })}</tbody>

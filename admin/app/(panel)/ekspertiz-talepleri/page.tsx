@@ -101,7 +101,7 @@ export default function ExpertiseRequests() {
       {!res && busy && <Loading />}
       {res && res.items.length === 0 && <Empty>Bu durumda talep yok.</Empty>}
       {res && res.items.length > 0 && (
-        <div className="tcard ltable" style={{ opacity: busy ? 0.7 : 1 }}>
+        <div className="tcard ltable ltable-auto" style={{ opacity: busy ? 0.7 : 1 }}>
           <table>
             <thead><tr><th>Talep</th><th>Durum</th><th>Araç ve yer</th><th>Bayi</th><th>Vale</th><th>Talep eden</th><th className="num">Tutar</th><th></th></tr></thead>
             <tbody>{res.items.map((r) => {
@@ -131,7 +131,7 @@ export default function ExpertiseRequests() {
                       </div>
                     </td>
                   </tr>
-                  {isOpen && <tr><td colSpan={8} style={{ background: "#F7F9FF" }}><RequestDetail id={r.id} /></td></tr>}
+                  {isOpen && <tr className="ldetail-row"><td colSpan={8} style={{ background: "#F7F9FF" }}><RequestDetail id={r.id} /></td></tr>}
                 </Fragment>
               );
             })}</tbody>
