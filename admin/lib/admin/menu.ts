@@ -18,7 +18,7 @@ export const MENU: MenuGroup[] = [
   ] },
   { title: "Ekspertiz, vale, bayi", items: [
     { href: "/ekspertiz-talepleri", label: "Ekspertiz talepleri", icon: "🔧", built: true, area: "expertise" },
-    { href: "/ekspertiz-ayarlari", label: "Paketler, fiyat, randevu", icon: "💲", built: false, area: "expertise" },
+    { href: "/ekspertiz-ayarlari", label: "Ekspertiz ayarları", icon: "💲", built: true, area: "expertise" },
     { href: "/valeler", label: "Valeler (başvuru, hesap, işler)", icon: "🧑‍✈️", built: true, area: "expertise" },
     { href: "/bayiler", label: "Bayiler (başvuru, hesap, işler)", icon: "🏢", built: true, area: "dealer" },
   ] },
