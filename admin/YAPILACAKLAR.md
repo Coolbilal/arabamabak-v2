@@ -18,7 +18,8 @@ Kullanıcının "MUTLAKA olacak" dediği her şey burada. Bir ekran bitince [x] 
 - [ ] İlan onay modu (`listing.approval_mode` admin/auto) ayarı için kolay anahtar; şimdilik Ayarlar ekranından değişir
 - [ ] Elle slot değiştirme (`admin_change_slot`, ayar `auction.manual_slot_change` kapalı) ekranı: açık artırma satırına eklenecek
 - [ ] İlan ayrıntısında fotoğraf/boya/açıklama düzeltme yok (yönetici ilanı düzenleyemez, yalnızca onay/ret/kaldır); gerekirse sonra sorulacak
-- [ ] "Açık artırmaya çıkar" oyları (özellik onaylanınca)
+- [ ] "Açık artırmaya çıkar" oyları (özellik onaylanınca): eşiğe ulaşan ücretsiz ilanları çalışan kolayca seçer, ilan sahibine "N oy aldı, açık artırmaya çıkarmak ister misiniz?" bildirimi + bağlantı gider (KULLANICI NOTU 22 Aralık)
+- [ ] YETKİ AYRIMI (MUTLAKA, 22 Aralık): ücretsiz ilanlar ve açık artırma ilanları ayrı yetki alanı ve ayrı menü; her alan ayrı kişilere verilebilmeli; yeni bölümler kurulurken alan bazlı yetki gözetilecek (roller ekranına yeni alan eklenecek)
 - [ ] Ekspertiz talepleri: onayla, vale/bayi ata (aracın konumuna yakın müsait vale önerisi), mesajlar (tüm kanallar), iptal/iade, tamamla, no-show
 - [ ] Ekspertiz paketleri ve fiyat, fiyat yöntemi, 81 il mesafe tablosu, il anahtarları (il ancak aktif vale + bayi varsa açılır)
 - [ ] TEST bayileri ve "Detaylı (TEST)" paketini gerçekleriyle değiştir/sil
