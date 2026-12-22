@@ -191,3 +191,7 @@ a.statlink{text-decoration:none;color:inherit}a.statlink:hover{border-color:var(
   .ltable{overflow-x:auto}.ltable table{min-width:820px}
 }
 .ltable td.c-x{padding:6px 2px;overflow:visible;text-align:center}
+
+/* Oy ilerleme çubuğu (/oylar) */
+.votebar{height:7px;border-radius:4px;background:#E3E8F2;overflow:hidden;margin-bottom:3px}
+.votebar>span{display:block;height:100%;background:#1B7A3E;border-radius:4px}

@@ -7,11 +7,15 @@ import { Msg, PageHead } from "@/components/ui";
 
 type Dash = Record<string, number>;
 const CARDS: { key: string; label: string; area: string; warn?: boolean; href?: string }[] = [
-  { key: "listings_pending", label: "Onay bekleyen ilan", area: "auction", warn: true, href: "/ilanlar?durum=pending_approval" },
-  { key: "listings_live", label: "Yayındaki ilan", area: "auction", href: "/ilanlar?durum=live" },
+  { key: "listings_pending", label: "Onay bekleyen açık artırma ilanı", area: "auction", warn: true, href: "/ilanlar?durum=pending_approval" },
+  { key: "listings_live", label: "Yayındaki açık artırma ilanı", area: "auction", href: "/ilanlar?durum=live" },
   { key: "auctions_live", label: "Canlı açık artırma", area: "auction", href: "/acik-artirmalar" },
   { key: "auctions_scheduled", label: "Yaklaşan açık artırma", area: "auction", href: "/acik-artirmalar" },
   { key: "auctions_awaiting_owner", label: "Satıcı onayı bekleyen", area: "auction", warn: true, href: "/acik-artirmalar" },
+  { key: "free_pending", label: "Onay bekleyen ücretsiz ilan", area: "free_listing", warn: true, href: "/ucretsiz-ilanlar?durum=pending_approval" },
+  { key: "free_live", label: "Yayındaki ücretsiz ilan", area: "free_listing", href: "/ucretsiz-ilanlar?durum=live" },
+  { key: "vote_offers_waiting", label: "Açık artırma teklifi (yanıt bekleyen)", area: "free_listing", warn: true, href: "/oylar" },
+  { key: "vote_offers_accepted_week", label: "Son 7 günde oyla açık artırmaya çıkan", area: "free_listing", href: "/oylar" },
   { key: "expertise_pending", label: "Onay bekleyen ekspertiz talebi", area: "expertise", warn: true },
   { key: "expertise_active", label: "Süren ekspertiz işi", area: "expertise" },
   { key: "complaints_open", label: "Açık şikayet", area: "expertise", warn: true },

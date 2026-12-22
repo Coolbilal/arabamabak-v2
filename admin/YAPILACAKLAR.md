@@ -39,3 +39,6 @@ Kullanıcının "MUTLAKA olacak" dediği her şey burada. Bir ekran bitince [x] 
 - [ ] İlan verme kurallarına "iletişim bilgilerimin ilan altında yayınlanmasını kabul ediyorum" onayı (site tarafı + metin)
 - [ ] Örnek veriyi silme (`supabase/seed/ornek_veri_sil.sql`), eski Supabase projesi kararı
 - [ ] Başka personelin şifresini e-postayla sıfırlama yok (e-posta sentetik); şimdilik süper yönetici geçici şifre verir
+
+- [x] Menü ayrımı, /ucretsiz-ilanlar, /oylar, roller 9. alan (22 Aralık).
+- [ ] Mevcut rollere `free_listing` yetkisi gerekiyorsa Roller ekranından verilmeli (süper roller otomatik).

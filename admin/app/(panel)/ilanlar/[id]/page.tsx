@@ -9,7 +9,7 @@ import {
   fmtDateTime, fmtDay, fmtMoney, fmtNum, fmtTime, photoUrl, yesNo,
 } from "@/lib/admin/format";
 import { Badge, Empty, Loading, Msg, PageHead } from "@/components/ui";
-import { Checklist, ListingDialogs, buildChecks, type Detail } from "@/components/listing-shared";
+import { Checklist, ListingDialogs, buildChecks, listingArea, type Detail } from "@/components/listing-shared";
 
 
 export default function ListingDetailPage() {
@@ -43,9 +43,9 @@ export default function ListingDetailPage() {
 
   return (
     <>
-      <Link className="back" href="/ilanlar">‹ İlanlara dön</Link>
+      <Link className="back" href={d.kind === "free" ? "/ucretsiz-ilanlar" : "/ilanlar"}>‹ İlanlara dön</Link>
       <PageHead title={d.title || "(başlıksız ilan)"}
-        sub={`${d.public_code} · İlan no ${d.listing_no} · ${KIND[d.kind]}`}
+        sub={`${d.public_code} · İlan no ${d.listing_no} · ${KIND[d.kind]}${d.converted ? " (oyla açık artırmaya çıkarıldı)" : ""}${d.kind === "free" ? ` · ${d.votes ?? 0} oy` : ""}`}
         right={<><Badge tone={st.tone}>{st.label}</Badge>{d.needs_slot && <Badge tone="orange">Slot bekliyor</Badge>}{d.is_premium && <Badge tone="yellow">Premium</Badge>}</>} />
       {ok && <Msg kind="ok">{ok}</Msg>}
       {err && <Msg kind="err">{err}</Msg>}
@@ -143,15 +143,15 @@ export default function ListingDetailPage() {
           <section className="card">
             <h2>İşlemler</h2>
             <div className="actions">
-              {d.status === "pending_approval" && can("auction", "approve") && (
+              {d.status === "pending_approval" && can(listingArea(d.kind), "approve") && (
                 <>
                   <button type="button" className="btn btn-g" onClick={() => setDlg("approve")}>✔ Onayla ve yayına al</button>
                   <button type="button" className="btn btn-d" onClick={() => setDlg("reject")}>✖ Reddet</button>
                 </>
               )}
-              {d.status === "pending_approval" && !can("auction", "approve") && <Msg kind="info">Onay yetkin yok; yalnızca görüntüleyebilirsin.</Msg>}
+              {d.status === "pending_approval" && !can(listingArea(d.kind), "approve") && <Msg kind="info">Onay yetkin yok; yalnızca görüntüleyebilirsin.</Msg>}
               {d.needs_slot && can("auction", "edit") && <button type="button" className="btn btn-p" onClick={() => setDlg("slot")}>🗓️ Slot ata</button>}
-              {d.kind === "free" && !["removed", "sold", "rejected", "draft"].includes(d.status) && can("auction", "edit") && (
+              {d.kind === "free" && !["removed", "sold", "rejected", "draft"].includes(d.status) && can("free_listing", "edit") && (
                 <button type="button" className="btn btn-o" onClick={() => setDlg("remove")}>Yayından kaldır</button>
               )}
               {d.kind === "auction" && ["live", "passive"].includes(d.status) && (

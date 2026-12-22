@@ -7,11 +7,14 @@ export const MENU: MenuGroup[] = [
   { title: "Genel", items: [
     { href: "/", label: "Panel özeti", icon: "🏠", built: true },
   ] },
-  { title: "İlan ve açık artırma", items: [
-    { href: "/ilanlar", label: "İlan onayı ve yönetimi", icon: "🚗", built: true, area: "auction" },
+  { title: "Açık artırma", items: [
+    { href: "/ilanlar", label: "Açık artırma ilanları", icon: "🚗", built: true, area: "auction" },
     { href: "/acik-artirmalar", label: "Açık artırmalar", icon: "⏱️", built: true, area: "auction" },
     { href: "/slotlar", label: "Slot ve slot kuralları", icon: "🗓️", built: true, area: "auction" },
-    { href: "/oylar", label: "Açık artırmaya çıkar oyları", icon: "🗳️", built: false, area: "auction" },
+  ] },
+  { title: "Ücretsiz ilanlar", items: [
+    { href: "/ucretsiz-ilanlar", label: "Ücretsiz ilanlar", icon: "📋", built: true, area: "free_listing" },
+    { href: "/oylar", label: "Açık artırmaya çıkar oyları", icon: "🗳️", built: true, area: "free_listing" },
   ] },
   { title: "Ekspertiz, vale, bayi", items: [
     { href: "/ekspertiz-talepleri", label: "Ekspertiz talepleri", icon: "🔧", built: false, area: "expertise" },

@@ -21,7 +21,8 @@ export type Me = {
 };
 
 export const AREAS: { key: string; label: string }[] = [
-  { key: "auction", label: "Açık artırma ve ilanlar" },
+  { key: "auction", label: "Açık artırma ilanları ve slotlar" },
+  { key: "free_listing", label: "Ücretsiz ilanlar ve oylar" },
   { key: "expertise", label: "Ekspertiz" },
   { key: "dealer", label: "Bayi ve vale" },
   { key: "finance", label: "Finans" },
