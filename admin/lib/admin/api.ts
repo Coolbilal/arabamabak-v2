@@ -24,8 +24,8 @@ export type Me = {
 export const AREAS: { key: string; label: string; desc: string }[] = [
   { key: "auction", label: "Açık artırma", desc: "Açık artırma ilan başvuru onay, açık artırma canlı takip, slot ve slot kuralları. Onaylar: ilanı onaylar/reddeder, slot atar." },
   { key: "free_listing", label: "Ücretsiz ilanlar ve oylar", desc: "Ücretsiz ilanlar ve açık artırmaya çıkar oyları. Düzenler: ilanı kaldırır, oy teklifini gönderir/hatırlatır/iptal eder, oy verenleri görür." },
-  { key: "expertise", label: "Ekspertiz", desc: "Ekspertiz talepleri, paketler, il anahtarları, mesafe tablosu." },
-  { key: "dealer", label: "Bayi ve vale", desc: "Vale ve bayi başvuruları, hesapları ve müsaitlikleri." },
+  { key: "expertise", label: "Ekspertiz", desc: "Ekspertiz talepleri (onay, vale/bayi atama, iptal, tamamlama), Valeler ekranı (başvuru, hesap açma, askıya alma, şifre sıfırlama), paketler, il anahtarları, mesafe tablosu. Onaylar: talep onaylar, vale atar, hesap açar." },
+  { key: "dealer", label: "Bayi", desc: "Bayiler ekranı: bayi başvuruları, hesap açma, pasife alma, şifre sıfırlama, iş takibi ve müsaitlik. Onaylar: başvuru onaylar, hesap açar." },
   { key: "finance", label: "Finans", desc: "Cüzdan, ödemeler, defter ve tutarlılık kontrolü." },
   { key: "content", label: "İçerik ve duyurular", desc: "Sayfalar, duyurular, reklam alanı, şikayet ve öneriler." },
   { key: "users", label: "Üyeler", desc: "Üye hesapları, kurumsal başvurular ve belgeler." },

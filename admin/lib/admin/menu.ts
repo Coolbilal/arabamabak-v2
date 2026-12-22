@@ -17,11 +17,10 @@ export const MENU: MenuGroup[] = [
     { href: "/oylar", label: "Açık artırmaya çıkar oyları", icon: "🗳️", built: true, area: "free_listing" },
   ] },
   { title: "Ekspertiz, vale, bayi", items: [
-    { href: "/ekspertiz-talepleri", label: "Ekspertiz talepleri", icon: "🔧", built: false, area: "expertise" },
+    { href: "/ekspertiz-talepleri", label: "Ekspertiz talepleri", icon: "🔧", built: true, area: "expertise" },
     { href: "/ekspertiz-ayarlari", label: "Paketler, fiyat, randevu", icon: "💲", built: false, area: "expertise" },
-    { href: "/valeler", label: "Valeler", icon: "🧑‍✈️", built: false, area: "dealer" },
-    { href: "/bayiler", label: "Bayiler", icon: "🏢", built: false, area: "dealer" },
-    { href: "/basvurular", label: "Vale ve bayi başvuruları", icon: "📝", built: false, area: "dealer" },
+    { href: "/valeler", label: "Valeler (başvuru, hesap, işler)", icon: "🧑‍✈️", built: true, area: "expertise" },
+    { href: "/bayiler", label: "Bayiler (başvuru, hesap, işler)", icon: "🏢", built: true, area: "dealer" },
   ] },
   { title: "Üyeler", items: [
     { href: "/uyeler", label: "Üyeler", icon: "👥", built: false, area: "users" },
