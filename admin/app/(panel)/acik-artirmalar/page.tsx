@@ -65,26 +65,33 @@ export default function AuctionsPage() {
       {!res && busy && <Loading />}
       {res && res.items.length === 0 && <Empty>Bu durumda açık artırma yok.</Empty>}
       {res && res.items.length > 0 && (
-        <div className="tcard"><table>
-          <thead><tr><th>İlan</th><th>Durum</th><th>Zaman</th><th className="num">Açılış</th><th className="num">Güncel</th><th className="num">Teklif</th><th>Son teklif veren</th><th className="num">Masada</th></tr></thead>
-          <tbody>{res.items.map((a) => {
-            const s = AUCTION_STATUS[a.status] ?? { label: a.status, tone: "gray" as const };
-            return (
-              <tr key={a.id}>
-                <td><div className="cell2"><Link className="rowlink" href={`/ilanlar/${a.listing_id}`}>{a.title || "(başlıksız)"}</Link><small>{a.public_code} · {a.owner_name ?? "-"}</small></div></td>
-                <td><div className="cell2"><span><Badge tone={s.tone}>{s.label}</Badge></span>
-                  {a.status === "awaiting_owner" && a.confirm_deadline && <small>Süre: {fmtTime(a.confirm_deadline)}</small>}
-                  {a.status === "sold" && <small>{a.decided_by_system ? "Sistem onayladı" : "Satıcı onayladı"}</small>}</div></td>
-                <td><small>{fmtDateTime(a.starts_at)}<br />– {fmtTime(a.ends_at)}</small></td>
-                <td className="num">{fmtMoney(a.opening_price)}</td>
-                <td className="num"><strong>{fmtMoney(a.current_price)}</strong></td>
-                <td className="num">{a.bid_count}</td>
-                <td>{a.last_bidder ?? "-"}</td>
-                <td className="num">{a.seat_count}</td>
-              </tr>
-            );
-          })}</tbody>
-        </table></div>
+        <div className="tcard ltable" style={{ opacity: busy ? 0.6 : 1 }}>
+          <table>
+            <colgroup><col style={{ width: 126 }} /><col /><col className="c-own" style={{ width: 120 }} /><col style={{ width: 150 }} /><col style={{ width: 150 }} />
+              <col style={{ width: 96 }} /><col style={{ width: 96 }} /><col style={{ width: 54 }} /><col className="c-own" style={{ width: 130 }} /><col style={{ width: 54 }} /><col style={{ width: 78 }} /></colgroup>
+            <thead><tr><th>İlan</th><th>Başlık</th><th className="c-own">Satıcı</th><th>Durum</th><th>Zaman</th><th className="num">Açılış</th><th className="num">Güncel</th><th className="num">Teklif</th><th className="c-own">Son teklif veren</th><th className="num">Masada</th><th></th></tr></thead>
+            <tbody>{res.items.map((a) => {
+              const s = AUCTION_STATUS[a.status] ?? { label: a.status, tone: "gray" as const };
+              return (
+                <tr key={a.id} className={"lmain" + (a.status === "awaiting_owner" ? " st-pend" : "")} style={{ cursor: "default" }}>
+                  <td className="c-no" title={`İlan no ${a.listing_no}`}><span className="kchip k-auc">AA</span><b>{a.public_code}</b></td>
+                  <td title={a.title ?? ""}><b>{a.title || "(başlıksız)"}</b></td>
+                  <td className="c-own" title={a.owner_name ?? ""}>{a.owner_name ?? "-"}</td>
+                  <td className="c-st"><Badge tone={s.tone}>{s.label}</Badge>
+                    {a.status === "awaiting_owner" && a.confirm_deadline && <small className="mute"> {fmtTime(a.confirm_deadline)}</small>}
+                    {a.status === "sold" && <small className="mute"> {a.decided_by_system ? "Sistem" : "Satıcı"}</small>}</td>
+                  <td title={`${fmtDateTime(a.starts_at)} – ${fmtTime(a.ends_at)}`}>{fmtDateTime(a.starts_at)} – {fmtTime(a.ends_at)}</td>
+                  <td className="num">{fmtMoney(a.opening_price)}</td>
+                  <td className="num"><strong>{fmtMoney(a.current_price)}</strong></td>
+                  <td className="num">{a.bid_count}</td>
+                  <td className="c-own" title={a.last_bidder ?? ""}>{a.last_bidder ?? "-"}</td>
+                  <td className="num">{a.seat_count}</td>
+                  <td className="c-act"><div className="qacts"><Link className="qb qb-o qb-open" href={`/ilanlar/${a.listing_id}`}>Aç ↗</Link></div></td>
+                </tr>
+              );
+            })}</tbody>
+          </table>
+        </div>
       )}
       {res && <Pager total={res.total} limit={LIMIT} offset={offset} onChange={setOffset} />}
     </>
