@@ -10,6 +10,7 @@ import { StepPhotos } from "./StepPhotos";
 import { StepPrice } from "./StepPriceReview";
 import { StepReview } from "./StepReview";
 import { LegalChecks, useLegal } from "@/components/LegalConsent";
+import { DocLink, LegalCheckbox } from "@/components/LegalModal";
 
 const TITLES = ["Başla", "Plaka", "Araç bilgileri", "Konum", "Durum", "Donanım", "Fotoğraflar", "Fiyat", "Önizleme"];
 
@@ -168,10 +169,9 @@ function StepStart({ sb, settings, onCreated }: { sb: ReturnType<typeof createBr
       </div>
       <div className="stack" style={{ gap: 6, margin: "12px 0" }}>
         <LegalChecks h={legal} />
-        <label className="chk">
-          <input type="checkbox" checked={contactOk} onChange={(e) => setContactOk(e.target.checked)} />
-          <span>{contactText}{contactDoc && <> (<Link href="/yasal/listing_contact" target="_blank" className="lnk">ayrıntı</Link>)</>}</span>
-        </label>
+        <LegalCheckbox docs={contactDoc ? [{ code: "listing_contact", title: "İletişim bilgisi yayın izni" }] : []} checked={contactOk} onChange={setContactOk}>
+          {(open) => <>{contactText}{contactDoc && <> (<DocLink code="listing_contact" open={open}>ayrıntı</DocLink>)</>}</>}
+        </LegalCheckbox>
       </div>
       <div className="wiz-nav">
         <Link href="/" className="btn btn-ghost">Vazgeç</Link>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { rpc, type Named } from "@/lib/listing/api";
+import { DocLink, LegalCheckbox } from "@/components/LegalModal";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const EXT: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
@@ -222,10 +223,11 @@ export default function PartnerApplyForm({ kind }: { kind: Kind }) {
           <span>Başvuru için verdiğim bilgi ve belgelerin, başvurumun değerlendirilmesi amacıyla işlenmesini kabul ediyorum.</span>
         </label>
         {docs.map((x) => (
-          <label key={x.code} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14, margin: "0 0 12px" }}>
-            <input type="checkbox" checked={!!docOk[x.code]} onChange={(e) => setDocOk((o) => ({ ...o, [x.code]: e.target.checked }))} style={{ marginTop: 3 }} />
-            <span><a href={`/yasal/${x.code}`} target="_blank" rel="noopener noreferrer" className="lnk">{x.title}</a> metnini okudum, kabul ediyorum.</span>
-          </label>
+          <div key={x.code} style={{ margin: "0 0 12px" }}>
+            <LegalCheckbox docs={[x]} checked={!!docOk[x.code]} onChange={(v) => setDocOk((o) => ({ ...o, [x.code]: v }))}>
+              {(open) => <><DocLink code={x.code} open={open}>{x.title}</DocLink> metnini okudum, kabul ediyorum.</>}
+            </LegalCheckbox>
+          </div>
         ))}
         {err && <p className="alert alert-err" role="alert">{err}</p>}
         <button type="submit" className="btn btn-p" disabled={busy}>{busy ? "Gönderiliyor…" : "Başvuruyu gönder"}</button>

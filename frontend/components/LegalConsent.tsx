@@ -1,7 +1,7 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { rpc, type Sb } from "@/lib/listing/api";
+import { DocLink, LegalCheckbox } from "@/components/LegalModal";
 
 type Item = { code: string; title: string; version: number; has_pdf: boolean };
 
@@ -38,12 +38,9 @@ export function LegalChecks({ h }: { h: ReturnType<typeof useLegal> }) {
   return (
     <div className="stack" style={{ gap: 6 }}>
       {h.pending.map((p) => (
-        <label className="chk" key={p.code}>
-          <input type="checkbox" checked={!!h.checked[p.code]} onChange={(e) => h.toggle(p.code, e.target.checked)} />
-          <span>
-            <Link href={`/yasal/${p.code}`} target="_blank" className="lnk">{p.title}</Link> metnini okudum, kabul ediyorum.
-          </span>
-        </label>
+        <LegalCheckbox key={p.code} docs={[{ code: p.code, title: p.title }]} checked={!!h.checked[p.code]} onChange={(v) => h.toggle(p.code, v)}>
+          {(open) => <><DocLink code={p.code} open={open}>{p.title}</DocLink> metnini okudum, kabul ediyorum.</>}
+        </LegalCheckbox>
       ))}
     </div>
   );

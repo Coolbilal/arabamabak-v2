@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useAdmin } from "@/components/AdminShell";
 import { rpc } from "@/lib/admin/api";
 import { Badge, Empty, Loading, Modal, Msg, PageHead, Tabs, fmtDate } from "@/components/ui";
+import { RichEditor, RichView } from "@/components/RichEditor";
+import { isEmptyHtml } from "@/lib/admin/richtext";
 
 type Doc = {
   code: string; title: string; places: string[]; required: boolean; active: boolean; sort: number;
@@ -50,7 +52,7 @@ export default function Sozlesmeler() {
 
   return (
     <>
-      <PageHead title="Metinler ve sözleşmeler" sub="Sözleşmeleri yazı ya da PDF olarak yükle. İlgili adımda kullanıcı kutucukla kabul eder; okumak isterse metin kendi sayfasında açılır. İçeriği olmayan sözleşme hiçbir yerde istenmez. Yeni sürüm yayınlayınca eski sürüm silinmez; kim hangi sürümü ne zaman kabul etti kayıtlı kalır." right={canEdit ? <button type="button" className="btn btn-p" onClick={() => setEdit("new")}>Yeni sözleşme</button> : undefined} />
+      <PageHead title="Metinler ve sözleşmeler" sub="Sözleşmeleri yazı ya da PDF olarak yükle. İlgili adımda kullanıcı kutucuğu işaretlerken metin pencerede açılır; sonuna kadar okuyunca kabul edebilir. İçeriği olmayan sözleşme hiçbir yerde istenmez. Yeni sürüm yayınlayınca eski sürüm silinmez; kim hangi sürümü ne zaman kabul etti kayıtlı kalır." right={canEdit ? <button type="button" className="btn btn-p" onClick={() => setEdit("new")}>Yeni sözleşme</button> : undefined} />
       {msg && <Msg kind={msg.kind}>{msg.text}</Msg>}
       <Tabs items={[{ key: "docs", label: "Sözleşmeler", count: docs?.length }, { key: "texts", label: "Kısa metinler", count: texts?.length }]} value={tab} onChange={setTab} />
 
@@ -103,7 +105,7 @@ export default function Sozlesmeler() {
             <details key={v.version} style={{ marginBottom: 8 }} open={v.version === vers.doc.version}>
               <summary><strong>Sürüm {v.version}</strong> · {fmtDate(v.published_at)} · {v.published_by ?? "—"} · {v.accepted} kabul{v.note ? ` · ${v.note}` : ""}</summary>
               {v.pdf_path && <p><a className="btn btn-o btn-s" href={pdfUrl(v.pdf_path)} target="_blank" rel="noopener noreferrer">PDF'i aç</a></p>}
-              {v.body && <div style={{ whiteSpace: "pre-wrap", background: "#F7F7F5", padding: 10, borderRadius: 8, maxHeight: 260, overflow: "auto" }}>{v.body}</div>}
+              {v.body && <RichView body={v.body} style={{ background: "#F7F7F5", padding: 10, borderRadius: 8, maxHeight: 260, overflow: "auto" }} />}
             </details>
           ))}
         </Modal>
@@ -195,6 +197,7 @@ function PublishDoc({ doc, onClose, onDone }: { doc: Doc; onClose: () => void; o
   const { sb } = useAdmin();
   const [body, setBody] = useState("");
   const [loaded, setLoaded] = useState(doc.version == null);
+  const [rk, setRk] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [keepPdf, setKeepPdf] = useState(true);
   const [note, setNote] = useState("");
@@ -204,14 +207,14 @@ function PublishDoc({ doc, onClose, onDone }: { doc: Doc; onClose: () => void; o
   // Yeni sürüm, mevcut metnin üzerinden düzenlenir
   useEffect(() => {
     if (doc.version == null) return;
-    rpc<Ver[]>(sb, "admin_legal_versions", { p_code: doc.code }).then((r) => { setBody(r.data?.[0]?.body ?? ""); setLoaded(true); });
+    rpc<Ver[]>(sb, "admin_legal_versions", { p_code: doc.code }).then((r) => { setBody(r.data?.[0]?.body ?? ""); setRk((n) => n + 1); setLoaded(true); });
   }, [sb, doc]);
 
   async function publish() {
     setErr(null);
     if (file && (file.type !== "application/pdf" || file.size > 5 * 1024 * 1024)) return setErr("PDF dosyası en çok 5 MB olabilir.");
     let pdf: string | null = !file && keepPdf ? doc.pdf_path : null;
-    if (!body.trim() && !file && !pdf) return setErr("Metin yaz ya da PDF yükle.");
+    if (isEmptyHtml(body) && !file && !pdf) return setErr("Metin yaz ya da PDF yükle.");
     setBusy(true);
     if (file) {
       const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.pdf`;
@@ -219,7 +222,7 @@ function PublishDoc({ doc, onClose, onDone }: { doc: Doc; onClose: () => void; o
       if (up.error) { setBusy(false); return setErr("PDF yüklenemedi: " + up.error.message); }
       pdf = `${doc.code}/${name}`;
     }
-    const r = await rpc<number>(sb, "admin_publish_legal_version", { p_code: doc.code, p_body: body.trim() || null, p_pdf_path: pdf, p_note: note.trim() || null });
+    const r = await rpc<number>(sb, "admin_publish_legal_version", { p_code: doc.code, p_body: isEmptyHtml(body) ? null : body, p_pdf_path: pdf, p_note: note.trim() || null });
     setBusy(false);
     if (r.error) return setErr(r.error);
     const reconsent = doc.code === "terms" || doc.code === "kvkk" ? " Üyelerden yeniden onay istenecek." : "";
@@ -232,8 +235,8 @@ function PublishDoc({ doc, onClose, onDone }: { doc: Doc; onClose: () => void; o
       {err && <Msg kind="err">{err}</Msg>}
       {doc.version != null && <Msg kind="info">Yayınladığında sürüm {doc.version + 1} olur. Bu metni daha önce kabul etmiş olanlardan, bu metnin istendiği yerde yeniden kabul istenir.{doc.code === "terms" || doc.code === "kvkk" ? " Üyelik sözleşmesi ve KVKK için tüm üyelerden bir sonraki girişte yeniden onay alınır." : ""}</Msg>}
       <div className="stack">
-        <div className="fld"><label htmlFor="pb">Metin (satır boşlukları olduğu gibi gösterilir)</label>
-          <textarea id="pb" rows={14} value={body} onChange={(e) => setBody(e.target.value)} disabled={!loaded} placeholder="Sözleşme metnini buraya yaz ya da yapıştır" /></div>
+        <div className="fld"><label>Metin (başlık, kalın, renk, vurgu, liste, önemli kutu kullanabilirsin; site ve pencerede aynen böyle görünür)</label>
+          {loaded ? <RichEditor value={body} onChange={setBody} resetKey={rk} /> : <Loading />}</div>
         <div className="fld"><label htmlFor="pf">PDF (isteğe bağlı, en çok 5 MB)</label>
           <input id="pf" type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           {doc.pdf_path && !file && <label className="chk"><input type="checkbox" checked={keepPdf} onChange={(e) => setKeepPdf(e.target.checked)} /><span>Mevcut PDF yeni sürümde de kalsın</span></label>}</div>

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { authMessage } from "@/lib/auth/messages";
 import { normalizePhone, passwordProblem, validEmail } from "@/lib/auth/validate";
+import { DocLink, LegalCheckbox } from "@/components/LegalModal";
 
 type Kind = "individual" | "corporate";
 
@@ -99,13 +100,9 @@ export default function SignupForm() {
           <label htmlFor="password2">Şifre (tekrar)</label>
           <input id="password2" type="password" autoComplete="new-password" value={password2} onChange={(e) => setPassword2(e.target.value)} />
         </div>
-        <label className="chk">
-          <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
-          <span>
-            <Link href="/yasal/kosullar" target="_blank" className="lnk">Üyelik sözleşmesini</Link> ve{" "}
-            <Link href="/yasal/kvkk" target="_blank" className="lnk">KVKK aydınlatma metnini</Link> okudum, kabul ediyorum.
-          </span>
-        </label>
+        <LegalCheckbox docs={[{ code: "terms", title: "Üyelik sözleşmesi" }, { code: "kvkk", title: "KVKK aydınlatma metni" }]} checked={terms} onChange={setTerms}>
+          {(open) => <><DocLink code="terms" open={open}>Üyelik sözleşmesini</DocLink> ve <DocLink code="kvkk" open={open}>KVKK aydınlatma metnini</DocLink> okudum, kabul ediyorum.</>}
+        </LegalCheckbox>
         <label className="chk">
           <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />
           <span>Kampanya ve duyuru iletileri almak istiyorum. (isteğe bağlı)</span>

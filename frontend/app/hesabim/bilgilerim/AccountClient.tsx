@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { normalizePhone } from "@/lib/auth/validate";
+import { DocLink, LegalCheckbox } from "@/components/LegalModal";
 
 type Profile = {
   id: string; email: string; full_name: string | null; phone: string | null; phone_verified: boolean;
@@ -87,13 +88,9 @@ export default function AccountClient() {
         <section className="card card-wide">
           <h2>Güncel sözleşmeyi onayla</h2>
           <p className="alert alert-info">Üyelik sözleşmesi ya da KVKK aydınlatma metni güncellendi. Devam etmek için onaylaman gerekiyor.</p>
-          <label className="chk">
-            <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
-            <span>
-              <Link href="/yasal/kosullar" target="_blank" className="lnk">Üyelik sözleşmesini</Link> ve{" "}
-              <Link href="/yasal/kvkk" target="_blank" className="lnk">KVKK aydınlatma metnini</Link> okudum, kabul ediyorum.
-            </span>
-          </label>
+          <LegalCheckbox docs={[{ code: "terms", title: "Üyelik sözleşmesi" }, { code: "kvkk", title: "KVKK aydınlatma metni" }]} checked={terms} onChange={setTerms}>
+            {(open) => <><DocLink code="terms" open={open}>Üyelik sözleşmesini</DocLink> ve <DocLink code="kvkk" open={open}>KVKK aydınlatma metnini</DocLink> okudum, kabul ediyorum.</>}
+          </LegalCheckbox>
           <button type="button" className="btn btn-p" disabled={!terms || busy} onClick={() => accept(profile.marketing)}>Onayla</button>
         </section>
       )}

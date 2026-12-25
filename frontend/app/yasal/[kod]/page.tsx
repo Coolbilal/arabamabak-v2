@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import PageShell from "@/components/PageShell";
+import LegalBody from "@/components/LegalBody";
 import { createAnonClient } from "@/lib/supabase/anon";
 
 export const revalidate = 60;
@@ -48,7 +49,7 @@ export default async function Page({ params }: Props) {
             <p className="sub">Sürüm {d.version} · Yayın tarihi {dt.format(new Date(d.published_at))}</p>
             {d.body && (
               <section className="card card-wide">
-                <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{d.body}</div>
+                <LegalBody body={d.body} />
               </section>
             )}
             {d.pdf_path && base && (
