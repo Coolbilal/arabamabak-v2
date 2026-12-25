@@ -138,7 +138,7 @@ export default function Expertise() {
           ) : <p className="sub" style={{ margin: 0 }}>Rapor hazır olunca burada PDF olarak görünür.</p>}
           <h2 style={{ marginTop: 20 }}>Süreç</h2>
           <ol className="acc-tl">
-            {open.events.map((e, i) => <li key={i}><strong>{stText[e.status] ?? e.status}</strong><span>{dt.format(new Date(e.at))}</span></li>)}
+            {open.events.filter((e, i, all) => i === 0 || all[i - 1].status !== e.status).map((e, i) => <li key={i}><strong>{stText[e.status] ?? e.status}</strong><span>{dt.format(new Date(e.at))}</span></li>)}
           </ol>
           {canCancel && <button type="button" className="btn btn-o" disabled={busy} onClick={cancel}>Talebi iptal et</button>}
         </section>
