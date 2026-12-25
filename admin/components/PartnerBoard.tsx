@@ -222,9 +222,38 @@ export default function PartnerBoard({ kind }: { kind: Kind }) {
   );
 }
 
+function AppFiles({ a, isV }: { a: App; isV: boolean }) {
+  const { sb } = useAdmin();
+  const [files, setFiles] = useState<{ label: string; path: string | null }[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function load() {
+    setBusy(true); setErr(null);
+    const r = await rpc<{ label: string; path: string | null }[]>(sb, "admin_application_files", { p_kind: isV ? "valet" : "dealer", p_id: a.id });
+    setBusy(false);
+    if (r.error) return setErr(r.error);
+    setFiles(r.data ?? []);
+  }
+  async function openFile(path: string) {
+    const u = await sb.storage.from("partner-applications").createSignedUrl(path, 120);
+    if (u.error || !u.data) return setErr("Belge açılamadı: " + (u.error?.message ?? ""));
+    window.open(u.data.signedUrl, "_blank", "noopener,noreferrer");
+  }
+  return (
+    <div style={{ gridColumn: "1 / -1" }}>
+      {!files && <button type="button" className="btn btn-n" disabled={busy} onClick={load}>{busy ? "Yükleniyor…" : "Belgeleri göster"}</button>}
+      {files && (files.length === 0 ? <span>Yüklenen belge yok.</span> : files.filter((f) => f.path).map((f) => (
+        <button key={f.path} type="button" className="btn btn-o" style={{ marginRight: 8 }} onClick={() => openFile(f.path!)}>{f.label}</button>
+      )))}
+      {err && <p className="alert alert-err" style={{ marginTop: 8 }}>{err}</p>}
+    </div>
+  );
+}
+
 function AppDetail({ a, isV }: { a: App; isV: boolean }) {
   return (
     <div className="grid2" style={{ margin: "8px 0" }}>
+      <AppFiles a={a} isV={isV} />
       <p style={{ margin: 0 }}>
         {isV ? <><b>Ehliyet sınıfı:</b> {a.license_class}<br /></> : <><b>Vergi dairesi / no:</b> {a.tax_office} / {a.tax_no}<br /><b>Adres:</b> {a.address}<br /></>}
         <b>Deneyim:</b> {a.experience}<br />
