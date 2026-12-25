@@ -53,7 +53,7 @@ Kullanıcının "MUTLAKA olacak" dediği her şey burada. Bir ekran bitince [x] 
 - [ ] KULLANICI NOTU (25 Aralık): Kişiye özel yetki istisnası ("rolün dışında şunu ver/al") SONRA eklenecek (şimdilik rol kopyalama yeterli).
 - [ ] KULLANICI KARARI (25 Aralık): il bazlı yetki şimdilik YALNIZCA ekspertiz/vale/bayi tarafında; açık artırma, ücretsiz ilan, katalog, finans için kutucuk/il sistemi ihtiyaç olunca eklenecek.
 - [x] Düğme düğme yetki + il bazlı yetki (0036, ekspertiz/vale/bayi) yazıldı 25 Aralık; gerçek projeye uygulama onay bekliyor. Kalan: açık artırma / ücretsiz ilan / katalog / finans için aynı kutucuk sistemi (ihtiyaç olunca), kişiye özel istisna, sekme sayaçlarının il kısıtına göre süzülmesi.
-- [x] Finans yönetimi (0037) yazıldı 25 Aralık: günlük gelir ve para trafiği, güvence bedelleri + dekont talebi/yükleme, CEO ekspertiz ücret sayfası, denetim süzgeci; gerçek projeye uygulama onay bekliyor ("0037 uygula").
+- [x] Finans yönetimi (0037) yazıldı ve gerçek projeye UYGULANDI 25 Aralık.
 - [ ] Finans: `/cuzdanlar` (üye cüzdanı arama, hareketler, `admin_adjust_wallet` ekranı; eylem `finance.wallet.adjust` hazır) yazılacak.
 - [ ] Finans: dekont dosyasına doğrudan kova erişimi yetkili kişi için açık (indirme kaydı yalnızca arayüzden yazılır); gerekirse yalnızca imzalı bağlantı sunucu işlevinden verilecek şekilde sıkılaştırılır.
 - [ ] Finans: kart ödemesi sağlayıcısı seçilince güvence kartla ödemesi ve günlük rapora kart satırı eklenecek.
