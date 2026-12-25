@@ -148,7 +148,7 @@ export default function Expertise() {
                 return (
                   <li key={i} className={last ? "tl-now" : "tl-done"}>
                     <span className="tl-mark" aria-hidden="true">{mark}</span>
-                    <strong>{stText[e.status] ?? e.status}{last && !ended ? " (şu an)" : ""}</strong>
+                    <strong>{i === 0 && !last && e.status === "pending_approval" ? "Talep oluşturuldu" : (stText[e.status] ?? e.status)}{last && !ended ? " (şu an)" : ""}</strong>
                     <span>{dt.format(new Date(e.at))}</span>
                   </li>
                 );
