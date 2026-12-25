@@ -9,7 +9,7 @@ type Act = { key: string; area: string; group: string; label: string; min_level:
 type Edit = { id: string | null; name: string; description: string; perms: Record<string, string>; actions: string[] };
 
 // Bu alanlarda yetki düğme düğme (kutucuk) verilir; diğer alanlarda eski seviye seçimi sürer.
-const ACTION_AREAS = ["expertise", "dealer"];
+const ACTION_AREAS = ["expertise", "dealer", "finance"];
 
 // Hazır şablonlar: yalnızca kutucukları doldurur, kaydetmeden önce değiştirilebilir.
 const PRESETS: { name: string; desc: string; perms: Record<string, string>; actions: string[] }[] = [
@@ -21,9 +21,17 @@ const PRESETS: { name: string; desc: string; perms: Record<string, string>; acti
   { name: "Ekspertiz ayar sorumlusu", desc: "Paket, içerik, fiyat yöntemi, mesafe ve il anahtarlarını yönetir. Talep işlemi yapmaz.",
     perms: { expertise: "view" },
     actions: ["expertise.settings.package", "expertise.settings.items", "expertise.settings.distance", "expertise.settings.general", "expertise.settings.city_service"] },
-  { name: "Ekspertiz finans elemanı", desc: "Güvence yatırıldı / iade gönderildi işaretler, iade IBAN'ını görür.",
+  { name: "Finans elemanı", desc: "Günlük gelir raporunu görür, güvence yatırıldı/iade gönderildi işaretler, dekont yükler, IBAN'ı görür (kayda geçer), finans denetim kaydını izler.",
+    perms: { finance: "view" },
+    actions: ["finance.report.view", "finance.report.export", "finance.guarantee.list", "finance.guarantee.received", "finance.guarantee.refund_done",
+      "finance.guarantee.reveal_iban", "finance.receipt.upload", "finance.audit.view"] },
+  { name: "Finans yöneticisi (cüzdan düzeltmeli)", desc: "Finans elemanının tüm yetkileri + üye cüzdanını elle düzeltme. Süper yöneticiye yakın güven gerektirir.",
+    perms: { finance: "approve" },
+    actions: ["finance.report.view", "finance.report.export", "finance.guarantee.list", "finance.guarantee.received", "finance.guarantee.refund_done",
+      "finance.guarantee.reveal_iban", "finance.receipt.upload", "finance.audit.view", "finance.wallet.adjust"] },
+  { name: "Ekspertiz CEO'su için finans görünümü", desc: "Kendi illerindeki ekspertiz ücret ve güvence raporunu görür, dekont ister ve indirir. Mevcut CEO rolüne eklemek için kutucukları elle işaretle.",
     perms: { expertise: "view" },
-    actions: ["expertise.guarantee.received", "expertise.guarantee.refund_done", "expertise.guarantee.reveal_iban"] },
+    actions: ["expertise.finance.view", "expertise.receipt.request", "expertise.receipt.download"] },
   { name: "Vale ve bayi mesaj desteği", desc: "Vale/bayi ve talep mesajlarını okur ve yazar. Başka işlem yapmaz.",
     perms: { expertise: "view", dealer: "view" },
     actions: ["expertise.request.message", "expertise.partner_chat.write"] },
@@ -136,8 +144,8 @@ export default function Roles() {
               <td><strong>{r.name}</strong>{r.is_super && <span className="tag on">süper</span>}<br /><small className="mute">{r.description}</small></td>
               <td>{r.is_super ? "Tüm alanlarda tam yetki" : (others.length === 0 && r.actions.length === 0 && !ACTION_AREAS.some((a) => r.permissions[a])) ? "Yetki yok" : (
                 <>{others.join(" · ")}
-                  {r.actions.length > 0 && <details><summary>Ekspertiz / bayi: {r.actions.length} kutucuk</summary><ul style={{ margin: "4px 0 0 16px" }}>{r.actions.map((k) => <li key={k}>{label[k] ?? k}</li>)}</ul></details>}
-                  {r.actions.length === 0 && ACTION_AREAS.some((a) => r.permissions[a]) && <span> · Ekspertiz/bayi: yalnızca görür</span>}</>)}</td>
+                  {r.actions.length > 0 && <details><summary>Ekspertiz / bayi / finans: {r.actions.length} kutucuk</summary><ul style={{ margin: "4px 0 0 16px" }}>{r.actions.map((k) => <li key={k}>{label[k] ?? k}</li>)}</ul></details>}
+                  {r.actions.length === 0 && ACTION_AREAS.some((a) => r.permissions[a]) && <span> · Ekspertiz/bayi/finans: yalnızca görür</span>}</>)}</td>
               <td>{r.staff_count}</td>
               <td>{!r.is_super && <div className="row">
                 <button type="button" className="btn btn-o" onClick={() => setEdit({ id: r.id, name: r.name, description: r.description ?? "", perms: r.permissions, actions: r.actions })}>Düzenle</button>

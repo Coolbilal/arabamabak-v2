@@ -2,6 +2,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useAdmin } from "@/components/AdminShell";
 import { rpc } from "@/lib/admin/api";
+import { ReceiptRequestDialog } from "@/components/ReceiptRequest";
 import { fmtDateTime, fmtMoney, type Tone } from "@/lib/admin/format";
 import { Badge, ConfirmDialog, Empty, Loading, Modal, Msg, PageHead, Pager, Tabs } from "@/components/ui";
 
@@ -39,7 +40,7 @@ const closed = (s: string) => s === "completed" || s === "cancelled";
 
 type Dlg =
   | { t: "approve"; r: Row } | { t: "complete"; r: Row } | { t: "cancel"; r: Row }
-  | { t: "valet"; r: Row } | { t: "dealer"; r: Row } | { t: "guarantee"; r: Row };
+  | { t: "valet"; r: Row } | { t: "dealer"; r: Row } | { t: "guarantee"; r: Row } | { t: "receipt"; r: Row };
 
 export default function ExpertiseRequests() {
   const { sb, can, act, hasAct } = useAdmin();
@@ -137,8 +138,10 @@ export default function ExpertiseRequests() {
                     <td className="num">{fmtMoney(r.total_price)}</td>
                     <td className="c-act" onClick={(e) => e.stopPropagation()}>
                       <div className="qacts">
-                        {(can("finance", "edit") || show("expertise.guarantee.received")) && gmap[r.id]?.status === "awaiting" && !closed(r.status) &&
-                          <button type="button" className="qb qb-g" disabled={!can("finance", "edit") && off("expertise.guarantee.received", r)} title={!can("finance", "edit") ? tip("expertise.guarantee.received", r) : undefined} onClick={() => setDlg({ t: "guarantee", r })}>☐ Güvence yatırıldı</button>}
+                        {show("finance.guarantee.received") && gmap[r.id]?.status === "awaiting" && !closed(r.status) &&
+                          <button type="button" className="qb qb-g" disabled={off("finance.guarantee.received", r)} title={tip("finance.guarantee.received", r)} onClick={() => setDlg({ t: "guarantee", r })}>☐ Güvence yatırıldı</button>}
+                        {show("expertise.receipt.request") && gmap[r.id]?.status && gmap[r.id]?.status !== "closed" &&
+                          <button type="button" className="qb qb-o" disabled={off("expertise.receipt.request", r)} title={tip("expertise.receipt.request", r)} onClick={() => setDlg({ t: "receipt", r })}>Güvence dekontu iste</button>}
                         {show("expertise.request.approve") && r.status === "pending_approval" &&
                           <button type="button" className="qb qb-g" disabled={gmap[r.id]?.status === "awaiting" || off("expertise.request.approve", r)} title={tip("expertise.request.approve", r, gmap[r.id]?.status === "awaiting" ? "Önce araç sahibinin güvence bedeli yatırıldı olarak işaretlenmeli" : undefined)} onClick={() => setDlg({ t: "approve", r })}>Onayla</button>}
                         {show("expertise.request.assign_valet") && r.delivery_mode === "valet" && (r.status === "approved" || r.status === "assigned") &&
@@ -153,7 +156,7 @@ export default function ExpertiseRequests() {
                       </div>
                     </td>
                   </tr>
-                  {isOpen && <tr className="ldetail-row"><td colSpan={8} style={{ background: "#F7F9FF" }}><RequestDetail id={r.id} reload={load} canFin={can("finance", "edit") || act("expertise.guarantee.refund_done", r.car_city_id)} canApprove={act("expertise.request.settle", r.car_city_id)} /></td></tr>}
+                  {isOpen && <tr className="ldetail-row"><td colSpan={8} style={{ background: "#F7F9FF" }}><RequestDetail id={r.id} reload={load} canFin={act("finance.guarantee.refund_done", r.car_city_id)} canIban={act("finance.guarantee.reveal_iban", r.car_city_id)} canApprove={act("expertise.request.settle", r.car_city_id)} /></td></tr>}
                 </Fragment>
               );
             })}</tbody>
@@ -178,6 +181,7 @@ export default function ExpertiseRequests() {
           text={<p>Şirket hesabını kontrol ettin ve araç sahibinin <b>{fmtMoney(gmap[dlg.r.id]?.amount ?? 0)}</b> güvence bedeli geldi. İşaretledikten sonra talep onaylanıp vale/bayi atanabilir.</p>}
           onConfirm={async (reason) => { const r = await rpc(sb, "admin_set_guarantee_received", { p_request: dlg.r.id, p_received: true, p_note: reason || null }); if (r.error) return r.error; await done(`${dlg.r.code}: güvence bedeli yatırıldı olarak işaretlendi.`); return null; }} />
       )}
+      {dlg?.t === "receipt" && <ReceiptRequestDialog id={dlg.r.id} code={dlg.r.code} onClose={() => setDlg(null)} />}
       {dlg?.t === "cancel" && <CancelDialog r={dlg.r} onClose={() => setDlg(null)} onDone={done} />}
       {dlg?.t === "valet" && <ValetDialog r={dlg.r} onClose={() => setDlg(null)} onDone={done} />}
       {dlg?.t === "dealer" && <DealerDialog r={dlg.r} onClose={() => setDlg(null)} onDone={done} />}
@@ -186,7 +190,7 @@ export default function ExpertiseRequests() {
 }
 
 // ---------- Hareket geçmişi ----------
-function RequestDetail({ id, reload, canFin, canApprove }: { id: string; reload: () => Promise<void>; canFin: boolean; canApprove: boolean }) {
+function RequestDetail({ id, reload, canFin, canIban, canApprove }: { id: string; reload: () => Promise<void>; canFin: boolean; canIban: boolean; canApprove: boolean }) {
   const { sb } = useAdmin();
   const [t, setT] = useState<Timeline | null>(null);
   const [d, setD] = useState<Detail | null>(null);
@@ -226,7 +230,7 @@ function RequestDetail({ id, reload, canFin, canApprove }: { id: string; reload:
           </p>
         )}
         <p style={{ margin: 0 }}><b>Fotoğraf:</b> {t.photo_count} · <b>Rapor:</b> {t.report_count} · <b>Mesaj:</b> {t.message_count}</p>
-        <ResultPanel id={id} reload={reload} canFin={canFin} canApprove={canApprove} />
+        <ResultPanel id={id} reload={reload} canFin={canFin} canIban={canIban} canApprove={canApprove} />
         {t.complaints.length > 0 && (
           <div>
             <b>Şikayetler</b>
@@ -341,7 +345,7 @@ type ResultInfo = {
 };
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://arabamabak.com";
 
-function ResultPanel({ id, reload, canFin, canApprove }: { id: string; reload: () => Promise<void>; canFin: boolean; canApprove: boolean }) {
+function ResultPanel({ id, reload, canFin, canIban, canApprove }: { id: string; reload: () => Promise<void>; canFin: boolean; canIban: boolean; canApprove: boolean }) {
   const { sb } = useAdmin();
   const [d, setD] = useState<ResultInfo | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -400,7 +404,7 @@ function ResultPanel({ id, reload, canFin, canApprove }: { id: string; reload: (
       )}
       <div className="qacts">
         {canFin && g?.status === "refund_due" && <button type="button" className="qb qb-g" onClick={() => setDlg("refund")}>Güvence iadesi yapıldı</button>}
-        {canFin && g?.has_iban && g.status !== "closed" && <button type="button" className="qb qb-o" onClick={() => setDlg("iban")}>Araç sahibi IBAN'ını göster</button>}
+        {canIban && g?.has_iban && g.status !== "closed" && <button type="button" className="qb qb-o" onClick={() => setDlg("iban")}>Araç sahibi IBAN'ını göster</button>}
         {canSettle && <button type="button" className="qb qb-n" onClick={() => setDlg("settle")}>Admin kararı ver</button>}
       </div>
       {iban && <Msg kind="ok">IBAN: <b>{iban.iban}</b> · Hesap sahibi: {iban.holder} · İade tutarı: {fmtMoney(iban.amount)}</Msg>}

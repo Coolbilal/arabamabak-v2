@@ -27,7 +27,7 @@ export const AREAS: { key: string; label: string; desc: string }[] = [
   { key: "free_listing", label: "Ücretsiz ilanlar ve oylar", desc: "Ücretsiz ilanlar ve açık artırmaya çıkar oyları. Düzenler: ilanı kaldırır, oy teklifini gönderir/hatırlatır/iptal eder, oy verenleri görür." },
   { key: "expertise", label: "Ekspertiz", desc: "Ekspertiz talepleri, Valeler, ekspertiz ayarları ve mesajlar. Bu alanda yetki düğme düğme verilir (aşağıdaki kutucuklar); il sınırı Personel ekranından kişiye verilir." },
   { key: "dealer", label: "Bayi", desc: "Bayiler ekranı ve anlaşmalı firmalar. Düğme düğme yetki verilir (aşağıdaki kutucuklar); il sınırı Personel ekranından verilir." },
-  { key: "finance", label: "Finans", desc: "Cüzdan, ödemeler, defter ve tutarlılık kontrolü." },
+  { key: "finance", label: "Finans", desc: "Günlük gelir ve para trafiği, güvence bedelleri ve dekontlar, finans denetim kaydı, cüzdan düzeltme. Düğme düğme yetki verilir (aşağıdaki kutucuklar)." },
   { key: "content", label: "İçerik ve duyurular", desc: "Sayfalar, duyurular, reklam alanı, şikayet ve öneriler." },
   { key: "users", label: "Üyeler", desc: "Üye hesapları, kurumsal başvurular ve belgeler." },
   { key: "settings", label: "Ayarlar", desc: "Ücret, süre, eşik ayarları, modüller, katalog, donanım, görünüm, sosyal medya, EİDS." },

@@ -1,6 +1,7 @@
 // Menü tek yerde tanımlanır. `built: false` olan kalemler menüde GÖRÜNMEZ ("yakında" sayfası yok);
 // yazıldıkça true yapılır. Yetki: alan + en az seviye. super: yalnızca süper yönetici.
-export type MenuItem = { href: string; label: string; icon: string; built: boolean; area?: string; level?: "view" | "edit" | "approve"; super?: boolean };
+export type MenuItem = { href: string; label: string; icon: string; built: boolean; area?: string; level?: "view" | "edit" | "approve"; super?: boolean; action?: string };
+// action: düğme düğme yetki (rolde bu kutucuk işaretliyse menüde görünür); area ile birlikte verilmez.
 export type MenuGroup = { title: string; items: MenuItem[] };
 
 export const MENU: MenuGroup[] = [
@@ -28,8 +29,10 @@ export const MENU: MenuGroup[] = [
     { href: "/kurumsal", label: "Kurumsal başvurular", icon: "🏬", built: false, area: "users" },
   ] },
   { title: "Finans", items: [
+    { href: "/finans", label: "Günlük gelir ve para trafiği", icon: "📊", built: true, action: "finance.report.view" },
+    { href: "/finans/guvence", label: "Güvence bedelleri ve dekontlar", icon: "🧾", built: true, action: "finance.guarantee.list" },
+    { href: "/finans/ekspertiz", label: "Ekspertiz ücret ve güvence (kendi illerim)", icon: "💰", built: true, action: "expertise.finance.view" },
     { href: "/cuzdanlar", label: "Cüzdan ve hareketler", icon: "💳", built: false, area: "finance" },
-    { href: "/raporlar", label: "Finans raporları", icon: "📊", built: false, area: "finance" },
   ] },
   { title: "İçerik ve iletişim", items: [
     { href: "/mesajlar", label: "Mesajlar", icon: "✉️", built: false, area: "expertise" },
@@ -53,7 +56,8 @@ export const MENU: MenuGroup[] = [
   { title: "Yönetim", items: [
     { href: "/personel", label: "Personel", icon: "🧑‍💼", built: true, super: true },
     { href: "/roller", label: "Roller ve yetkiler", icon: "🔐", built: true, super: true },
-    { href: "/denetim", label: "Denetim kaydı", icon: "🧾", built: true, area: "general" },
+    { href: "/denetim", label: "Denetim kaydı", icon: "🔎", built: true, area: "general" },
+    { href: "/finans/denetim", label: "Finans denetim kaydı", icon: "🔎", built: true, action: "finance.audit.view" },
     { href: "/isler", label: "Zamanlanmış işler", icon: "🕒", built: true, area: "general" },
   ] },
   { title: "Hesabım", items: [

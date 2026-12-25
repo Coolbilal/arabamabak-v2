@@ -59,7 +59,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
   const visible = MENU.map((g) => ({
     ...g,
-    items: g.items.filter((i) => i.built && (!i.super || me.is_super) && (!i.area || can(me, i.area, i.level ?? "view"))),
+    items: g.items.filter((i) => i.built && (!i.super || me.is_super) && (i.action ? hasAct(me, i.action) : (!i.area || can(me, i.area, i.level ?? "view")))),
   })).filter((g) => g.items.length > 0);
 
   return (
