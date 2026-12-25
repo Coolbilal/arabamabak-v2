@@ -113,10 +113,11 @@ export default function Roles() {
               <div key={a.key} className="card" style={{ marginTop: 8 }}>
                 <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
                   <div><b>{a.label}</b><br /><small className="mute">{a.desc}</small></div>
-                  <label className="row" style={{ gap: 6 }}>
+                  <div style={{ textAlign: "right" }}><label className="row" style={{ gap: 6 }}>
                     <input type="checkbox" checked={sees} disabled={Object.values(groups).flat().some((x) => edit.actions.includes(x.key))}
                       onChange={(e) => setEdit({ ...edit, perms: { ...edit.perms, [a.key]: e.target.checked ? "view" : "none" } })} />
                     <span>Sayfaları görür</span></label>
+                  {Object.values(groups).flat().some((x) => edit.actions.includes(x.key)) && <small className="mute" style={{ display: "block" }}>Bu alanda kutucuk seçildiği için sayfaları görme kendiliğinden işaretlenir.</small>}</div>
                 </div>
                 {Object.entries(groups).map(([g, items]) => {
                   const all = items.every((i) => edit.actions.includes(i.key));
