@@ -51,6 +51,7 @@ export const MENU: MenuGroup[] = [
     { href: "/moduller", label: "Modül anahtarları", icon: "🔌", built: true, area: "settings" },
     { href: "/gorunum", label: "Görünüm ve logo", icon: "🖌️", built: false, area: "settings" },
     { href: "/sosyal", label: "Sosyal medya hesapları", icon: "🔗", built: true, area: "general" },
+    { href: "/sozlesmeler", label: "Metinler ve sözleşmeler", icon: "📜", built: true, area: "general" },
     { href: "/eids", label: "EİDS", icon: "🪪", built: false, area: "settings" },
   ] },
   { title: "Yönetim", items: [

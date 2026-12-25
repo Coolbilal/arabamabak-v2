@@ -36,7 +36,7 @@ Kullanıcının "MUTLAKA olacak" dediği her şey burada. Bir ekran bitince [x] 
 - [ ] EİDS: gizli anahtarlar (yalnızca ekle/sil, değer görünmez), mod, hata kodu açıklamaları, sorgu günlüğü, alt model aday kuyruğu
 - [ ] Reklam alanı yönetimi (970x90 / 358x60), yasal metinler (/yasal/kosullar, /yasal/kvkk) ve sürümleri
 - [ ] Vale taşıma koşulları ve sigorta/sorumluluk metni (avukattan gelecek)
-- [ ] İlan verme kurallarına "iletişim bilgilerimin ilan altında yayınlanmasını kabul ediyorum" onayı (site tarafı + metin)
+- [x] İlan verme kurallarına "iletişim bilgilerimin ilan altında yayınlanmasını kabul ediyorum" onayı (0039, 26 Aralık; uygula onayı bekliyor)
 - [ ] Örnek veriyi silme (`supabase/seed/ornek_veri_sil.sql`), eski Supabase projesi kararı
 - [ ] Başka personelin şifresini e-postayla sıfırlama yok (e-posta sentetik); şimdilik süper yönetici geçici şifre verir
 
@@ -58,4 +58,9 @@ Kullanıcının "MUTLAKA olacak" dediği her şey burada. Bir ekran bitince [x] 
 - [ ] Finans: dekont dosyasına doğrudan kova erişimi yetkili kişi için açık (indirme kaydı yalnızca arayüzden yazılır); gerekirse yalnızca imzalı bağlantı sunucu işlevinden verilecek şekilde sıkılaştırılır.
 - [ ] Finans: kart ödemesi sağlayıcısı seçilince güvence kartla ödemesi ve günlük rapora kart satırı eklenecek.
 
-- MUTLAKA (kullanıcı notu 26 Aralık): Metinler ve sözleşmeler ekranı: satış sözleşmesi, üyelik sözleşmesi, KVKK ve ekspertiz sonuç metinleri (örn. "uyumlu" sonucu mesajı) adminden düzenlenebilsin; sürüm takibi ve yeniden onay mevcut `legal.*` yapısıyla uyumlu olsun.
+- [x] YAZILDI (0039 + /sozlesmeler, uygula onayı bekliyor): MUTLAKA (kullanıcı notu 26 Aralık): Metinler ve sözleşmeler ekranı: satış sözleşmesi, üyelik sözleşmesi, KVKK ve ekspertiz sonuç metinleri (örn. "uyumlu" sonucu mesajı) adminden düzenlenebilsin; sürüm takibi ve yeniden onay mevcut `legal.*` yapısıyla uyumlu olsun.
+
+- KULLANICI İSTEKLERİ (26 Aralık, tasarım onayı bekliyor): (1) Metinler ve sözleşmeler (kutucuk + oku bağlantısı, sürüm), (2) ilan iletişim yayın onayı kutucuğu (onaysız ilerlenmez), (3) üye onayı otomatik, bayi onayı admin elle (evrak, EİDS, yetki belgesi), (4) üye para iadesi talebi + finans iade ekranı (bakiye düzeltme gerekmez), (5) Görünüm ve logo: renk seçici + sayfa sayfa ayar, (6) EİDS sonra.
+
+- KULLANICI KARARLARI (26 Aralık, 02:16): (a) Kurumsal hesap: EİDS sorgusuna düşer; EİDS doğrulaması kurumsala da uygulanır, başarılı olursa EİDS yetki belgesi doğrulaması e-posta onayıyla halledilir (EİDS aşamasında kurulacak; admin elle evrak denetimi yine olur mu, EİDS aşamasında teyit edilecek). (b) Sözleşme içeriği hem yazı hem PDF (yapıldı). (c) Para iadesi ilk sürümde YALNIZCA IBAN'a, kart sağlayıcısı seçilince karta; en az tutar ve aylık talep sayısı adminden. (d) Çalışma sırası: 1) sözleşmeler + iletişim onayı (YAZILDI), 2) görünüm ve logo ekranı, 3) para iadesi, 4) kurumsal başvurular ve üyeler ekranı.
+- YAPILACAK (sözleşmeler sonrası): üye olma formunda terms/kvkk dışındaki sözleşmeler için kutucuk yok (yalnızca terms ve kvkk eski yoldan işlenir); açık artırma/ekspertiz/cüzdan kapıları sunucuda tetikleyiciyle, vale/bayi başvuru kabulü yalnızca tarayıcıda (anonim).

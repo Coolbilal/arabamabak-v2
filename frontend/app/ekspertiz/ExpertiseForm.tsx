@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { LegalChecks, useLegal } from "@/components/LegalConsent";
 import Link from "next/link";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { rpc, type Named } from "@/lib/listing/api";
@@ -44,6 +45,7 @@ export default function ExpertiseForm() {
   const [mode, setMode] = useState<Mode>("valet");
   const [day, setDay] = useState(""); const [slots, setSlots] = useState<Slot[] | null>(null); const [slot, setSlot] = useState("");
   const [ack, setAck] = useState(false);
+  const legal = useLegal(sb, "expertise");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -149,7 +151,10 @@ export default function ExpertiseForm() {
     if (!pkg) return setErr("Ekspertiz paketini seç.");
     if (rName.trim().length < 3 || !phoneOk(rPhone)) return setErr("Talep eden kişinin adını ve telefonunu gir.");
     if (short) return setErr("Cüzdan bakiyen yetersiz. Önce bakiye yükle.");
+    if (!legal.ok) return setErr("Metinleri kabul etmelisin.");
     setBusy(true);
+    const lerr = await legal.accept();
+    if (lerr) { setBusy(false); return setErr(lerr); }
     const { data, error } = await rpc<string>(sb, "create_expertise_request", {
       p_package: pkg, p_dealer: dealer, p_car_city: mode === "self" && dealerObj ? dealerObj.city_id : Number(city),
       p_car_district: mode === "valet" ? Number(district) : null, p_address: mode === "valet" ? address.trim() : "Bayide teslim",
@@ -328,8 +333,9 @@ export default function ExpertiseForm() {
         <p style={{ margin: "0 0 6px" }}>Hizmet bedeli: <strong className="num">{total != null ? formatPrice(total) : "—"}</strong>
           {wallet != null && <span className="sub"> · Cüzdan bakiyen: {formatPrice(wallet)}</span>}</p>
         <p className="sub" style={{ margin: "0 0 12px" }}>Ücret talep oluşturulurken cüzdanından alınır. Araç teslim alınmadan iptal edersen tamamı iade edilir.</p>
+        <LegalChecks h={legal} />
         {short && <p className="alert alert-err">Bakiyen yetersiz. <Link href="/cuzdan" className="lnk">Bakiye yükle →</Link></p>}
-        <button type="submit" className="btn btn-p" disabled={busy || short}>{busy ? "Gönderiliyor…" : "Talebi oluştur ve öde"}</button>
+        <button type="submit" className="btn btn-p" disabled={busy || short || !legal.ok}>{busy ? "Gönderiliyor…" : "Talebi oluştur ve öde"}</button>
       </section>
     </form>
   );

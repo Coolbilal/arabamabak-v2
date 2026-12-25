@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
 import { useNow } from "./ticker";
+import { LegalChecks, useLegal } from "./LegalConsent";
 
 const PRE_MS = 60_000;
 
@@ -42,6 +43,8 @@ export default function BidPanel(props: {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [seat, setSeat] = useState<Seat>({ seated: false });
   const [accept, setAccept] = useState(false);
+  const sb0 = useState(() => createBrowserSupabase())[0];
+  const legal = useLegal(sb0, "sit_down");
   const [amount, setAmount] = useState<number>(nextMin);
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -140,6 +143,8 @@ export default function BidPanel(props: {
   }
 
   const sit = async () => {
+    const lerr = await legal.accept();
+    if (lerr) return setMsg({ t: "err", s: lerr });
     if (await run(() => createBrowserSupabase().rpc("sit_down", { p_auction: auctionId, p_accept_fee: accept }), "Masaya oturdun.")) {
       setAccept(false);
     }
@@ -201,7 +206,7 @@ export default function BidPanel(props: {
             </button>
           </>
         ) : (
-          <button type="button" className="btn btn-l" disabled={signedIn === null || busy || !accept} title={!accept ? "Önce aşağıdaki kutuyu işaretle" : undefined} onClick={sit}>
+          <button type="button" className="btn btn-l" disabled={signedIn === null || busy || !accept || !legal.ok} title={!accept || !legal.ok ? "Önce aşağıdaki kutuları işaretle" : undefined} onClick={sit}>
             Masaya otur
           </button>
         )}
@@ -224,6 +229,7 @@ export default function BidPanel(props: {
             <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} />
             <span>Modül ücretini ve bloke tutarını kabul ediyorum.</span>
           </label>
+          <LegalChecks h={legal} />
         </div>
       )}
       {signedIn && wallet && (

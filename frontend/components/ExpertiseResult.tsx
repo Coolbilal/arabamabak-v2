@@ -25,6 +25,14 @@ export default function ExpertiseResult({ requestId, status, onChanged }: { requ
   const [busy, setBusy] = useState(false);
   const [choice, setChoice] = useState<"agreed" | "not_buying" | "">("");
   const [copied, setCopied] = useState(false);
+  const [txt, setTxt] = useState<Record<string, string>>({});
+  // Yazılar admin panelinden değiştirilebilir (herkese açık metin ayarları); okunamazsa varsayılanlar kalır
+  useEffect(() => { rpc<Record<string, unknown>>(sb, "get_public_settings").then(({ data }) => {
+    const o: Record<string, string> = {};
+    for (const [k, v] of Object.entries(data ?? {})) if (k.startsWith("text.") && typeof v === "string") o[k] = v;
+    setTxt(o);
+  }); }, [sb]);
+  const T = (k: string, def: string) => txt[k] || def;
 
   const load = useCallback(async () => {
     const [l, r] = await Promise.all([rpc<Link>(sb, "get_my_guarantee_link", { p_request: requestId }), rpc<Result>(sb, "my_expertise_result", { p_request: requestId })]);
@@ -75,14 +83,14 @@ export default function ExpertiseResult({ requestId, status, onChanged }: { requ
         <section className="card card-wide">
           <h2>Ekspertiz sonucu</h2>
           {res.has_differences === false ? (
-            <p style={{ margin: 0 }}><strong>Ekspertiz sonucuna göre araç sahibi beyanıyla ekspertiz raporu uyumlu.</strong> Araç ekspertiz talebi ücreti sizin tarafınıza yansıtılmıştır.</p>
+            <p style={{ margin: 0 }}>{T("text.expertise_result_match", "Ekspertiz sonucuna göre araç sahibi beyanıyla ekspertiz raporu uyumlu. Araç ekspertiz talebi ücreti sizin tarafınıza yansıtılmıştır.")}</p>
           ) : (
             <>
-              <p className="alert alert-err" role="status">Ekspertiz sonucu, araç sahibinin beyan ettiği bilgilerden <strong>farklı</strong> çıktı.</p>
+              <p className="alert alert-err" role="status">{T("text.expertise_result_differs", "Ekspertiz sonucu, araç sahibinin beyan ettiği bilgilerden farklı çıktı.")}</p>
               <ul style={{ margin: "8px 0", paddingLeft: 18 }}>{res.differences.map((d, i) => <li key={i}>{d.item ? <strong>{d.item}: </strong> : null}{d.text}</li>)}</ul>
               {res.opinion && <p><strong>Uzman görüşü:</strong> {res.opinion}</p>}
               {res.decision ? (
-                <p style={{ margin: 0 }}><strong>Kararın:</strong> {res.decision === "agreed" ? "Bu farklı bilgilere rağmen araç sahibi ile anlaştım." : "Rapor beyandan farklı çıktı, aracı almak istemiyorum; ücret iade edildi."}{res.decided_by_admin ? " (yönetici kararı)" : ""}</p>
+                <p style={{ margin: 0 }}><strong>Kararın:</strong> {res.decision === "agreed" ? T("text.expertise_decision_agreed", "Bu farklı bilgilere rağmen araç sahibi ile anlaştım.") : T("text.expertise_decision_refused", "Rapor beyandan farklı çıktı, aracı almak istemiyorum; ücret iade edildi.")}{res.decided_by_admin ? " (yönetici kararı)" : ""}</p>
               ) : res.can_decide ? (
                 <>
                   <p className="sub">Müşteri temsilcimiz seni telefonla arayıp durumu anlatabilir. Kararını aşağıdan bildir{res.deadline ? ` (son gün ${dt.format(new Date(res.deadline))}; süre dolarsa karar yönetici tarafından verilir)` : ""}.</p>

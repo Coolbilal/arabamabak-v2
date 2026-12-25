@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
+import { LegalChecks, useLegal } from "@/components/LegalConsent";
 
 type Summary = { total: number; held: number; available: number };
 type Move = {
@@ -23,6 +24,8 @@ export default function WalletClient() {
   const [amount, setAmount] = useState("1000");
   const [payment, setPayment] = useState<string | null>(null);
   const [code, setCode] = useState("");
+  const [sbc] = useState(() => createBrowserSupabase());
+  const legal = useLegal(sbc, "topup");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
@@ -58,7 +61,10 @@ export default function WalletClient() {
       setMsg({ kind: "err", text: `Tutar ${formatPrice(limits.min)} ile ${formatPrice(limits.max)} arasında olmalı.` });
       return;
     }
+    if (!legal.ok) { setMsg({ kind: "err", text: "Önce aşağıdaki metni kabul etmelisin." }); return; }
     setBusy(true);
+    const lerr = await legal.accept();
+    if (lerr) { setBusy(false); setMsg({ kind: "err", text: lerr }); return; }
     const r = await createBrowserSupabase().rpc("start_topup", { p_amount: n });
     setBusy(false);
     if (r.error || !r.data) { setMsg({ kind: "err", text: r.error?.message || "Yükleme başlatılamadı" }); return; }
@@ -105,7 +111,8 @@ export default function WalletClient() {
               <span>Tutar (₺)</span>
               <input type="number" inputMode="numeric" min={limits.min} max={limits.max} value={amount} onChange={(e) => setAmount(e.target.value)} />
             </label>
-            <button type="submit" className="btn btn-p" disabled={busy}>Yükle</button>
+            <div style={{ flexBasis: "100%" }}><LegalChecks h={legal} /></div>
+            <button type="submit" className="btn btn-p" disabled={busy || !legal.ok}>Yükle</button>
             <p style={{ margin: 0, fontSize: 13, flexBasis: "100%" }}>
               <strong>Test modu:</strong> gerçek para çekilmez. En az {formatPrice(limits.min)}, en çok {formatPrice(limits.max)}.
             </p>

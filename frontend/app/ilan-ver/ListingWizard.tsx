@@ -9,6 +9,7 @@ import { StepFeatures } from "./StepFeatures";
 import { StepPhotos } from "./StepPhotos";
 import { StepPrice } from "./StepPriceReview";
 import { StepReview } from "./StepReview";
+import { LegalChecks, useLegal } from "@/components/LegalConsent";
 
 const TITLES = ["Başla", "Plaka", "Araç bilgileri", "Konum", "Durum", "Donanım", "Fotoğraflar", "Fiyat", "Önizleme"];
 
@@ -99,6 +100,13 @@ function StepStart({ sb, settings, onCreated }: { sb: ReturnType<typeof createBr
   const [quota, setQuota] = useState<Quota | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const legal = useLegal(sb, "listing");
+  const [contactOk, setContactOk] = useState(false);
+  const [contactDoc, setContactDoc] = useState(false);
+  useEffect(() => {
+    rpc<unknown>(sb, "get_legal_document", { p_code: "listing_contact" }).then(({ data }) => setContactDoc(!!data));
+  }, [sb]);
+  const contactText = String(settings["text.listing_contact_consent"] ?? "İletişim bilgilerimin ilan altında yayınlanmasını kabul ediyorum.");
 
   useEffect(() => {
     (async () => {
@@ -116,9 +124,14 @@ function StepStart({ sb, settings, onCreated }: { sb: ReturnType<typeof createBr
   async function start() {
     setErr(null);
     if (!vt) return setErr("Araç sınıfını seç.");
+    if (!legal.ok) return setErr("Devam etmek için metinleri kabul etmelisin.");
+    if (!contactOk) return setErr("Devam etmek için iletişim bilgilerinin ilanda yayınlanmasını kabul etmelisin.");
     setBusy(true);
+    const lerr = await legal.accept();
+    if (lerr) { setBusy(false); return setErr(lerr); }
     const { data, error } = await rpc<string>(sb, "create_listing_draft", { p_kind: kind, p_vehicle_type: vt });
     if (error || !data) { setBusy(false); return setErr(error ?? "İlan başlatılamadı."); }
+    await rpc(sb, "accept_listing_contact", { p_id: data });   // başarısız olursa önizleme adımında yeniden istenir
     onCreated({
       id: data, kind, vehicleType: vt, title: "", description: "", price: "", cityId: null, districtId: null,
       brandId: null, modelId: null, brand: null, model: null, modelYear: null, plateVerified: false,
@@ -153,9 +166,16 @@ function StepStart({ sb, settings, onCreated }: { sb: ReturnType<typeof createBr
           {types.map((t) => <option key={t.code} value={t.code} disabled={!allowed(t)}>{t.label}{allowed(t) ? "" : " (şu an kapalı)"}</option>)}
         </select>
       </div>
+      <div className="stack" style={{ gap: 6, margin: "12px 0" }}>
+        <LegalChecks h={legal} />
+        <label className="chk">
+          <input type="checkbox" checked={contactOk} onChange={(e) => setContactOk(e.target.checked)} />
+          <span>{contactText}{contactDoc && <> (<Link href="/yasal/listing_contact" target="_blank" className="lnk">ayrıntı</Link>)</>}</span>
+        </label>
+      </div>
       <div className="wiz-nav">
         <Link href="/" className="btn btn-ghost">Vazgeç</Link>
-        <button className="btn btn-p" type="button" onClick={start} disabled={busy}>{busy ? "Hazırlanıyor…" : "Devam"}</button>
+        <button className="btn btn-p" type="button" onClick={start} disabled={busy || !legal.ok || !contactOk}>{busy ? "Hazırlanıyor…" : "Devam"}</button>
       </div>
     </div>
   );

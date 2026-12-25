@@ -36,6 +36,8 @@ export function StepReview({ sb, d, settings, goto, back }: Ctx) {
   const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [needContact, setNeedContact] = useState(false);
+  const [contactOk, setContactOk] = useState(false);
   const [result, setResult] = useState<string | null>(null);
 
   useEffect(() => {
@@ -97,10 +99,15 @@ export function StepReview({ sb, d, settings, goto, back }: Ctx) {
     setErr(null);
     if (missing.length) return setErr("Eksik bilgiler var: " + missing.join(", ") + ". Önizlemedeki kırmızı yerleri tamamla.");
     if (!ok) return setErr("Bilgilerin doğru olduğunu onayla.");
+    if (needContact && !contactOk) return setErr("İletişim bilgilerinin ilanda yayınlanmasını kabul etmelisin.");
     setBusy(true);
+    if (needContact) await rpc(sb, "accept_listing_contact", { p_id: d.id });
     const { data: st, error } = await rpc<string>(sb, "submit_listing", { p_id: d.id });
     setBusy(false);
-    if (error) return setErr(error);
+    if (error) {
+      if (error.includes("İletişim bilgilerinin")) setNeedContact(true);   // eski taslak: onay kutusunu burada iste
+      return setErr(error);
+    }
     setResult(String(st));
   }
 
@@ -121,6 +128,12 @@ export function StepReview({ sb, d, settings, goto, back }: Ctx) {
       <p className="sub" style={{ marginTop: 0 }}>İlanın sitede böyle görünecek. Kırmızı yazılar eksik bilgidir; yanındaki düğmeyle ilgili adıma gidip tamamlayabilirsin.</p>
       {missing.length > 0 && <div className="alert alert-err">Göndermeden önce tamamlanacaklar: {missing.join(", ")}.</div>}
       {err && <div className="alert alert-err" role="alert">{err}</div>}
+      {needContact && (
+        <label className="chk" style={{ margin: "8px 0" }}>
+          <input type="checkbox" checked={contactOk} onChange={(e) => setContactOk(e.target.checked)} />
+          <span>{String(settings["text.listing_contact_consent"] ?? "İletişim bilgilerimin ilan altında yayınlanmasını kabul ediyorum.")}</span>
+        </label>
+      )}
       {data ? <ListingPreview data={data} onEdit={goto} /> : <p>Önizleme hazırlanıyor…</p>}
       <div className="fee-box">
         {auction

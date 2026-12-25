@@ -54,6 +54,13 @@ export default function PartnerApplyForm({ kind }: { kind: Kind }) {
   const [authFile, setAuthFile] = useState<File | null>(null);
   const [otherFile, setOtherFile] = useState<File | null>(null);
   const [kvkk, setKvkk] = useState(false);
+  // Admin panelinden yüklenen başvuru metinleri (üyelik gerekmediği için kabul yalnızca burada işaretlenir)
+  const [docs, setDocs] = useState<{ code: string; title: string }[]>([]);
+  const [docOk, setDocOk] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    rpc<{ code: string; title: string; required: boolean }[]>(createBrowserSupabase(), "list_legal_documents", { p_place: "partner_apply" })
+      .then((r) => setDocs((r.data ?? []).filter((x) => x.required)));
+  }, []);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -91,6 +98,7 @@ export default function PartnerApplyForm({ kind }: { kind: Kind }) {
     const p = problems.find(Boolean);
     if (p) return setErr(p);
     if (!kvkk) return setErr("Kişisel verilerin işlenmesini onaylamalısın.");
+    if (docs.some((x) => !docOk[x.code])) return setErr("Başvuru metinlerini kabul etmelisin.");
 
     setBusy(true);
     const sb = createBrowserSupabase();
@@ -213,6 +221,12 @@ export default function PartnerApplyForm({ kind }: { kind: Kind }) {
           <input type="checkbox" checked={kvkk} onChange={(e) => setKvkk(e.target.checked)} style={{ marginTop: 3 }} />
           <span>Başvuru için verdiğim bilgi ve belgelerin, başvurumun değerlendirilmesi amacıyla işlenmesini kabul ediyorum.</span>
         </label>
+        {docs.map((x) => (
+          <label key={x.code} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14, margin: "0 0 12px" }}>
+            <input type="checkbox" checked={!!docOk[x.code]} onChange={(e) => setDocOk((o) => ({ ...o, [x.code]: e.target.checked }))} style={{ marginTop: 3 }} />
+            <span><a href={`/yasal/${x.code}`} target="_blank" rel="noopener noreferrer" className="lnk">{x.title}</a> metnini okudum, kabul ediyorum.</span>
+          </label>
+        ))}
         {err && <p className="alert alert-err" role="alert">{err}</p>}
         <button type="submit" className="btn btn-p" disabled={busy}>{busy ? "Gönderiliyor…" : "Başvuruyu gönder"}</button>
       </form>
