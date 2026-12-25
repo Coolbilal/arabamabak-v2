@@ -4,7 +4,7 @@ import Link from "next/link";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
 import { rpc } from "@/lib/listing/api";
-import ExpertiseChat from "@/components/ExpertiseChat";
+import PartnerPhoto from "@/components/PartnerPhotos";
 import ExpertiseResult from "@/components/ExpertiseResult";
 
 type Row = { id: string; code: string; status: string; package_name: string; total_price: number; dealer: string; created_at: string };
@@ -120,7 +120,10 @@ export default function Expertise() {
           )}
           {open.delivery_mode === "valet" && <h2 style={{ marginTop: 20 }}>Atanan vale</h2>}
           {open.delivery_mode === "self" ? null : open.valet ? (
-            <p style={{ margin: 0 }}><strong>{open.valet.name}</strong>{open.valet.phone ? <> · <a href={`tel:${open.valet.phone}`} className="lnk">{open.valet.phone}</a></> : null}</p>
+            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+              <PartnerPhoto requestId={open.id} who="valet" name={open.valet.name} />
+              <p style={{ margin: 0 }}><strong>{open.valet.name}</strong>{open.valet.phone ? <> · <a href={`tel:${open.valet.phone}`} className="lnk">{open.valet.phone}</a></> : null}</p>
+            </div>
           ) : <p className="sub" style={{ margin: 0 }}>{open.status === "cancelled" ? "Talep iptal edildi." : "Talebin onaylandıktan sonra sana bir vale atanır; bilgileri burada görünür."}</p>}
           <h2 style={{ marginTop: 20 }}>Ekspertiz raporu</h2>
           {open.reports.length > 0 ? (
@@ -141,8 +144,8 @@ export default function Expertise() {
 
         <section className="card card-wide">
           <h2>Mesajlar</h2>
-          <p className="sub" style={{ marginTop: 0 }}>Mesajı kime yazacağını seçebilirsin: vale, bayi ya da arabamabak.com. Tüm yazışmalar ayrıca <Link href={`/hesabim/mesajlar?id=${open.id}`}>Mesajlarım</Link> sayfasında da görünür.</p>
-          <ExpertiseChat requestId={open.id} closed={["completed", "cancelled"].includes(open.status)} hasValet={!!open.valet && open.delivery_mode === "valet"} />
+          <p className="sub" style={{ marginTop: 0 }}>Vale, bayi ve arabamabak.com ile bu talebe ait yazışmalar Mesajlarım sayfasında toplanır. Okunmamış mesajların varsa menüde rozetle görürsün.</p>
+          <Link href={`/hesabim/mesajlar?id=${open.id}`} className="btn btn-p">Bu talebin mesajlarını aç</Link>
         </section>
 
         {open.status === "completed" && open.delivery_mode === "valet" && (

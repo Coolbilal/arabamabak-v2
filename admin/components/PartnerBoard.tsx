@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useAdmin } from "@/components/AdminShell";
 import { rpc } from "@/lib/admin/api";
 import { fmtDateTime, type Tone } from "@/lib/admin/format";
+import CityManagersDialog from "@/components/CityManagersDialog";
 import { Badge, ConfirmDialog, Empty, Loading, Modal, Msg, PageHead, Pager, Tabs } from "@/components/ui";
 
 // Vale ve bayi ekranları aynı düzeni kullanır: başvurular (onay, hesap açma) + hesaplar (liste, iş takibi, şifre).
@@ -61,7 +62,7 @@ export default function PartnerBoard({ kind }: { kind: Kind }) {
   const [ok, setOk] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
   const [open, setOpen] = useState<string | null>(null);
-  const [act, setAct] = useState<{ t: "activate" | "reject"; a: App } | { t: "reset"; x: Acc } | { t: "toggle"; x: Acc } | null>(null);
+  const [act, setAct] = useState<{ t: "activate" | "reject"; a: App } | { t: "reset"; x: Acc } | { t: "toggle"; x: Acc } | { t: "managers"; city: string | null } | null>(null);
   const [cred, setCred] = useState<{ username: string; password: string; name: string } | null>(null);
   const seq = useRef(0);
 
@@ -111,7 +112,8 @@ export default function PartnerBoard({ kind }: { kind: Kind }) {
     <>
       <PageHead title={isV ? "Valeler" : "Bayiler"}
         sub={isV ? "Vale başvurularını onayla, panel hesabı aç (kullanıcı adı + geçici şifre), valelerin işlerini ve performansını izle."
-                 : "Bayi başvurularını onayla, panel hesabı aç (kullanıcı adı + geçici şifre), bayilerin işlerini izle. Anlaşmalı firmalar elle eklenir."} />
+                 : "Bayi başvurularını onayla, panel hesabı aç (kullanıcı adı + geçici şifre), bayilerin işlerini izle. Anlaşmalı firmalar elle eklenir."}
+        right={<button type="button" className="btn btn-o" onClick={() => setAct({ t: "managers", city: null })}>Şehir yöneticileri</button>} />
       {ok && <Msg kind="ok">{ok}</Msg>}
       <Tabs items={tabs} value={tab} onChange={(k) => { setTab(k); setOffset(0); setOpen(null); }} />
       <form className="filters" onSubmit={(e) => { e.preventDefault(); setQ(qInput.trim()); setOffset(0); }}>
@@ -183,6 +185,7 @@ export default function PartnerBoard({ kind }: { kind: Kind }) {
                       <div className="qacts">
                         {canApprove && <button type="button" className={"qb " + (inactive ? "qb-g" : "qb-r")} onClick={() => setAct({ t: "toggle", x })}>{inactive ? "Aktif et" : isV ? "Askıya al" : "Pasife al"}</button>}
                         {canApprove && x.username && x.user_id && <button type="button" className="qb qb-o" onClick={() => setAct({ t: "reset", x })}>Şifre sıfırla</button>}
+                        {x.city && <button type="button" className="qb qb-o" onClick={() => setAct({ t: "managers", city: x.city })}>Yönetici</button>}
                         <button type="button" className="qb qb-o" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : key)}>{isOpen ? "▴" : "▾ İşler"}</button>
                       </div>
                     </td>
@@ -217,6 +220,7 @@ export default function PartnerBoard({ kind }: { kind: Kind }) {
             }} />);
       })()}
       {act?.t === "reset" && <ResetDialog x={act.x} onClose={() => setAct(null)} onDone={(c) => { setAct(null); setCred(c); void done("Şifre sıfırlandı."); }} />}
+      {act?.t === "managers" && <CityManagersDialog cities={cities} startCity={act.city} onClose={() => setAct(null)} />}
       {cred && <CredDialog c={cred} onClose={() => setCred(null)} />}
     </>
   );

@@ -36,3 +36,31 @@ export function getPosition(): Promise<{ lat: number | null; lng: number | null 
     navigator.geolocation.getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }), () => resolve({ lat: null, lng: null }), { timeout: 6000 });
   });
 }
+
+export type Profile = {
+  role: "valet" | "dealer"; username: string; name: string; contact_name?: string | null; phone: string | null; email: string | null; address: string | null;
+  city_id: number; city: string | null; district_id: number | null; district: string | null; license_class?: string | null; dealer_kind?: string; photo_path: string | null;
+};
+export type HistoryItem = {
+  id: string; code: string; status: string; car_name: string | null; year: number; km: number; city: string | null; package_name: string;
+  delivery_mode: "valet" | "self"; appointment_at: string | null; created_at: string; updated_at: string;
+};
+export type History = {
+  total: number; summary: { all: number; open: number; completed: number; cancelled: number };
+  months: { month: string; total: number; completed: number }[]; items: HistoryItem[];
+};
+export type Manager = { name: string; title: string | null; phone: string | null };
+export type ChatMsg = { id: number; mine: boolean; role: string; name: string; body: string; at: string };
+export type JobThread = { request_id: string; code: string; status: string; car_name: string | null; last_body: string | null; last_at: string | null; last_mine: boolean | null; unread: number };
+export type Schedule = {
+  custom: boolean; hours: { weekday: number; is_open: boolean; open: string | null; close: string | null }[]; capacity: number | null; default_capacity: number;
+  limit_open: string; limit_close: string; min_hours: number; max_days: number;
+};
+export const WEEKDAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+export const dtFull = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+export const monthName = (ym: string) => {
+  const [y, m] = ym.split("-").map(Number);
+  return new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, (m || 1) - 1, 1)));
+};
+// İstanbul takvim günü (YYYY-MM-DD)
+export const istDay = (iso: string | Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date(iso));

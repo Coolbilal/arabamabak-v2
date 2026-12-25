@@ -20,6 +20,7 @@ export const MENU: MenuGroup[] = [
     { href: "/ekspertiz-talepleri", label: "Ekspertiz talepleri", icon: "🔧", built: true, area: "expertise" },
     { href: "/ekspertiz-ayarlari", label: "Ekspertiz ayarları", icon: "💲", built: true, area: "expertise" },
     { href: "/valeler", label: "Valeler (başvuru, hesap, işler)", icon: "🧑‍✈️", built: true, area: "expertise" },
+    { href: "/is-ortagi-mesajlari", label: "Vale ve bayi mesajları", icon: "💬", built: true, area: "expertise" },
     { href: "/bayiler", label: "Bayiler (başvuru, hesap, işler)", icon: "🏢", built: true, area: "dealer" },
   ] },
   { title: "Üyeler", items: [

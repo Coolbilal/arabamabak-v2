@@ -5,7 +5,13 @@ import { partnerEmail, rpc, type Job, type Me } from "@/lib/api";
 import { checkPassword } from "@/lib/password";
 import JobDetail from "./JobDetail";
 import JobList from "./JobList";
+import HistoryView from "./HistoryView";
+import MessagesView from "./MessagesView";
+import ProfileView from "./ProfileView";
+import ScheduleView from "./ScheduleView";
+import Avatar from "./Avatar";
 
+type Tab = "jobs" | "history" | "messages" | "schedule" | "profile";
 type Phase = "loading" | "login" | "change" | "denied" | "ready";
 
 // Vale ve bayi paneli: giriş (kullanıcı adı + şifre) → ilk girişte şifre değişimi → işler
@@ -16,6 +22,9 @@ export default function PanelApp() {
   const [jobs, setJobs] = useState<Job[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("jobs");
+  const [unread, setUnread] = useState(0);
+  const [photo, setPhoto] = useState<string | null>(null);
 
   const boot = useCallback(async () => {
     const { data } = await sb.auth.getSession();
@@ -39,7 +48,20 @@ export default function PanelApp() {
     return () => clearInterval(t);
   }, [phase, loadJobs]);
 
-  async function logout() { await sb.auth.signOut(); setMe(null); setJobs(null); setOpenId(null); setPhase("login"); }
+  // Okunmamış mesaj sayısı (menüdeki rozet): 15 sn'de bir
+  useEffect(() => {
+    if (phase !== "ready") return;
+    const f = async () => { const r = await rpc<number>(sb, "partner_unread_count"); if (r.data !== null) setUnread(Number(r.data)); };
+    void f(); const t = setInterval(f, 15000);
+    return () => clearInterval(t);
+  }, [phase, sb]);
+  useEffect(() => {
+    if (phase !== "ready") return;
+    void rpc<{ photo_path: string | null }>(sb, "partner_get_profile").then((r) => setPhoto(r.data?.photo_path ?? null));
+  }, [phase, sb]);
+
+  async function logout() { await sb.auth.signOut(); setMe(null); setJobs(null); setOpenId(null); setTab("jobs"); setPhase("login"); }
+  const openJob = (id: string) => { setOpenId(id); setTab("jobs"); };
 
   if (phase === "loading") return <main><p>Yükleniyor…</p></main>;
   if (phase === "login") return <main><Login onDone={boot} /></main>;
@@ -50,15 +72,31 @@ export default function PanelApp() {
   if (phase === "change") return <main><ChangePassword username={me?.username} onDone={boot} /></main>;
 
   const open = jobs?.find((j) => j.id === openId) ?? null;
+  const tabs: [Tab, string][] = [["jobs", "İşlerim"], ["history", "Geçmiş"], ["messages", "Mesajlar"], ...(me?.role === "dealer" ? [["schedule", "Randevu"] as [Tab, string]] : []), ["profile", "Profil"]];
+  const go = (t: Tab) => { setTab(t); if (t !== "jobs") setOpenId(null); };
   return (
     <>
       <header className="top">
-        <span><b>arabamabak.com</b> · {me?.role === "valet" ? "Vale" : "Bayi"}: {me?.name}</span>
+        <span className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
+          <Avatar path={photo} name={me?.name ?? ""} size={36} />
+          <span><b>arabamabak.com</b> · {me?.role === "valet" ? "Vale" : "Bayi"}: {me?.name}</span>
+        </span>
         <button type="button" className="btn" onClick={logout}>Çıkış</button>
       </header>
+      <nav aria-label="Panel menüsü" style={{ display: "flex", gap: 6, padding: "8px 14px", background: "#fff", borderBottom: "1px solid var(--line)", overflowX: "auto", position: "sticky", top: 58, zIndex: 4 }}>
+        {tabs.map(([k, t]) => (
+          <button key={k} type="button" aria-current={tab === k ? "page" : undefined} className={`btn ${tab === k ? "btn-n" : ""}`} style={{ whiteSpace: "nowrap" }} onClick={() => go(k)}>
+            {t}{k === "messages" && unread > 0 ? ` (${unread})` : ""}
+          </button>
+        ))}
+      </nav>
       <main>
         {err && <p className="alert alert-err" role="alert">{err}</p>}
-        {open ? <JobDetail job={open} onBack={() => setOpenId(null)} onChanged={loadJobs} /> : <JobList jobs={jobs} onOpen={setOpenId} />}
+        {tab === "jobs" && (open ? <JobDetail job={open} onBack={() => setOpenId(null)} onChanged={loadJobs} /> : <JobList jobs={jobs} onOpen={setOpenId} />)}
+        {tab === "history" && <HistoryView onOpen={(id) => { if (jobs?.some((j) => j.id === id)) openJob(id); else setErr("Bu iş eski olduğu için ayrıntısı listede yok. Gerekirse yönetime yaz."); }} />}
+        {tab === "messages" && <MessagesView onUnread={setUnread} />}
+        {tab === "schedule" && me?.role === "dealer" && <ScheduleView jobs={jobs} onOpen={openJob} />}
+        {tab === "profile" && <ProfileView onProfile={(p) => { setPhoto(p.photo_path); }} onLogout={logout} />}
       </main>
     </>
   );
