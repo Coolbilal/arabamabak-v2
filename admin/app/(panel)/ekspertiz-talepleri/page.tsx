@@ -12,6 +12,13 @@ type Row = {
   delivery_mode: "valet" | "self"; appointment_at: string | null; valet_id: string | null; valet_name: string | null;
   requester_name: string | null; requester_phone: string | null; brand: string | null; model: string | null; model_year: number | null;
 };
+type Gua = { status: "awaiting" | "received" | "refund_due" | "refunded" | "retained" | "closed" | null; amount: number | null; disputed: boolean | null;
+  has_iban: boolean | null; outcome: string | null; has_differences: boolean | null; decision: string | null; form_signed: boolean; decision_overdue: boolean };
+const GUA: Record<string, { label: string; tone: Tone }> = {
+  awaiting: { label: "Güvence bekliyor", tone: "orange" }, received: { label: "Güvence alındı", tone: "green" },
+  refund_due: { label: "Güvence iadesi bekliyor", tone: "yellow" }, refunded: { label: "Güvence iade edildi", tone: "gray" },
+  retained: { label: "Güvence ücrete sayıldı", tone: "navy" }, closed: { label: "Güvence kapandı", tone: "gray" },
+};
 type Res = { total: number; counts: Record<string, number>; items: Row[] };
 type Valet = { user_id: string; full_name: string; phone: string; same_district: boolean; open_jobs: number; rejects_this_month: number };
 type Dealer = { id: string; name: string; kind: string; city: string; phone: string | null; same_city: boolean; current: boolean; open_jobs: number };
@@ -32,7 +39,7 @@ const closed = (s: string) => s === "completed" || s === "cancelled";
 
 type Dlg =
   | { t: "approve"; r: Row } | { t: "complete"; r: Row } | { t: "cancel"; r: Row }
-  | { t: "valet"; r: Row } | { t: "dealer"; r: Row };
+  | { t: "valet"; r: Row } | { t: "dealer"; r: Row } | { t: "guarantee"; r: Row };
 
 export default function ExpertiseRequests() {
   const { sb, can } = useAdmin();
@@ -48,6 +55,8 @@ export default function ExpertiseRequests() {
   const [ok, setOk] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [dlg, setDlg] = useState<Dlg | null>(null);
+  const [gmap, setGmap] = useState<Record<string, Gua>>({});
+  const canFin = can("finance", "edit") || canApprove;
   const seq = useRef(0);
 
   useEffect(() => { void rpc<{ id: number; name: string }[]>(sb, "list_cities").then((r) => setCities(r.data ?? [])); }, [sb]);
@@ -60,6 +69,8 @@ export default function ExpertiseRequests() {
     setBusy(false);
     if (r.error) return setErr(r.error);
     setErr(null); setRes(r.data);
+    const ids = (r.data?.items ?? []).map((x) => x.id);
+    if (ids.length) { const g = await rpc<Record<string, Gua>>(sb, "admin_guarantees", { p_ids: ids }); if (!g.error) setGmap(g.data ?? {}); }
   }, [sb, tab, city, q, offset]);
   useEffect(() => {
     void load();
@@ -111,7 +122,11 @@ export default function ExpertiseRequests() {
                 <Fragment key={r.id}>
                   <tr className={"lmain" + (r.status === "pending_approval" ? " st-pend" : "")} onClick={() => setOpen(isOpen ? null : r.id)}>
                     <td><b>{r.code}</b><br /><small className="mute">{fmtDateTime(r.created_at)}</small></td>
-                    <td><Badge tone={s.tone}>{s.label}</Badge></td>
+                    <td><Badge tone={s.tone}>{s.label}</Badge>
+                      {gmap[r.id]?.status && <><br /><Badge tone={GUA[gmap[r.id].status!]?.tone ?? "gray"}>{GUA[gmap[r.id].status!]?.label}</Badge></>}
+                      {gmap[r.id]?.disputed && <><br /><Badge tone="red">Araç sahibi itirazı</Badge></>}
+                      {gmap[r.id]?.has_differences === true && gmap[r.id]?.decision == null && <><br /><Badge tone={gmap[r.id]?.decision_overdue ? "red" : "orange"}>{gmap[r.id]?.decision_overdue ? "Karar süresi doldu" : "Talep eden kararı bekleniyor"}</Badge></>}
+                    </td>
                     <td>{[r.brand, r.model, r.model_year].filter(Boolean).join(" ") || "-"}<br /><small className="mute">{r.car_city}{r.car_district ? ` / ${r.car_district}` : ""}</small></td>
                     <td>{r.dealer}<br /><small className="mute">{r.dealer_kind === "franchise" ? "Kendi bayimiz" : "Anlaşmalı"} · {r.dealer_city}
                       {r.delivery_mode === "self" ? ` · kendi getirir ${fmtDateTime(r.appointment_at)}` : " · vale"}</small></td>
@@ -120,7 +135,10 @@ export default function ExpertiseRequests() {
                     <td className="num">{fmtMoney(r.total_price)}</td>
                     <td className="c-act" onClick={(e) => e.stopPropagation()}>
                       <div className="qacts">
-                        {canApprove && r.status === "pending_approval" && <button type="button" className="qb qb-g" onClick={() => setDlg({ t: "approve", r })}>Onayla</button>}
+                        {canFin && gmap[r.id]?.status === "awaiting" && !closed(r.status) &&
+                          <button type="button" className="qb qb-g" onClick={() => setDlg({ t: "guarantee", r })}>☐ Güvence yatırıldı</button>}
+                        {canApprove && r.status === "pending_approval" &&
+                          <button type="button" className="qb qb-g" disabled={gmap[r.id]?.status === "awaiting"} title={gmap[r.id]?.status === "awaiting" ? "Önce araç sahibinin güvence bedeli yatırıldı olarak işaretlenmeli" : undefined} onClick={() => setDlg({ t: "approve", r })}>Onayla</button>}
                         {canApprove && r.delivery_mode === "valet" && (r.status === "approved" || r.status === "assigned") &&
                           <button type="button" className="qb qb-n" onClick={() => setDlg({ t: "valet", r })}>{r.valet_id ? "Vale değiştir" : "Vale ata"}</button>}
                         {canApprove && r.delivery_mode === "valet" && r.status === "pending_approval" &&
@@ -133,7 +151,7 @@ export default function ExpertiseRequests() {
                       </div>
                     </td>
                   </tr>
-                  {isOpen && <tr className="ldetail-row"><td colSpan={8} style={{ background: "#F7F9FF" }}><RequestDetail id={r.id} /></td></tr>}
+                  {isOpen && <tr className="ldetail-row"><td colSpan={8} style={{ background: "#F7F9FF" }}><RequestDetail id={r.id} reload={load} canFin={canFin} canApprove={canApprove} /></td></tr>}
                 </Fragment>
               );
             })}</tbody>
@@ -152,6 +170,12 @@ export default function ExpertiseRequests() {
           text={<p>Araç sahibine teslim edildi ve rapor tamam. Talep tamamlandı olarak kapanır.</p>}
           onConfirm={async () => { const r = await rpc(sb, "admin_complete_expertise_request", { p_id: dlg.r.id }); if (r.error) return r.error; await done(`${dlg.r.code} tamamlandı.`); return null; }} />
       )}
+      {dlg?.t === "guarantee" && (
+        <ConfirmDialog title={`${dlg.r.code}: araç sahibi güvence bedelini yatırdı`} confirmLabel="Yatırıldı olarak işaretle" onClose={() => setDlg(null)}
+          reasonLabel="Not (dekont, hesap kontrolü vb.; isteğe bağlı)" minReason={0}
+          text={<p>Şirket hesabını kontrol ettin ve araç sahibinin <b>{fmtMoney(gmap[dlg.r.id]?.amount ?? 0)}</b> güvence bedeli geldi. İşaretledikten sonra talep onaylanıp vale/bayi atanabilir.</p>}
+          onConfirm={async (reason) => { const r = await rpc(sb, "admin_set_guarantee_received", { p_request: dlg.r.id, p_received: true, p_note: reason || null }); if (r.error) return r.error; await done(`${dlg.r.code}: güvence bedeli yatırıldı olarak işaretlendi.`); return null; }} />
+      )}
       {dlg?.t === "cancel" && <CancelDialog r={dlg.r} onClose={() => setDlg(null)} onDone={done} />}
       {dlg?.t === "valet" && <ValetDialog r={dlg.r} onClose={() => setDlg(null)} onDone={done} />}
       {dlg?.t === "dealer" && <DealerDialog r={dlg.r} onClose={() => setDlg(null)} onDone={done} />}
@@ -160,7 +184,7 @@ export default function ExpertiseRequests() {
 }
 
 // ---------- Hareket geçmişi ----------
-function RequestDetail({ id }: { id: string }) {
+function RequestDetail({ id, reload, canFin, canApprove }: { id: string; reload: () => Promise<void>; canFin: boolean; canApprove: boolean }) {
   const { sb } = useAdmin();
   const [t, setT] = useState<Timeline | null>(null);
   const [d, setD] = useState<Detail | null>(null);
@@ -200,6 +224,7 @@ function RequestDetail({ id }: { id: string }) {
           </p>
         )}
         <p style={{ margin: 0 }}><b>Fotoğraf:</b> {t.photo_count} · <b>Rapor:</b> {t.report_count} · <b>Mesaj:</b> {t.message_count}</p>
+        <ResultPanel id={id} reload={reload} canFin={canFin} canApprove={canApprove} />
         {t.complaints.length > 0 && (
           <div>
             <b>Şikayetler</b>
@@ -300,5 +325,109 @@ function DealerDialog({ r, onClose, onDone }: { r: Row; onClose: () => void; onD
       <label className="fld" style={{ marginTop: 10 }}><span>Değişiklik gerekçesi (en az 5 karakter)</span>
         <textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
     </Modal>
+  );
+}
+
+// ---------- Güvence, form ve sonuç ----------
+type ResultInfo = {
+  requester: { name: string | null; phone: string | null }; owner: { name: string | null; phone: string | null };
+  guarantee: null | { token: string; amount: number; status: string; received_at: string | null; received_note: string | null; disputed: boolean; dispute_note: string | null;
+    has_iban: boolean; iban_holder: string | null; refund_done_at: string | null; refund_note: string | null; outcome: string | null; settled_at: string | null };
+  has_differences: boolean | null; opinion: string | null; reported_at: string | null; decision: string | null; decision_at: string | null; decision_by_admin: boolean;
+  decision_deadline: string | null; signed_path: string | null;
+  differences: { item: string | null; text: string }[]; declaration: { group: string; item: string; state: string; note: string | null }[];
+};
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://arabamabak.com";
+
+function ResultPanel({ id, reload, canFin, canApprove }: { id: string; reload: () => Promise<void>; canFin: boolean; canApprove: boolean }) {
+  const { sb } = useAdmin();
+  const [d, setD] = useState<ResultInfo | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [dlg, setDlg] = useState<"refund" | "iban" | "settle" | null>(null);
+  const [iban, setIban] = useState<{ iban: string; holder: string; amount: number } | null>(null);
+  const load = useCallback(async () => {
+    const r = await rpc<ResultInfo>(sb, "admin_expertise_result", { p_request: id });
+    if (r.error) return setErr(r.error); setErr(null); setD(r.data);
+  }, [sb, id]);
+  useEffect(() => { void load(); }, [load]);
+  const after = async (t: string) => { setMsg(t); await load(); await reload(); };
+  async function openForm() {
+    if (!d?.signed_path) return;
+    const u = await sb.storage.from("expertise-forms").createSignedUrl(d.signed_path, 120);
+    if (u.error || !u.data) return setErr("İmzalı form açılamadı: " + (u.error?.message ?? ""));
+    window.open(u.data.signedUrl, "_blank", "noopener,noreferrer");
+  }
+  if (err) return <Msg kind="err">{err}</Msg>;
+  if (!d) return null;
+  const g = d.guarantee;
+  const link = g ? `${SITE}/guvence/${g.token}` : null;
+  const canSettle = canApprove && !!g && !g.settled_at && d.has_differences != null && (d.has_differences === true ? d.decision == null : true);
+  return (
+    <div className="stack" style={{ borderTop: "1px solid var(--line)", paddingTop: 8 }}>
+      <h3 style={{ margin: 0 }}>Güvence, form ve sonuç</h3>
+      {msg && <Msg kind="ok">{msg}</Msg>}
+      {g ? (
+        <p style={{ margin: 0 }}>
+          <b>Güvence:</b> {fmtMoney(g.amount)} · <Badge tone={GUA[g.status]?.tone ?? "gray"}>{GUA[g.status]?.label ?? g.status}</Badge>
+          {g.received_at && <small className="mute"> · {fmtDateTime(g.received_at)}{g.received_note ? ` · ${g.received_note}` : ""}</small>}<br />
+          <small className="mute">Araç sahibi bağlantısı (talep eden paylaşır): </small>
+          <input readOnly value={link ?? ""} onFocus={(e) => e.currentTarget.select()} style={{ width: "min(420px,100%)" }} aria-label="Araç sahibi güvence bağlantısı" />
+          {g.disputed && <><br /><Badge tone="red">Araç sahibi itirazı</Badge> {g.dispute_note}</>}
+        </p>
+      ) : <p className="mute" style={{ margin: 0 }}>Bu talepte güvence bedeli aranmıyor.</p>}
+      <p style={{ margin: 0 }}>
+        <b>Islak imzalı Araç Durum Formu:</b> {d.signed_path ? <button type="button" className="qb qb-o" onClick={openForm}>Aç ↗</button> : <Badge tone="orange">Yüklenmedi</Badge>}
+      </p>
+      {d.declaration.length > 0 && (
+        <div><b>Araç sahibinin beyanı</b>
+          <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{d.declaration.map((x, i) => <li key={i}>{x.group}: {x.item} — <b>{x.state === "has" ? "VAR" : "yok"}</b>{x.note ? ` (${x.note})` : ""}</li>)}</ul></div>
+      )}
+      {d.has_differences == null ? <p className="mute" style={{ margin: 0 }}>Ekspertiz sonucu henüz işaretlenmedi.</p> : (
+        <div>
+          <b>Sonuç:</b> {d.has_differences ? <Badge tone="red">Beyandan FARKLI</Badge> : <Badge tone="green">Beyanla uyumlu</Badge>}
+          {d.differences.length > 0 && <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{d.differences.map((x, i) => <li key={i}>{x.item ? `${x.item}: ` : ""}{x.text}</li>)}</ul>}
+          {d.opinion && <p style={{ margin: "4px 0 0" }}><b>Uzman görüşü:</b> {d.opinion}</p>}
+          {d.has_differences && (
+            <p style={{ margin: "4px 0 0" }}>
+              <b>Talep eden kararı:</b> {d.decision == null ? <>bekleniyor{d.decision_deadline ? ` (son gün ${fmtDateTime(d.decision_deadline)})` : ""}. Müşteri temsilcisi telefonla arayabilir: {d.requester.phone ?? "-"}</>
+                : <>{d.decision === "agreed" ? "Farklı bilgilere rağmen anlaştı" : "Aracı almak istemiyor, ücret iade edildi"}{d.decision_by_admin ? " (admin kararı)" : ""}</>}
+            </p>
+          )}
+        </div>
+      )}
+      <div className="qacts">
+        {canFin && g?.status === "refund_due" && <button type="button" className="qb qb-g" onClick={() => setDlg("refund")}>Güvence iadesi yapıldı</button>}
+        {canFin && g?.has_iban && g.status !== "closed" && <button type="button" className="qb qb-o" onClick={() => setDlg("iban")}>Araç sahibi IBAN'ını göster</button>}
+        {canSettle && <button type="button" className="qb qb-n" onClick={() => setDlg("settle")}>Admin kararı ver</button>}
+      </div>
+      {iban && <Msg kind="ok">IBAN: <b>{iban.iban}</b> · Hesap sahibi: {iban.holder} · İade tutarı: {fmtMoney(iban.amount)}</Msg>}
+      {dlg === "refund" && (
+        <ConfirmDialog title="Güvence iadesi yapıldı" confirmLabel="İşaretle" onClose={() => setDlg(null)} reasonLabel="Not (dekont no vb.; isteğe bağlı)" minReason={0}
+          text={<p>Araç sahibine {fmtMoney(g?.amount ?? 0)} havale/EFT ile gönderdin ve kayıt tamam.</p>}
+          onConfirm={async (reason) => { const r = await rpc(sb, "admin_guarantee_refund_done", { p_request: id, p_note: reason || null }); if (r.error) return r.error; await after("Güvence iadesi işaretlendi."); return null; }} />
+      )}
+      {dlg === "iban" && (
+        <ConfirmDialog title="Araç sahibi IBAN'ı" confirmLabel="Göster" reasonLabel="Görüntüleme gerekçesi (kayda geçer)" minReason={5} onClose={() => setDlg(null)}
+          text={<p>IBAN şifreli saklanır; her görüntüleme kayıt altına alınır.</p>}
+          onConfirm={async (reason) => { const r = await rpc<{ iban: string; holder: string; amount: number }>(sb, "admin_reveal_guarantee_iban", { p_request: id, p_reason: reason }); if (r.error) return r.error; setIban(r.data); return null; }} />
+      )}
+      {dlg === "settle" && <SettleDialog id={id} hasDiff={d.has_differences === true} onClose={() => setDlg(null)} onDone={after} />}
+    </div>
+  );
+}
+
+function SettleDialog({ id, hasDiff, onClose, onDone }: { id: string; hasDiff: boolean; onClose: () => void; onDone: (t: string) => Promise<void> }) {
+  const { sb } = useAdmin();
+  const [o, setO] = useState<string>(hasDiff ? "agreed" : "match");
+  return (
+    <ConfirmDialog title="Admin kararı" confirmLabel="Kararı uygula" reasonLabel="Karar gerekçesi" minReason={5} onClose={onClose}
+      text={<div className="stack">
+        <p>Talep eden süresinde karar vermediyse ya da araç sahibi itiraz ettiyse paranın akıbetini sen belirlersin. Karar geri alınamaz.</p>
+        {!hasDiff && <label className="chk"><input type="radio" checked={o === "match"} onChange={() => setO("match")} /> Beyanla uyumlu: ücret talep edende kalır, güvence iade edilir</label>}
+        {hasDiff && <label className="chk"><input type="radio" checked={o === "agreed"} onChange={() => setO("agreed")} /> Anlaştı: ücret talep edende kalır, güvence iade edilir</label>}
+        {hasDiff && <label className="chk"><input type="radio" checked={o === "not_buying"} onChange={() => setO("not_buying")} /> Almak istemiyor: talep edene ücret iade edilir, güvence ekspertiz bedeline sayılır</label>}
+      </div>}
+      onConfirm={async (reason) => { const r = await rpc(sb, "admin_settle_expertise", { p_request: id, p_outcome: o, p_reason: reason }); if (r.error) return r.error; await onDone("Karar uygulandı."); return null; }} />
   );
 }

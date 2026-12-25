@@ -5,6 +5,7 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
 import { rpc } from "@/lib/listing/api";
 import ExpertiseChat from "@/components/ExpertiseChat";
+import ExpertiseResult from "@/components/ExpertiseResult";
 
 type Row = { id: string; code: string; status: string; package_name: string; total_price: number; dealer: string; created_at: string };
 type Detail = {
@@ -99,7 +100,7 @@ export default function Expertise() {
         <section className="card card-wide">
           <p style={{ margin: 0 }}><strong>{stText[open.status] ?? open.status}</strong> · {open.package_name} · {formatPrice(open.total_price)}</p>
           {open.status === "cancelled" && <p className="sub">İade: {formatPrice(Number(open.refunded_amount ?? 0))}{open.cancel_reason ? ` · ${open.cancel_reason}` : ""}</p>}
-          {isNew && <p className="alert alert-ok" style={{ marginTop: 12 }}>Talebin alındı. Onaylandığında ve süreç ilerledikçe burada ve bildirimlerinde göreceksin.</p>}
+          {isNew && <p className="alert alert-ok" style={{ marginTop: 12 }}>Talebin alındı. Aşağıdaki <strong>güvence bağlantısını araç sahibine gönder</strong>; bedel yatınca talebin onaylanır. Süreç ilerledikçe burada ve bildirimlerinde göreceksin. <Link href="/ekspertiz-bilgi" className="lnk">Süreç nasıl işliyor?</Link></p>}
           <h2 style={{ marginTop: 20 }}>Talep bilgileri</h2>
           <dl className="xp-kv">
             <div><dt>Araç</dt><dd>{carName || "-"} · {open.car.year} · {open.car.km.toLocaleString("tr-TR")} km</dd></div>
@@ -135,6 +136,8 @@ export default function Expertise() {
           </ol>
           {canCancel && <button type="button" className="btn btn-o" disabled={busy} onClick={cancel}>Talebi iptal et</button>}
         </section>
+
+        <ExpertiseResult requestId={open.id} status={open.status} onChanged={() => { void show(open.id); void load(); }} />
 
         <section className="card card-wide">
           <h2>Mesajlar</h2>

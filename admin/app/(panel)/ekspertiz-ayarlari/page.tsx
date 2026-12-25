@@ -6,7 +6,7 @@ import { fmtMoney } from "@/lib/admin/format";
 import { Badge, ConfirmDialog, Empty, Loading, Modal, Msg, PageHead, Pager, Tabs, fmtDate } from "@/components/ui";
 
 type Pkg = { id: string; name: string; description: string; price: number; is_default: boolean; is_active: boolean; sort_order: number; used: number; item_ids?: string[] };
-type ItemGroup = { id: string; name: string; sort_order: number; is_active: boolean; items: { id: string; name: string; sort_order: number; is_active: boolean; packages: number }[] };
+type ItemGroup = { id: string; name: string; sort_order: number; is_active: boolean; items: { id: string; name: string; sort_order: number; is_active: boolean; packages?: number }[] };
 type Setting = { key: string; value: unknown; value_type: string; description: string; updated_at: string; editable: boolean };
 type City = { city_id: number; city: string; enabled: boolean; valets: number; dealers: number };
 type Dist = { a: number; a_name: string; b: number; b_name: string; km: number; updated_at: string };
@@ -20,10 +20,11 @@ export default function EkspertizAyarlari() {
     <>
       <PageHead title="Ekspertiz ayarları" sub="Paketler ve fiyatlar, paket içerikleri, fiyat yöntemi ve randevu ayarları, il anahtarları, mesafe tablosu ve anlaşmalı firmalar." />
       <Tabs value={tab} onChange={setTab} items={[
-        { key: "pkg", label: "Paketler ve fiyat" }, { key: "items", label: "Paket içerikleri" }, { key: "set", label: "Fiyat yöntemi ve ayarlar" }, { key: "city", label: "İl anahtarları" },
+        { key: "pkg", label: "Paketler ve fiyat" }, { key: "items", label: "Paket içerikleri" }, { key: "form", label: "Araç Durum Formu" }, { key: "set", label: "Fiyat yöntemi ve ayarlar" }, { key: "city", label: "İl anahtarları" },
         { key: "dist", label: "Mesafe tablosu" }, { key: "firm", label: "Anlaşmalı firmalar" }]} />
       {tab === "pkg" && <Packages edit={edit} />}
       {tab === "items" && <Items edit={edit} />}
+      {tab === "form" && <Items edit={edit} form />}
       {tab === "set" && <Settings />}
       {tab === "city" && <Cities edit={edit} />}
       {tab === "dist" && <Distances edit={edit} />}
@@ -39,11 +40,19 @@ function Packages({ edit }: { edit: boolean }) {
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [dlg, setDlg] = useState<Partial<Pkg> | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const load = useCallback(async () => {
     const r = await rpc<Pkg[]>(sb, "admin_expertise_packages");
     if (r.error) return setErr(r.error); setErr(null); setRows(r.data ?? []);
   }, [sb]);
   useEffect(() => { void load(); }, [load]);
+  async function quickToggle(p: Pkg) {
+    setErr(null); setOk(null); setBusyId(p.id);
+    const r = await rpc(sb, "admin_save_expertise_package", { p_id: p.id, p_name: p.name, p_description: p.description ?? "", p_price: p.price, p_active: !p.is_active, p_sort: p.sort_order, p_make_default: false });
+    setBusyId(null);
+    if (r.error) return setErr(r.error);
+    setOk(`${p.name} paketi ${p.is_active ? "kapatıldı" : "açıldı"}.`); await load();
+  }
   return (
     <>
       {err && <Msg kind="err">{err}</Msg>}{ok && <Msg kind="ok">{ok}</Msg>}
@@ -60,7 +69,9 @@ function Packages({ edit }: { edit: boolean }) {
               <td className="num">{fmtMoney(p.price)}</td>
               <td>{p.is_active ? <Badge tone="green">Açık</Badge> : <Badge tone="gray">Kapalı</Badge>}</td>
               <td className="num">{p.used}</td>
-              <td className="c-act">{edit && <div className="qacts"><button type="button" className="qb qb-o" onClick={() => setDlg(p)}>Düzenle</button></div>}</td>
+              <td className="c-act">{edit && <div className="qacts">
+                {!p.is_default && <button type="button" className={`qb ${p.is_active ? "qb-r" : "qb-g"}`} disabled={busyId === p.id} onClick={() => quickToggle(p)}>{p.is_active ? "Kapat" : "Aç"}</button>}
+                <button type="button" className="qb qb-o" onClick={() => setDlg(p)}>Düzenle</button></div>}</td>
             </tr>))}</tbody></table></div>)}
       {dlg && <PkgDialog p={dlg} onClose={() => setDlg(null)} onDone={async (t) => { setDlg(null); setOk(t); await load(); }} />}
     </>
@@ -127,7 +138,7 @@ function PkgDialog({ p, onClose, onDone }: { p: Partial<Pkg>; onClose: () => voi
 }
 
 /* ---------- Paket içerikleri ---------- */
-function Items({ edit }: { edit: boolean }) {
+function Items({ edit, form }: { edit: boolean; form?: boolean }) {
   const { sb } = useAdmin();
   const [rows, setRows] = useState<ItemGroup[] | null>(null);
   const [err, setErr] = useState<string | null>(null); const [ok, setOk] = useState<string | null>(null);
@@ -135,18 +146,19 @@ function Items({ edit }: { edit: boolean }) {
   const [idlg, setIdlg] = useState<{ group: ItemGroup; item?: ItemGroup["items"][number] } | null>(null);
   const [showOff, setShowOff] = useState(false);
   const load = useCallback(async () => {
-    const r = await rpc<ItemGroup[]>(sb, "admin_expertise_items");
+    const r = await rpc<ItemGroup[]>(sb, form ? "admin_form_items" : "admin_expertise_items");
     if (r.error) return setErr(r.error); setErr(null); setRows(r.data ?? []);
-  }, [sb]);
+  }, [sb, form]);
   useEffect(() => { void load(); }, [load]);
   async function setItemActive(g: ItemGroup, i: ItemGroup["items"][number], a: boolean) {
-    const r = await rpc(sb, "admin_save_expertise_item", { p_id: i.id, p_group: g.id, p_name: i.name, p_sort: i.sort_order, p_active: a });
+    const r = await rpc(sb, form ? "admin_save_form_item" : "admin_save_expertise_item", { p_id: i.id, p_group: g.id, p_name: i.name, p_sort: i.sort_order, p_active: a });
     if (r.error) return setErr(r.error); setOk(a ? "Madde açıldı." : "Madde kapatıldı."); await load();
   }
   return (
     <>
       {err && <Msg kind="err">{err}</Msg>}{ok && <Msg kind="ok">{ok}</Msg>}
-      <p className="mute">Burada ekspertizde bakılan maddeleri grup grup tanımlarsın. Paketi eklerken ya da düzenlerken bu listeden kutucukla seçersin; kullanıcı paket kartında seçili maddeleri görür. Maddeler silinmez, kapatılır (kapalı madde kullanıcıya görünmez).</p>
+      {form ? <p className="mute">Araç Durum Formu: araç alınmadan önce araç sahibine (ya da vale/bayi aracılığıyla) doldurulup <b>ıslak imzayla</b> imzalatılan beyan formundaki maddeler. Vale ve bayi panelinde bu maddeler işaretlenir; ekspertiz sonucunda beyandan farklı çıkanlar bu maddelerle eşleştirilir. Boş formu yazdırmak için sitedeki /ekspertiz-formu sayfası kullanılır. Maddeler silinmez, kapatılır.</p> :
+      <p className="mute">Burada ekspertizde bakılan maddeleri grup grup tanımlarsın. Paketi eklerken ya da düzenlerken bu listeden kutucukla seçersin; kullanıcı paket kartında seçili maddeleri görür. Maddeler silinmez, kapatılır (kapalı madde kullanıcıya görünmez).</p>}
       <div className="filters">
         {edit && <button type="button" className="btn btn-p" onClick={() => setGd({ is_active: true, sort_order: 100 })}>+ Yeni grup</button>}
         <label className="chk"><input type="checkbox" checked={showOff} onChange={(e) => setShowOff(e.target.checked)} /> Kapalıları göster</label>
@@ -163,7 +175,7 @@ function Items({ edit }: { edit: boolean }) {
             {g.items.filter((i) => showOff || i.is_active).map((i) => (
               <tr key={i.id} className="lmain">
                 <td>{i.name} {!i.is_active && <Badge tone="gray">Kapalı</Badge>}</td>
-                <td className="num"><small className="mute">{i.packages} pakette</small></td>
+                <td className="num">{!form && <small className="mute">{i.packages ?? 0} pakette</small>}</td>
                 <td className="num"><small className="mute">Sıra {i.sort_order}</small></td>
                 <td className="c-act">{edit && <div className="qacts">
                   <button type="button" className="qb qb-o" onClick={() => setIdlg({ group: g, item: i })}>Düzenle</button>
@@ -172,18 +184,18 @@ function Items({ edit }: { edit: boolean }) {
             {g.items.length === 0 && <tr><td className="mute">Bu grupta madde yok.</td></tr>}
           </tbody></table></div>
         </div>))}
-      {gd && <GroupDialog g={gd} onClose={() => setGd(null)} onDone={async (t) => { setGd(null); setOk(t); await load(); }} />}
-      {idlg && <ItemDialog groups={rows ?? []} start={idlg} onClose={() => setIdlg(null)} onDone={async (t) => { setIdlg(null); setOk(t); await load(); }} />}
+      {gd && <GroupDialog form={form} g={gd} onClose={() => setGd(null)} onDone={async (t) => { setGd(null); setOk(t); await load(); }} />}
+      {idlg && <ItemDialog form={form} groups={rows ?? []} start={idlg} onClose={() => setIdlg(null)} onDone={async (t) => { setIdlg(null); setOk(t); await load(); }} />}
     </>
   );
 }
-function GroupDialog({ g, onClose, onDone }: { g: Partial<ItemGroup>; onClose: () => void; onDone: (t: string) => void }) {
+function GroupDialog({ g, form, onClose, onDone }: { g: Partial<ItemGroup>; form?: boolean; onClose: () => void; onDone: (t: string) => void }) {
   const { sb } = useAdmin();
   const [name, setName] = useState(g.name ?? ""); const [sort, setSort] = useState(String(g.sort_order ?? 100)); const [active, setActive] = useState(g.is_active ?? true);
   const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   async function go() {
     setBusy(true); setErr(null);
-    const r = await rpc(sb, "admin_save_expertise_item_group", { p_id: g.id ?? null, p_name: name, p_sort: Number(sort) || 100, p_active: active });
+    const r = await rpc(sb, form ? "admin_save_form_group" : "admin_save_expertise_item_group", { p_id: g.id ?? null, p_name: name, p_sort: Number(sort) || 100, p_active: active });
     setBusy(false); if (r.error) return setErr(r.error); onDone("Grup kaydedildi.");
   }
   return (
@@ -199,7 +211,7 @@ function GroupDialog({ g, onClose, onDone }: { g: Partial<ItemGroup>; onClose: (
     </Modal>
   );
 }
-function ItemDialog({ groups, start, onClose, onDone }: { groups: ItemGroup[]; start: { group: ItemGroup; item?: ItemGroup["items"][number] }; onClose: () => void; onDone: (t: string) => void }) {
+function ItemDialog({ groups, start, form, onClose, onDone }: { groups: ItemGroup[]; form?: boolean; start: { group: ItemGroup; item?: ItemGroup["items"][number] }; onClose: () => void; onDone: (t: string) => void }) {
   const { sb } = useAdmin();
   const it = start.item;
   const [group, setGroup] = useState(start.group.id); const [name, setName] = useState(it?.name ?? "");
@@ -207,7 +219,7 @@ function ItemDialog({ groups, start, onClose, onDone }: { groups: ItemGroup[]; s
   const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   async function go() {
     setBusy(true); setErr(null);
-    const r = await rpc(sb, "admin_save_expertise_item", { p_id: it?.id ?? null, p_group: group, p_name: name, p_sort: Number(sort) || 100, p_active: active });
+    const r = await rpc(sb, form ? "admin_save_form_item" : "admin_save_expertise_item", { p_id: it?.id ?? null, p_group: group, p_name: name, p_sort: Number(sort) || 100, p_active: active });
     setBusy(false); if (r.error) return setErr(r.error); onDone("Madde kaydedildi.");
   }
   return (
