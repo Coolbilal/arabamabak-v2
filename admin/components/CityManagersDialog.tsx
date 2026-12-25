@@ -5,13 +5,13 @@ import { rpc } from "@/lib/admin/api";
 import { Empty, Loading, Modal, Msg } from "@/components/ui";
 
 type Mgr = { city_id: number; city: string; staff_id: string; name: string; title: string | null; phone: string | null; contact_phone: string | null };
-type Cand = { id: string; name: string; username: string; title: string | null; phone: string | null };
+type Cand = { id: string; name: string; username: string; title: string | null; phone: string | null; recommended?: boolean };
 
 // Şehir yöneticileri: vale ve bayiler panelinden kendi ilinin yöneticilerine yazar ve onların telefonunu görür.
 // Bir ile birden çok yönetici atanabilir.
 export default function CityManagersDialog({ cities, startCity, onClose }: { cities: { id: number; name: string }[]; startCity: string | null; onClose: () => void }) {
-  const { sb, can } = useAdmin();
-  const canEdit = can("expertise", "edit") || can("dealer", "edit");
+  const { sb, hasAct } = useAdmin();
+  const canEdit = hasAct("expertise.city_manager.assign");
   const [list, setList] = useState<Mgr[] | null>(null);
   const [cands, setCands] = useState<Cand[]>([]);
   const [cityId, setCityId] = useState<number | "">(cities.find((c) => c.name === startCity)?.id ?? "");
@@ -24,7 +24,8 @@ export default function CityManagersDialog({ cities, startCity, onClose }: { cit
     setList(r.data ?? []);
   }, [sb]);
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => { if (canEdit) void rpc<Cand[]>(sb, "admin_manager_candidates").then((r) => setCands(r.data ?? [])); }, [sb, canEdit]);
+  // Adaylar seçili il için sıralanır: o ilde yetkili ve vale/bayi mesajı yazabilenler önde ("önerilen").
+  useEffect(() => { if (canEdit && cityId !== "") void rpc<Cand[]>(sb, "admin_manager_candidates_for", { p_city: cityId }).then((r) => setCands(r.data ?? [])); }, [sb, canEdit, cityId]);
 
   async function set(city: number, st: string, on: boolean, ph?: string) {
     setBusy(true); setErr(null); setOk(null);
@@ -55,7 +56,7 @@ export default function CityManagersDialog({ cities, startCity, onClose }: { cit
           <h3 style={{ margin: 0 }}>Yönetici ekle</h3>
           <label className="fld"><span>Personel</span>
             <select value={staff} onChange={(e) => setStaff(e.target.value)}><option value="">Seçiniz</option>
-              {cands.filter((c) => !taken.has(c.id)).map((c) => <option key={c.id} value={c.id}>{c.name}{c.title ? ` · ${c.title}` : ""}</option>)}</select></label>
+              {cands.filter((c) => !taken.has(c.id)).map((c) => <option key={c.id} value={c.id}>{c.recommended ? "★ " : ""}{c.name}{c.title ? ` · ${c.title}` : ""}</option>)}</select></label>
           <label className="fld"><span>İletişim telefonu (boşsa personelin kayıtlı telefonu gösterilir)</span>
             <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="05XX XXX XX XX" /></label>
           <div><button type="button" className="btn btn-p" disabled={busy || !staff} onClick={() => void set(cityId, staff, true, phone)}>Yönetici olarak ata</button></div>

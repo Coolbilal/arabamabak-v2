@@ -4,10 +4,10 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createBrowserSupabase, type Sb } from "@/lib/supabase/client";
-import { can, type Me } from "@/lib/admin/api";
+import { act, can, hasAct, type Me } from "@/lib/admin/api";
 import { MENU } from "@/lib/admin/menu";
 
-type Ctx = { me: Me; sb: Sb; can: (area: string, level?: "view" | "edit" | "approve") => boolean; reload: () => Promise<void> };
+type Ctx = { me: Me; sb: Sb; can: (area: string, level?: "view" | "edit" | "approve") => boolean; act: (key: string, city?: number | null) => boolean; hasAct: (key: string) => boolean; reload: () => Promise<void> };
 const AdminCtx = createContext<Ctx | null>(null);
 export function useAdmin(): Ctx {
   const c = useContext<Ctx | null>(AdminCtx);
@@ -55,7 +55,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   useEffect(() => { setOpen(false); }, [path]);
 
   if (!me) return <p className="boot">Yükleniyor…</p>;
-  const ctx: Ctx = { me, sb, can: (a, l) => can(me, a, l), reload };
+  const ctx: Ctx = { me, sb, can: (a, l) => can(me, a, l), act: (k, c) => act(me, k, c), hasAct: (k) => hasAct(me, k), reload };
 
   const visible = MENU.map((g) => ({
     ...g,

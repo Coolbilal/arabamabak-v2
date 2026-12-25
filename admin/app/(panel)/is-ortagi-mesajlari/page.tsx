@@ -4,19 +4,20 @@ import { useAdmin } from "@/components/AdminShell";
 import { rpc } from "@/lib/admin/api";
 import { Badge, Empty, Loading, Msg, PageHead, Tabs, fmtDate } from "@/components/ui";
 
-type Thread = { partner_id: string; kind: "valet" | "dealer"; name: string; city: string | null; phone: string | null; mine: boolean; last_body: string | null; last_at: string | null; last_from: string | null; unread: number };
+type Thread = { partner_id: string; kind: "valet" | "dealer"; name: string; city_id?: number; city: string | null; phone: string | null; mine: boolean; last_body: string | null; last_at: string | null; last_from: string | null; unread: number };
 type M = { id: number; role: "partner" | "staff"; mine: boolean; name: string; body: string; at: string };
 type Conv = { partner: { id: string; name: string; kind: string; city: string | null; phone: string | null }; messages: M[] };
 
 // Vale ve bayilerle genel (işe bağlı olmayan) yazışma. Kendi ilindekiler "İlimdekiler" sekmesinde çıkar.
 export default function PartnerMessages() {
-  const { sb, can } = useAdmin();
-  const canWrite = can("expertise", "edit") || can("dealer", "edit");
+  const { sb, act: actOk, hasAct } = useAdmin();
   const [scope, setScope] = useState("mine");
   const [kind, setKind] = useState(""); const [qIn, setQIn] = useState(""); const [q, setQ] = useState("");
   const [threads, setThreads] = useState<Thread[] | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [conv, setConv] = useState<Conv | null>(null);
+  const selCity = (threads ?? []).find((t) => t.partner_id === sel)?.city_id ?? null;
+  const canWrite = hasAct("expertise.partner_chat.write") && actOk("expertise.partner_chat.write", selCity);
   const [text, setText] = useState(""); const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const box = useRef<HTMLDivElement | null>(null); const lastId = useRef(0);
@@ -92,7 +93,7 @@ export default function PartnerMessages() {
                     onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void send(); } }} />
                   <button type="button" className="btn btn-p" disabled={busy || !text.trim()} onClick={send}>Gönder</button>
                 </div>
-              ) : <p className="sub" style={{ margin: 0 }}>Yazmak için ekspertiz ya da bayi alanında düzenleme yetkisi gerekir.</p>}
+              ) : <p className="sub" style={{ margin: 0 }}>{hasAct("expertise.partner_chat.write") ? "Bu il için yazma yetkin yok." : "Yazmak için 'Vale ve bayilerle genel sohbette yazışır' yetkisi gerekir."}</p>}
             </>
           )}
         </div>

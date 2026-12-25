@@ -42,8 +42,11 @@ type Dlg =
   | { t: "valet"; r: Row } | { t: "dealer"; r: Row } | { t: "guarantee"; r: Row };
 
 export default function ExpertiseRequests() {
-  const { sb, can } = useAdmin();
-  const canApprove = can("expertise", "approve");
+  const { sb, can, act, hasAct } = useAdmin();
+  // Düğme düğme yetki: rolde kutucuk varsa düğme görünür; aracın ili kişinin illerinde değilse pasif olur (asıl denetim sunucuda).
+  const show = (k: string) => hasAct(k);
+  const off = (k: string, r: Row) => !act(k, r.car_city_id);
+  const tip = (k: string, r: Row, other?: string) => (off(k, r) ? "Bu il için yetkin yok" : other);
   const [tab, setTab] = useState("pending_approval");
   const [qInput, setQInput] = useState(""); const [q, setQ] = useState("");
   const [city, setCity] = useState<number | "">("");
@@ -56,7 +59,6 @@ export default function ExpertiseRequests() {
   const [open, setOpen] = useState<string | null>(null);
   const [dlg, setDlg] = useState<Dlg | null>(null);
   const [gmap, setGmap] = useState<Record<string, Gua>>({});
-  const canFin = can("finance", "edit") || canApprove;
   const seq = useRef(0);
 
   useEffect(() => { void rpc<{ id: number; name: string }[]>(sb, "list_cities").then((r) => setCities(r.data ?? [])); }, [sb]);
@@ -135,23 +137,23 @@ export default function ExpertiseRequests() {
                     <td className="num">{fmtMoney(r.total_price)}</td>
                     <td className="c-act" onClick={(e) => e.stopPropagation()}>
                       <div className="qacts">
-                        {canFin && gmap[r.id]?.status === "awaiting" && !closed(r.status) &&
-                          <button type="button" className="qb qb-g" onClick={() => setDlg({ t: "guarantee", r })}>☐ Güvence yatırıldı</button>}
-                        {canApprove && r.status === "pending_approval" &&
-                          <button type="button" className="qb qb-g" disabled={gmap[r.id]?.status === "awaiting"} title={gmap[r.id]?.status === "awaiting" ? "Önce araç sahibinin güvence bedeli yatırıldı olarak işaretlenmeli" : undefined} onClick={() => setDlg({ t: "approve", r })}>Onayla</button>}
-                        {canApprove && r.delivery_mode === "valet" && (r.status === "approved" || r.status === "assigned") &&
-                          <button type="button" className="qb qb-n" onClick={() => setDlg({ t: "valet", r })}>{r.valet_id ? "Vale değiştir" : "Vale ata"}</button>}
-                        {canApprove && r.delivery_mode === "valet" && r.status === "pending_approval" &&
+                        {(can("finance", "edit") || show("expertise.guarantee.received")) && gmap[r.id]?.status === "awaiting" && !closed(r.status) &&
+                          <button type="button" className="qb qb-g" disabled={!can("finance", "edit") && off("expertise.guarantee.received", r)} title={!can("finance", "edit") ? tip("expertise.guarantee.received", r) : undefined} onClick={() => setDlg({ t: "guarantee", r })}>☐ Güvence yatırıldı</button>}
+                        {show("expertise.request.approve") && r.status === "pending_approval" &&
+                          <button type="button" className="qb qb-g" disabled={gmap[r.id]?.status === "awaiting" || off("expertise.request.approve", r)} title={tip("expertise.request.approve", r, gmap[r.id]?.status === "awaiting" ? "Önce araç sahibinin güvence bedeli yatırıldı olarak işaretlenmeli" : undefined)} onClick={() => setDlg({ t: "approve", r })}>Onayla</button>}
+                        {show("expertise.request.assign_valet") && r.delivery_mode === "valet" && (r.status === "approved" || r.status === "assigned") &&
+                          <button type="button" className="qb qb-n" disabled={off("expertise.request.assign_valet", r)} title={tip("expertise.request.assign_valet", r)} onClick={() => setDlg({ t: "valet", r })}>{r.valet_id ? "Vale değiştir" : "Vale ata"}</button>}
+                        {show("expertise.request.assign_valet") && r.delivery_mode === "valet" && r.status === "pending_approval" &&
                           <button type="button" className="qb qb-n" disabled title="Önce talebi onayla; ondan sonra vale atanır">Vale ata</button>}
-                        {canApprove && r.delivery_mode === "valet" && ["pending_approval", "approved", "assigned", "accepted"].includes(r.status) &&
-                          <button type="button" className="qb qb-o" onClick={() => setDlg({ t: "dealer", r })}>Bayi ata</button>}
-                        {canApprove && r.status === "valet_done" && <button type="button" className="qb qb-g" onClick={() => setDlg({ t: "complete", r })}>Tamamla</button>}
-                        {canApprove && !closed(r.status) && <button type="button" className="qb qb-r" onClick={() => setDlg({ t: "cancel", r })}>İptal</button>}
+                        {show("expertise.request.assign_dealer") && r.delivery_mode === "valet" && ["pending_approval", "approved", "assigned", "accepted"].includes(r.status) &&
+                          <button type="button" className="qb qb-o" disabled={off("expertise.request.assign_dealer", r)} title={tip("expertise.request.assign_dealer", r)} onClick={() => setDlg({ t: "dealer", r })}>Bayi ata</button>}
+                        {show("expertise.request.complete") && r.status === "valet_done" && <button type="button" className="qb qb-g" disabled={off("expertise.request.complete", r)} title={tip("expertise.request.complete", r)} onClick={() => setDlg({ t: "complete", r })}>Tamamla</button>}
+                        {show("expertise.request.cancel") && !closed(r.status) && <button type="button" className="qb qb-r" disabled={off("expertise.request.cancel", r)} title={tip("expertise.request.cancel", r)} onClick={() => setDlg({ t: "cancel", r })}>İptal</button>}
                         <button type="button" className="qb qb-o" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.id)}>{isOpen ? "▴" : "▾ Geçmiş"}</button>
                       </div>
                     </td>
                   </tr>
-                  {isOpen && <tr className="ldetail-row"><td colSpan={8} style={{ background: "#F7F9FF" }}><RequestDetail id={r.id} reload={load} canFin={canFin} canApprove={canApprove} /></td></tr>}
+                  {isOpen && <tr className="ldetail-row"><td colSpan={8} style={{ background: "#F7F9FF" }}><RequestDetail id={r.id} reload={load} canFin={can("finance", "edit") || act("expertise.guarantee.refund_done", r.car_city_id)} canApprove={act("expertise.request.settle", r.car_city_id)} /></td></tr>}
                 </Fragment>
               );
             })}</tbody>

@@ -13,22 +13,21 @@ type Dist = { a: number; a_name: string; b: number; b_name: string; km: number; 
 type Firm = { id: string; kind: string; name: string; city_id: number; city: string; district: string | null; address: string | null; phone: string | null; contact_name: string | null; is_active: boolean; open_jobs: number; jobs_total: number };
 
 export default function EkspertizAyarlari() {
-  const { can } = useAdmin();
+  const { hasAct } = useAdmin();
   const [tab, setTab] = useState("pkg");
-  const edit = can("expertise", "edit");
   return (
     <>
       <PageHead title="Ekspertiz ayarları" sub="Paketler ve fiyatlar, paket içerikleri, fiyat yöntemi ve randevu ayarları, il anahtarları, mesafe tablosu ve anlaşmalı firmalar." />
       <Tabs value={tab} onChange={setTab} items={[
         { key: "pkg", label: "Paketler ve fiyat" }, { key: "items", label: "Paket içerikleri" }, { key: "form", label: "Araç Durum Formu" }, { key: "set", label: "Fiyat yöntemi ve ayarlar" }, { key: "city", label: "İl anahtarları" },
         { key: "dist", label: "Mesafe tablosu" }, { key: "firm", label: "Anlaşmalı firmalar" }]} />
-      {tab === "pkg" && <Packages edit={edit} />}
-      {tab === "items" && <Items edit={edit} />}
-      {tab === "form" && <Items edit={edit} form />}
+      {tab === "pkg" && <Packages edit={hasAct("expertise.settings.package")} />}
+      {tab === "items" && <Items edit={hasAct("expertise.settings.items")} />}
+      {tab === "form" && <Items edit={hasAct("expertise.settings.items")} form />}
       {tab === "set" && <Settings />}
-      {tab === "city" && <Cities edit={edit} />}
-      {tab === "dist" && <Distances edit={edit} />}
-      {tab === "firm" && <Firms edit={can("dealer", "edit")} />}
+      {tab === "city" && <Cities edit={hasAct("expertise.settings.city_service")} />}
+      {tab === "dist" && <Distances edit={hasAct("expertise.settings.distance")} />}
+      {tab === "firm" && <Firms edit={hasAct("dealer.firm_save")} />}
     </>
   );
 }
@@ -296,7 +295,7 @@ function Settings() {
 
 /* ---------- İl anahtarları ---------- */
 function Cities({ edit }: { edit: boolean }) {
-  const { sb } = useAdmin();
+  const { sb, act: actOk } = useAdmin();
   const [rows, setRows] = useState<City[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
@@ -326,7 +325,7 @@ function Cities({ edit }: { edit: boolean }) {
               <td><b>{c.city}</b></td>
               <td>{c.enabled ? <Badge tone="green">Açık</Badge> : <Badge tone="gray">Kapalı</Badge>}</td>
               <td className="num">{c.valets}</td><td className="num">{c.dealers}</td>
-              <td className="c-act">{edit && <div className="qacts"><button type="button" className={"qb " + (c.enabled ? "qb-r" : "qb-g")} onClick={() => setAsk(c)}>{c.enabled ? "Kapat" : "Aç"}</button></div>}</td>
+              <td className="c-act">{edit && <div className="qacts"><button type="button" className={"qb " + (c.enabled ? "qb-r" : "qb-g")} disabled={!actOk("expertise.settings.city_service", c.city_id)} title={!actOk("expertise.settings.city_service", c.city_id) ? "Bu il için yetkin yok" : undefined} onClick={() => setAsk(c)}>{c.enabled ? "Kapat" : "Aç"}</button></div>}</td>
             </tr>))}</tbody></table></div>)}
       {ask && <ConfirmDialog title={`${ask.city}: ekspertiz ${ask.enabled ? "kapat" : "aç"}`} confirmLabel={ask.enabled ? "Kapat" : "Aç"} danger={ask.enabled} onClose={() => setAsk(null)}
         text={<p>{ask.enabled ? "Bu ilde yeni ekspertiz talebi alınmaz. Açık talepler sürer." : "Bu ilde kullanıcılar ekspertiz talebi oluşturabilir."}</p>}
@@ -428,7 +427,7 @@ function ImportDialog({ onClose, onDone }: { onClose: () => void; onDone: (t: st
 
 /* ---------- Anlaşmalı firmalar ---------- */
 function Firms({ edit }: { edit: boolean }) {
-  const { sb } = useAdmin();
+  const { sb, act: actOk } = useAdmin();
   const [rows, setRows] = useState<Firm[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
@@ -453,7 +452,7 @@ function Firms({ edit }: { edit: boolean }) {
               <td>{f.contact_name ?? "-"}<br /><small className="mute">{f.phone ?? ""}</small></td>
               <td>{f.is_active ? <Badge tone="green">Aktif</Badge> : <Badge tone="gray">Pasif</Badge>}</td>
               <td className="num">{f.open_jobs}</td><td className="num">{f.jobs_total}</td>
-              <td className="c-act">{edit && <div className="qacts"><button type="button" className="qb qb-o" onClick={() => setDlg(f)}>Düzenle</button></div>}</td>
+              <td className="c-act">{edit && <div className="qacts"><button type="button" className="qb qb-o" disabled={!actOk("dealer.firm_save", f.city_id)} title={!actOk("dealer.firm_save", f.city_id) ? "Bu il için yetkin yok" : undefined} onClick={() => setDlg(f)}>Düzenle</button></div>}</td>
             </tr>))}</tbody></table></div>)}
       {dlg && <FirmDialog f={dlg} onClose={() => setDlg(null)} onDone={async () => { setDlg(null); setOk("Firma kaydedildi."); await load(); }} />}
     </>

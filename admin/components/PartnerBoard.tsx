@@ -11,13 +11,13 @@ export type Kind = "valet" | "dealer";
 
 type App = {
   id: string; status: string; created_at: string; decided_at: string | null; decision_note: string | null; user_id: string | null; username: string | null;
-  city: string; district: string | null; phone: string; email: string | null;
+  city: string; city_id?: number; district: string | null; phone: string; email: string | null;
   full_name?: string; license_class?: string; experience: string; recent_jobs?: string | null; has_files?: boolean;
   company_name?: string; tax_office?: string; tax_no?: string; contact_name?: string; address?: string; doc_count?: number;
 };
 type Acc = {
   user_id: string | null; id?: string; full_name?: string; name?: string; phone: string | null; status?: string; is_active?: boolean; kind?: string;
-  city: string; district: string | null; username: string | null; must_change_password: boolean | null; contact_name?: string | null; address?: string | null;
+  city: string; city_id?: number; district: string | null; username: string | null; must_change_password: boolean | null; contact_name?: string | null; address?: string | null;
   open_jobs: number; jobs_month: number; jobs_total: number; rejects_month?: number; avg_rating?: number | null; open_complaints?: number; license_class?: string | null;
 };
 type Res<T> = { total: number; counts: Record<string, number>; items: T[] };
@@ -45,9 +45,11 @@ function slug(s: string): string {
 }
 
 export default function PartnerBoard({ kind }: { kind: Kind }) {
-  const { sb, can } = useAdmin();
-  const area = kind === "valet" ? "expertise" : "dealer";
-  const canApprove = can(area, "approve");
+  const { sb, act: actOk, hasAct } = useAdmin();
+  // Düğme düğme yetki: kutucuk varsa düğme görünür, kayıt kişinin illerinde değilse pasif olur (asıl denetim sunucuda).
+  const kApp = kind === "valet" ? "expertise.valet.application" : "dealer.application";
+  const kMan = kind === "valet" ? "expertise.valet.manage" : "dealer.manage";
+  const noCity = (k: string, c?: number) => !actOk(k, c ?? null);
   const isV = kind === "valet";
   const [tab, setTab] = useState("app:pending");
   const [qInput, setQInput] = useState(""); const [q, setQ] = useState("");
@@ -148,8 +150,8 @@ export default function PartnerBoard({ kind }: { kind: Kind }) {
                     <td>{fmtDateTime(a.created_at)}</td>
                     <td className="c-act" onClick={(e) => e.stopPropagation()}>
                       <div className="qacts">
-                        {canApprove && (a.status === "pending" || a.status === "approved") && <button type="button" className="qb qb-g" onClick={() => setAct({ t: "activate", a })}>{a.status === "pending" ? "Onayla ve hesap aç" : "Hesap aç"}</button>}
-                        {canApprove && a.status === "pending" && <button type="button" className="qb qb-r" onClick={() => setAct({ t: "reject", a })}>Reddet</button>}
+                        {hasAct(kApp) && (a.status === "pending" || a.status === "approved") && <button type="button" className="qb qb-g" disabled={noCity(kApp, a.city_id)} title={noCity(kApp, a.city_id) ? "Bu il için yetkin yok" : undefined} onClick={() => setAct({ t: "activate", a })}>{a.status === "pending" ? "Onayla ve hesap aç" : "Hesap aç"}</button>}
+                        {hasAct(kApp) && a.status === "pending" && <button type="button" className="qb qb-r" disabled={noCity(kApp, a.city_id)} title={noCity(kApp, a.city_id) ? "Bu il için yetkin yok" : undefined} onClick={() => setAct({ t: "reject", a })}>Reddet</button>}
                         <button type="button" className="qb qb-o" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : a.id)}>{isOpen ? "▴" : "▾ Ayrıntı"}</button>
                       </div>
                     </td>
@@ -183,8 +185,8 @@ export default function PartnerBoard({ kind }: { kind: Kind }) {
                     {isV && <td className="num">{x.avg_rating ?? "-"}{(x.open_complaints ?? 0) > 0 && <><br /><Badge tone="red">{x.open_complaints} şikayet</Badge></>}</td>}
                     <td className="c-act" onClick={(e) => e.stopPropagation()}>
                       <div className="qacts">
-                        {canApprove && <button type="button" className={"qb " + (inactive ? "qb-g" : "qb-r")} onClick={() => setAct({ t: "toggle", x })}>{inactive ? "Aktif et" : isV ? "Askıya al" : "Pasife al"}</button>}
-                        {canApprove && x.username && x.user_id && <button type="button" className="qb qb-o" onClick={() => setAct({ t: "reset", x })}>Şifre sıfırla</button>}
+                        {hasAct(kMan) && <button type="button" className={"qb " + (inactive ? "qb-g" : "qb-r")} disabled={noCity(kMan, x.city_id)} title={noCity(kMan, x.city_id) ? "Bu il için yetkin yok" : undefined} onClick={() => setAct({ t: "toggle", x })}>{inactive ? "Aktif et" : isV ? "Askıya al" : "Pasife al"}</button>}
+                        {hasAct(kMan) && x.username && x.user_id && <button type="button" className="qb qb-o" disabled={noCity(kMan, x.city_id)} title={noCity(kMan, x.city_id) ? "Bu il için yetkin yok" : undefined} onClick={() => setAct({ t: "reset", x })}>Şifre sıfırla</button>}
                         {x.city && <button type="button" className="qb qb-o" onClick={() => setAct({ t: "managers", city: x.city })}>Yönetici</button>}
                         <button type="button" className="qb qb-o" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : key)}>{isOpen ? "▴" : "▾ İşler"}</button>
                       </div>
