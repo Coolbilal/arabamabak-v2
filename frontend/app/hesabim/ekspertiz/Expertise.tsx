@@ -138,7 +138,22 @@ export default function Expertise() {
           ) : <p className="sub" style={{ margin: 0 }}>Rapor hazır olunca burada PDF olarak görünür.</p>}
           <h2 style={{ marginTop: 20 }}>Süreç</h2>
           <ol className="acc-tl">
-            {open.events.filter((e, i, all) => i === 0 || all[i - 1].status !== e.status).map((e, i) => <li key={i}><strong>{stText[e.status] ?? e.status}</strong><span>{dt.format(new Date(e.at))}</span></li>)}
+            {(() => {
+              const list = open.events.filter((e, i, all) => i === 0 || all[i - 1].status !== e.status);
+              return list.map((e, i) => {
+                const last = i === list.length - 1;
+                const ended = open.status === "completed" || open.status === "cancelled";
+                const done = !last || ended;
+                const mark = open.status === "cancelled" && last ? "✕" : done ? "✓" : "●";
+                return (
+                  <li key={i} className={last ? "tl-now" : "tl-done"}>
+                    <span className="tl-mark" aria-hidden="true">{mark}</span>
+                    <strong>{stText[e.status] ?? e.status}{last && !ended ? " (şu an)" : ""}</strong>
+                    <span>{dt.format(new Date(e.at))}</span>
+                  </li>
+                );
+              });
+            })()}
           </ol>
           {canCancel && <button type="button" className="btn btn-o" disabled={busy} onClick={cancel}>Talebi iptal et</button>}
         </section>
