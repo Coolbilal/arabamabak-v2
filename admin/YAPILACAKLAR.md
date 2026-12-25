@@ -57,3 +57,5 @@ Kullanıcının "MUTLAKA olacak" dediği her şey burada. Bir ekran bitince [x] 
 - [ ] Finans: `/cuzdanlar` (üye cüzdanı arama, hareketler, `admin_adjust_wallet` ekranı; eylem `finance.wallet.adjust` hazır) yazılacak.
 - [ ] Finans: dekont dosyasına doğrudan kova erişimi yetkili kişi için açık (indirme kaydı yalnızca arayüzden yazılır); gerekirse yalnızca imzalı bağlantı sunucu işlevinden verilecek şekilde sıkılaştırılır.
 - [ ] Finans: kart ödemesi sağlayıcısı seçilince güvence kartla ödemesi ve günlük rapora kart satırı eklenecek.
+
+- MUTLAKA (kullanıcı notu 26 Aralık): Metinler ve sözleşmeler ekranı: satış sözleşmesi, üyelik sözleşmesi, KVKK ve ekspertiz sonuç metinleri (örn. "uyumlu" sonucu mesajı) adminden düzenlenebilsin; sürüm takibi ve yeniden onay mevcut `legal.*` yapısıyla uyumlu olsun.

@@ -75,7 +75,7 @@ export default function ExpertiseResult({ requestId, status, onChanged }: { requ
         <section className="card card-wide">
           <h2>Ekspertiz sonucu</h2>
           {res.has_differences === false ? (
-            <p style={{ margin: 0 }}><strong>Araç sahibinin beyanıyla uyumlu çıktı.</strong> Ekspertiz ücreti sende kalır; araç sahibinin güvence bedeli ona iade edilir.</p>
+            <p style={{ margin: 0 }}><strong>Ekspertiz sonucuna göre araç sahibi beyanıyla ekspertiz raporu uyumlu.</strong> Araç ekspertiz talebi ücreti sizin tarafınıza yansıtılmıştır.</p>
           ) : (
             <>
               <p className="alert alert-err" role="status">Ekspertiz sonucu, araç sahibinin beyan ettiği bilgilerden <strong>farklı</strong> çıktı.</p>
