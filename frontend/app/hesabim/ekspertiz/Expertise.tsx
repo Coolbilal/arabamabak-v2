@@ -98,7 +98,10 @@ export default function Expertise() {
         <h1>Talep {open.code}</h1>
         {msg && <p className={msg.kind === "ok" ? "alert alert-ok" : "alert alert-err"} role="status">{msg.text}</p>}
         <section className="card card-wide">
-          <p style={{ margin: 0 }}><strong>{stText[open.status] ?? open.status}</strong> · {open.package_name} · {formatPrice(open.total_price)}</p>
+          <p style={{ margin: 0, display: "flex", flexWrap: "wrap", gap: "6px 18px" }}>
+            <span><span className="muted">Durum: </span><strong>{open.delivery_mode === "self" && open.status === "accepted" ? "Bayi kabul etti" : (stText[open.status] ?? open.status)}</strong></span>
+            <span><span className="muted">Paket: </span><strong>{open.package_name}</strong></span>
+            <span><span className="muted">Hizmet bedeli: </span><strong>{formatPrice(open.total_price)}</strong></span></p>
           {open.status === "cancelled" && <p className="sub">İade: {formatPrice(Number(open.refunded_amount ?? 0))}{open.cancel_reason ? ` · ${open.cancel_reason}` : ""}</p>}
           {isNew && <p className="alert alert-ok" style={{ marginTop: 12 }}>Talebin alındı. Aşağıdaki <strong>güvence bağlantısını araç sahibine gönder</strong>; bedel yatınca talebin onaylanır. Süreç ilerledikçe burada ve bildirimlerinde göreceksin. <Link href="/ekspertiz-bilgi" className="lnk">Süreç nasıl işliyor?</Link></p>}
           <h2 style={{ marginTop: 20 }}>Talep bilgileri</h2>
