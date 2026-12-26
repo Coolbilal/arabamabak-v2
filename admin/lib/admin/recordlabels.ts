@@ -92,6 +92,9 @@ const A: Record<string, [string, ActionGroup]> = {
   "finance.receipt.declined": ["Dekont isteği reddedildi", G.finance],
   "finance.receipt.downloaded": ["Dekont indirildi", G.finance],
   "wallet.adjust": ["Cüzdan düzeltmesi", G.finance],
+  "outbox.retry": ["Bildirim mesajı yeniden denendi", G.setting],
+  "outbox.cancel": ["Bildirim mesajı iptal edildi", G.setting],
+  "staff.notify_set": ["Personel bildirim adresi değişti", G.setting],
   "finance.withdraw.requested": ["Para iadesi talebi açıldı", G.finance],
   "finance.withdraw.cancelled": ["Para iadesi talebinden vazgeçildi", G.finance],
   "finance.withdraw.paid": ["Para iadesi ödendi", G.finance],
@@ -215,6 +218,9 @@ export const JOBS: Record<string, { label: string; when: string; what: string }>
   expire_listings: { label: "İlan süresi kontrolü", when: "5 dakikada bir", what: "Yayın süresi dolan ilanları pasife alır. Yalnızca iş olduğunda ya da hata verdiğinde kayıt yazar." },
   reconcile: { label: "Para tutarlılık kontrolü", when: "Her gün 03:00", what: "Cüzdan, defter ve bloke kayıtlarının birbirini tutup tutmadığını denetler. Her gün bir kayıt yazar; sorun varsa hata görünür." },
   notify_soon: { label: "Açık artırma yaklaşıyor bildirimi", when: "Her dakika", what: "Favori ilanın açık artırması başlamadan önce bildirim gönderir. Yalnızca hata olursa kayıt yazar." },
+  alert_scan: { label: "Yönetici uyarı taraması", when: "5 dakikada bir", what: "Hatalı işleri ve yeni iade taleplerini yöneticilere bildirim kuyruğuna yazar. Yalnızca hata olursa kayıt yazar." },
+  outbox_cleanup: { label: "Bildirim kuyruğu temizliği", when: "Her gün", what: "Süresi dolan bekleyen mesajları işaretler, eski kayıtları siler. Yalnızca hata olursa kayıt yazar." },
+  outbox_enqueue: { label: "Bildirim kuyruğuna yazma", when: "Bildirim oluşunca", what: "Bildirimi e-posta/SMS kuyruğuna yazar. Yalnızca hata olursa kayıt yazar; zil bildirimi bundan etkilenmez." },
   notify_cleanup: { label: "Eski bildirim temizliği", when: "Her gün", what: "Okunmuş eski bildirimleri siler. Yalnızca hata olursa kayıt yazar." },
 };
 export const jobLabel = (j: string) => JOBS[j]?.label ?? j;
