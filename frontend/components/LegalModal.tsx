@@ -8,7 +8,7 @@ type Doc = { code: string; title: string; version: number; body: string | null; 
 export type LegalRef = { code: string; title: string };
 
 // Sözleşmeyi pencerede gösterir. Kullanıcı sonuna kadar okuyunca "Okudum, kabul ediyorum" açılır.
-export function LegalModal({ code, title, onClose, onAccept }: { code: string; title: string; onClose: () => void; onAccept: () => void }) {
+export function LegalModal({ code, title, onClose, onAccept }: { code: string; title: string; onClose: () => void; onAccept?: () => void }) {
   const [sb] = useState(() => createBrowserSupabase());
   const [doc, setDoc] = useState<Doc | null | undefined>(undefined);
   const [atEnd, setAtEnd] = useState(false);
@@ -60,9 +60,12 @@ export function LegalModal({ code, title, onClose, onAccept }: { code: string; t
           )}
         </div>
         <div className="lg-foot">
-          {!canAccept && doc !== undefined && <small className="muted">Kabul etmek için metni sonuna kadar kaydır.</small>}
-          <button type="button" className="btn btn-ghost" onClick={onClose}>Kapat</button>
-          <button type="button" className="btn btn-p" disabled={!canAccept && doc !== undefined} onClick={onAccept}>Okudum, kabul ediyorum</button>
+          {onAccept && !canAccept && doc !== undefined && <small className="muted">Kabul etmek için metni sonuna kadar kaydır.</small>}
+          {onAccept ? <button type="button" className="btn btn-ghost" onClick={onClose}>Kapat</button>
+            : <a className="lnk" href={`/yasal/${code}`} target="_blank" rel="noopener noreferrer">Ayrı sayfada aç</a>}
+          {onAccept
+            ? <button type="button" className="btn btn-p" disabled={!canAccept && doc !== undefined} onClick={onAccept}>Okudum, kabul ediyorum</button>
+            : <button type="button" className="btn btn-p" onClick={onClose}>Kapat</button>}
         </div>
       </div>
     </div>

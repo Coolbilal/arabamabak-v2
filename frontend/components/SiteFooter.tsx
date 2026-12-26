@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getSocialLinks, SOCIAL_ORDER } from "@/lib/api/public";
+import { getFooter, getSocialLinks, SOCIAL_ORDER } from "@/lib/api/public";
+import FooterLink from "@/components/InfoModal";
 import { SOCIAL_META } from "./SocialIcons";
 
 const cols: { title: string; links: [string, string][] }[] = [
@@ -10,16 +11,24 @@ const cols: { title: string; links: [string, string][] }[] = [
 ];
 
 export default async function SiteFooter() {
-  const social = await getSocialLinks();
+  const [social, dyn] = await Promise.all([getSocialLinks(), getFooter()]);
+  // 0040 uygulanmadıysa eski sabit düzen; uygulandıysa yönetilebilir menü
+  const groups = dyn
+    ? dyn.map((g) => ({ code: g.code, title: g.title, links: g.links }))
+    : cols.map((c) => ({ code: c.title, title: c.title, links: c.links.map(([label, href]) => ({ label, href, kind: "path" as const, ref: href })) }));
   const have = SOCIAL_ORDER.filter((k) => social[k]);
   return (
     <footer className="ftr">
       <div className="wrap">
         <div className="cols">
-          {cols.map((c) => (
-            <div className="col" key={c.title}>
+          {groups.map((c) => (
+            <div className="col" key={c.code}>
               <strong>{c.title}</strong>
-              {c.links.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+              {c.links.map((l) => l.kind === "path"
+                ? (/^https:/.test(l.href)
+                    ? <a key={l.href + l.label} href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+                    : <Link key={l.href + l.label} href={l.href}>{l.label}</Link>)
+                : <FooterLink key={l.href} kind={l.kind} refKey={l.ref} href={l.href} label={l.label} />)}
             </div>
           ))}
         </div>

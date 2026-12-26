@@ -535,3 +535,15 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 .lg-body blockquote{margin:12px 0;padding:10px 14px;background:#FFF8CC;border-left:4px solid #FFE600;border-radius:6px}
 .lg-body hr{border:0;border-top:1px solid #D9D5C7;margin:16px 0}
 .lg-body a{color:#14295A;text-decoration:underline}
+
+/* Bilgi sayfaları: açılır alt başlıklar */
+.info-acc{display:flex;flex-direction:column;gap:8px}
+.info-all{align-self:flex-end;font-size:13px}
+.info-acc details{border:1px solid #E3DFD2;border-radius:10px;background:#fff;overflow:hidden}
+.info-acc summary{cursor:pointer;padding:12px 14px;font-weight:700;color:#14295A;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.info-acc summary::-webkit-details-marker{display:none}
+.info-acc summary::after{content:"+";font-size:20px;line-height:1;color:#5B5F66}
+.info-acc details[open] summary{background:#EEF1F8}
+.info-acc details[open] summary::after{content:"−"}
+.info-acc details .lg-body{padding:12px 14px}
+.ftr .col a{background:none;border:0}

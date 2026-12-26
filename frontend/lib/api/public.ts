@@ -127,3 +127,15 @@ export async function getSocialLinks(): Promise<Partial<Record<SocialKey, string
   }
   return out;
 }
+
+// Alt bilgi menüsü ve bilgi sayfaları (0040). İşlev yoksa null döner; alt bilgi eski sabit düzene düşer.
+export type FooterLinkItem = { label: string; kind: "page" | "legal" | "path"; ref: string; href: string };
+export type FooterGroup = { code: string; title: string; links: FooterLinkItem[] };
+export async function getFooter(): Promise<FooterGroup[] | null> {
+  const f = await rpcJson<FooterGroup[]>("get_footer");
+  return Array.isArray(f) ? f : null;
+}
+export type InfoPage = { slug: string; title: string; sections: { id: number; title: string; body: string }[] };
+export async function getInfoPage(slug: string): Promise<InfoPage | null> {
+  return rpcJson<InfoPage>("get_info_page", { p_slug: slug });
+}
