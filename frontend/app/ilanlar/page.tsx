@@ -5,12 +5,17 @@ import ViewSection from "@/components/ViewSection";
 import Thumb from "@/components/Thumb";
 import { getFilterOptions, LIST_PER_PAGE, searchListings, type ListFilters } from "@/lib/api/public";
 import type { ListingRow } from "@/lib/api/types";
+import { getSeo, pageMeta } from "@/lib/seo";
 import { carName, formatPrice, yearKm } from "@/lib/format";
 import { Suspense } from "react";
 import SaveSearch from "@/components/SaveSearch";
 import Filters, { type FilterValues } from "./Filters";
 
-export const metadata: Metadata = { title: "İlanlar | arabamabak.com" };
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getSeo();
+  // Süzgeçli adresler aynı sayfanın kopyası sayılır: kanonik adres süzgeçsiz /ilanlar
+  return pageMeta(seo, seo.listings.title, seo.listings.description, "/ilanlar");
+}
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";

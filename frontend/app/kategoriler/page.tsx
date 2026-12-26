@@ -2,8 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import { getFilterOptions } from "@/lib/api/public";
+import { getSeo, pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Kategoriler | arabamabak.com" };
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getSeo();
+  return pageMeta(seo, seo.categories.title, seo.categories.description, "/kategoriler");
+}
 export const revalidate = 300;
 
 // Kategoriler: araç sınıfları ve her sınıftaki markalar. Yalnızca admin'in açtığı sınıflar görünür.

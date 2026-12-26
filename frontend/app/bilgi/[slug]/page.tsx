@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import PageShell from "@/components/PageShell";
 import InfoSections from "@/components/InfoSections";
 import { getInfoPage } from "@/lib/api/public";
+import { getSeo, pageMeta } from "@/lib/seo";
 
 export const revalidate = 60;
 
@@ -15,7 +16,10 @@ async function load(slug: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const p = await load(slug);
-  return { title: `${p?.title ?? "Bilgilendirme"} | arabamabak.com` };
+  const seo = await getSeo();
+  const o = seo.infoPages[slug];
+  const m = pageMeta(seo, o?.title || p?.title || "Bilgilendirme", o?.description, `/bilgi/${slug}`);
+  return p ? m : { ...m, robots: { index: false, follow: false } };
 }
 
 export default async function Page({ params }: Props) {

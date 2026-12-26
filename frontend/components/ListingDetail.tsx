@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getOptionLabels } from "@/lib/api/public";
+import { fillTemplate, getSeo, withTemplate } from "@/lib/seo";
 import type { AuctionInfo, ListingDetailData } from "@/lib/api/types";
 import { formatKm, formatPrice, photoUrl, startLabel } from "@/lib/format";
 import { emptyParts, PART_IDS, type PartId, type PartStatus } from "@/lib/paint/schema";
@@ -169,8 +170,23 @@ export default async function ListingDetail({ id }: { id: string }) {
     flags: [v.first_owner && "İlk sahibi", v.warranty && "Garantisi devam ediyor", v.swap_ok && "Takas olur"].filter(Boolean) as string[],
   };
 
+  // Arama sonuçlarında araç + fiyat bilgisi için yapılandırılmış veri (yalnızca yayındaki ilan, indeksleme açıksa). Plaka yok.
+  const seo = await getSeo();
+  const ld = seo.indexEnabled && l.status === "live" && l.price
+    ? {
+        "@context": "https://schema.org", "@type": "Vehicle", name: l.title,
+        ...(v.brand ? { brand: { "@type": "Brand", name: v.brand } } : {}),
+        ...(v.model ? { model: v.model } : {}),
+        ...(v.model_year ? { vehicleModelDate: String(v.model_year) } : {}),
+        ...(v.km != null ? { mileageFromOdometer: { "@type": "QuantitativeValue", value: v.km, unitCode: "KMT" } } : {}),
+        ...(photoUrl(l.photos?.[0] ?? null) ? { image: photoUrl(l.photos?.[0] ?? null) } : {}),
+        offers: { "@type": "Offer", price: l.price, priceCurrency: "TRY", availability: "https://schema.org/InStock" },
+      }
+    : null;
+
   return (
     <div className="dt">
+      {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />}
       <nav className="crumbs" aria-label="Yol">
         <Link href="/">Anasayfa</Link> <span aria-hidden="true">›</span> <Link href="/ilanlar">İlanlar</Link>
         {l.public_code && <span className="code"> · {l.public_code}</span>}
@@ -191,16 +207,21 @@ export default async function ListingDetail({ id }: { id: string }) {
 
 // Paylaşım önizlemesi (Facebook, WhatsApp, X vb. bağlantıyı açarken gösterir). Plaka içermez.
 export async function listingMetadata(id: string): Promise<import("next").Metadata> {
-  const l = await fetchListing(id);
-  if (!l) return { title: "İlan | arabamabak.com" };
-  const title = `${l.title} | arabamabak.com`;
-  const img = photoUrl(l.photos?.[0] ?? null);
-  const desc = l.price ? `${formatPrice(l.price)} · ${l.kind === "auction" ? "Açık artırma ilanı" : "Satılık araç"} · arabamabak.com` : "arabamabak.com ilanı";
+  const [l, seo] = await Promise.all([fetchListing(id), getSeo()]);
+  if (!l) return { title: withTemplate(seo, "İlan"), robots: { index: false, follow: false } };
+  // Başlık ve açıklama admin panelindeki şablondan gelir ({marka} {model} {yıl} {il} {başlık} {fiyat}); plaka kullanılmaz.
+  const vars = { marka: l.vehicle.brand, model: l.vehicle.model, yıl: l.vehicle.model_year, il: l.city, başlık: l.title, fiyat: l.price ? formatPrice(l.price) : "" };
+  const title = fillTemplate(seo.listingTitleTemplate, vars) || withTemplate(seo, l.title);
+  const img = photoUrl(l.photos?.[0] ?? null) ?? (seo.ogImage || null);
+  const desc = fillTemplate(seo.listingDescTemplate, vars) || `${l.kind === "auction" ? "Açık artırma ilanı" : "Satılık araç"} · arabamabak.com`;
+  const path = `${l.kind === "auction" ? "/acik-artirma" : "/ilan"}/${l.id}`;
+  const indexable = seo.indexEnabled && l.status === "live";
   return {
-    title,
+    title: { absolute: title },
     description: desc,
-    robots: l.status !== "live" ? { index: false } : undefined,
-    openGraph: { title, description: desc, type: "website", siteName: "arabamabak.com", locale: "tr_TR", ...(img ? { images: [{ url: img }] } : {}) },
+    alternates: { canonical: path },
+    robots: indexable ? undefined : { index: false, follow: false },
+    openGraph: { title, description: desc, type: "website", siteName: seo.siteName, locale: "tr_TR", ...(img ? { images: [{ url: img }] } : {}) },
     twitter: { card: img ? "summary_large_image" : "summary", title, description: desc, ...(img ? { images: [img] } : {}) },
   };
 }

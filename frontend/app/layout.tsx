@@ -4,15 +4,20 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { getTheme } from "@/lib/api/public";
 import { themeVars } from "@/lib/theme";
+import { getSeo, pageMeta, siteBase } from "@/lib/seo";
 
 const inter = Inter({ subsets: ["latin", "latin-ext"], display: "swap" });
 
 // Sekme simgesi admin panelindeki "Görünüm ve logo" ekranından gelir; boşsa tarayıcı varsayılanı kullanılır.
 export async function generateMetadata(): Promise<Metadata> {
-  const theme = await getTheme();
+  const [theme, seo] = await Promise.all([getTheme(), getSeo()]);
+  const base = pageMeta(seo, seo.home.title, seo.home.description || seo.defaultDescription);
   return {
-    title: "arabamabak.com | Araç açık artırma ve ilan",
-    description: "Araç açık artırma ve ilan sitesi",
+    ...base,
+    metadataBase: new URL(siteBase(seo)),
+    ...(seo.googleVerification || seo.bingVerification
+      ? { verification: { ...(seo.googleVerification ? { google: seo.googleVerification } : {}), ...(seo.bingVerification ? { other: { "msvalidate.01": seo.bingVerification } } : {}) } }
+      : {}),
     ...(theme.favicon_url ? { icons: { icon: theme.favicon_url, apple: theme.favicon_url } } : {}),
   };
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import PageShell from "@/components/PageShell";
 import LegalBody from "@/components/LegalBody";
 import { createAnonClient } from "@/lib/supabase/anon";
+import { getSeo, pageMeta } from "@/lib/seo";
 
 export const revalidate = 60;
 
@@ -27,7 +28,8 @@ async function load(kod: string): Promise<Doc | null> {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { kod } = await params;
   const d = await load(kod);
-  return { title: `${d?.title ?? "Yasal metin"} | arabamabak.com` };
+  const seo = await getSeo();
+  return pageMeta(seo, d?.title ?? "Yasal metin", undefined, `/yasal/${kod}`);
 }
 
 export default async function Page({ params }: Props) {
