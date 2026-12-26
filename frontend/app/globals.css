@@ -547,3 +547,5 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 .info-acc details[open] summary::after{content:"−"}
 .info-acc details .lg-body{padding:12px 14px}
 .ftr .col a{background:none;border:0}
+
+.ftr .col a .ftr-ico{width:18px;height:18px;object-fit:contain;vertical-align:-4px;margin-right:6px;border-radius:3px}
