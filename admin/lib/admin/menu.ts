@@ -49,7 +49,7 @@ export const MENU: MenuGroup[] = [
   { title: "Site ayarları", items: [
     { href: "/ayarlar", label: "Ayarlar (ücret, süre, görünürlük)", icon: "⚙️", built: true, area: "settings" },
     { href: "/moduller", label: "Modül anahtarları", icon: "🔌", built: true, area: "settings" },
-    { href: "/gorunum", label: "Görünüm ve logo", icon: "🖌️", built: false, area: "settings" },
+    { href: "/gorunum", label: "Görünüm ve logo", icon: "🖌️", built: true, area: "settings" },
     { href: "/sosyal", label: "Sosyal medya hesapları", icon: "🔗", built: true, area: "general" },
     { href: "/sozlesmeler", label: "Metinler ve sözleşmeler", icon: "📜", built: true, area: "general" },
     { href: "/bilgi-sayfalari", label: "Bilgi sayfaları ve alt bilgi", icon: "ℹ️", built: true, area: "general" },

@@ -3,6 +3,7 @@ export type Theme = {
   header_bg: string; header_text: string; navy: string; live_btn: string; accent: string;
   hero_bg: string; table_head: string; table_head_text: string; page_bg: string; footer_bg: string;
   timer_glow: string; live_color: string; start_color: string; logo_url: string;
+  favicon_url?: string; // 0041 ile eklendi; yoksa tarayıcı varsayılanı
 };
 
 export type AuctionRow = {

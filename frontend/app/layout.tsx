@@ -7,10 +7,15 @@ import { themeVars } from "@/lib/theme";
 
 const inter = Inter({ subsets: ["latin", "latin-ext"], display: "swap" });
 
-export const metadata: Metadata = {
-  title: "arabamabak.com | Araç açık artırma ve ilan",
-  description: "Araç açık artırma ve ilan sitesi",
-};
+// Sekme simgesi admin panelindeki "Görünüm ve logo" ekranından gelir; boşsa tarayıcı varsayılanı kullanılır.
+export async function generateMetadata(): Promise<Metadata> {
+  const theme = await getTheme();
+  return {
+    title: "arabamabak.com | Araç açık artırma ve ilan",
+    description: "Araç açık artırma ve ilan sitesi",
+    ...(theme.favicon_url ? { icons: { icon: theme.favicon_url, apple: theme.favicon_url } } : {}),
+  };
+}
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

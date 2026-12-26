@@ -5,7 +5,7 @@ import type { AuctionRow, ListingRow, Theme } from "./types";
 export const DEFAULT_THEME: Theme = {
   header_bg: "#FFFFFF", header_text: "#111111", navy: "#14295A", live_btn: "#2F4B8F", accent: "#FFE600",
   hero_bg: "#FFF7CF", table_head: "#DCE3F1", table_head_text: "#14295A", page_bg: "#F7F7F5",
-  footer_bg: "#111111", timer_glow: "#FFE600", live_color: "#16A34A", start_color: "#2F5D9B", logo_url: "",
+  footer_bg: "#111111", timer_glow: "#FFE600", live_color: "#16A34A", start_color: "#2F5D9B", logo_url: "", favicon_url: "",
 };
 
 export async function getTheme(): Promise<Theme> {
