@@ -10,17 +10,19 @@ type Day = {
   day: string; listing_fee: number; premium_fee: number; package_fee: number; expertise_fee: number; module_fee: number; refunds: number; adjustments: number;
   ledger_net: number; topup_amount: number; topup_count: number; g_received: number; g_received_n: number; g_refunded: number; g_refunded_n: number;
   g_retained: number; g_retained_n: number; total_net: number;
+  // 0055 uygulanmadan gelmez; yokken 0 sayılır
+  withdraw_fee?: number; withdraw_paid?: number; withdraw_paid_n?: number;
 };
 type Report = {
   from: string; to: string; days: Day[]; totals: Omit<Day, "day">;
-  balances: { wallets_available: number; wallets_held: number; company_revenue: number; provider_clearing: number; guarantee_escrow: number; guarantee_awaiting: number; guarantee_awaiting_n: number; reconcile_problems: number };
+  balances: { wallets_available: number; wallets_held: number; company_revenue: number; provider_clearing: number; guarantee_escrow: number; guarantee_awaiting: number; guarantee_awaiting_n: number; reconcile_problems: number; withdraw_pending?: number; withdraw_pending_n?: number };
   by_city: { city_id: number; city: string; fee: number; g_received: number; g_refunded: number; g_retained: number }[];
 };
 type J = { id: string; seq: number; created_at: string; type: string; description: string | null; ref_kind: string | null; moved: number; company_effect: number; wallet_name: string | null; code: string | null };
 
 const TYPES: Record<string, string> = {
   listing_fee: "Açık artırma ilan ücreti", premium_fee: "Premium ücreti", package_fee: "Paket ücreti", expertise_fee: "Ekspertiz ücreti",
-  capture: "Modül ücreti (satış onayı)", refund: "İade", adjustment: "Elle düzeltme", topup: "Cüzdan yükleme", hold: "Masa blokesi", release: "Bloke çözüldü",
+  capture: "Modül ücreti (satış onayı)", refund: "İade", adjustment: "Elle düzeltme", topup: "Cüzdan yükleme", withdraw_request: "Para iadesi talebi", withdraw_paid: "Para iadesi ödendi", withdraw_return: "Para iadesi geri döndü", hold: "Masa blokesi", release: "Bloke çözüldü",
 };
 
 const PRESETS: { label: string; get: () => [string, string] }[] = [
@@ -52,9 +54,9 @@ export default function FinanceDaily() {
 
   async function exportCsv() {
     if (!rep) return;
-    const head = ["Gün", "Açık artırma ilan ücreti", "Premium", "Paket", "Ekspertiz ücreti", "Modül ücreti", "İadeler", "Düzeltmeler", "Defter net gelir",
+    const head = ["Gün", "Açık artırma ilan ücreti", "Premium", "Paket", "Ekspertiz ücreti", "Modül ücreti", "Ücret iadeleri", "Düzeltmeler", "İade işlem ücreti geliri", "Üye para iadesi ödenen (net)", "Para iadesi adedi", "Defter net gelir",
       "Güvence ücrete sayılan", "TOPLAM NET GELİR", "Cüzdan yükleme", "Yükleme adedi", "Güvence alınan", "Güvence iade edilen"];
-    const rows = [...rep.days].reverse().map((d) => [d.day, d.listing_fee, d.premium_fee, d.package_fee, d.expertise_fee, d.module_fee, d.refunds, d.adjustments,
+    const rows = [...rep.days].reverse().map((d) => [d.day, d.listing_fee, d.premium_fee, d.package_fee, d.expertise_fee, d.module_fee, d.refunds, d.adjustments, d.withdraw_fee ?? 0, d.withdraw_paid ?? 0, d.withdraw_paid_n ?? 0,
       d.ledger_net, d.g_retained, d.total_net, d.topup_amount, d.topup_count, d.g_received, d.g_refunded]);
     await rpc(sb, "finance_log_export", { p_what: "daily", p_from: rep.from, p_to: rep.to, p_rows: rows.length });
     downloadCsv(`gunluk-gelir-${rep.from}-${rep.to}.csv`, toCsv(head, rows));
@@ -85,7 +87,9 @@ export default function FinanceDaily() {
             <div className="card stat"><span>Açık artırma ilan ücreti</span><b className="num">{fmtMoney(t?.listing_fee)}</b></div>
             <div className="card stat"><span>Modül ücreti</span><b className="num">{fmtMoney(t?.module_fee)}</b></div>
             <div className="card stat"><span>Premium + paket</span><b className="num">{fmtMoney((t?.premium_fee ?? 0) + (t?.package_fee ?? 0))}</b></div>
-            <div className="card stat"><span>İadeler</span><b className="num">{fmtMoney(t?.refunds)}</b></div>
+            <div className="card stat"><span>Ücret iadeleri</span><b className="num">{fmtMoney(t?.refunds)}</b><small className="mute">şirket gelirinden yapılan (ekspertiz vb.)</small></div>
+            <div className="card stat"><span>Üye para iadesi (ödenen)</span><b className="num">{fmtMoney(t?.withdraw_paid ?? 0)}</b><small className="mute">{t?.withdraw_paid_n ?? 0} işlem · cüzdandan bankaya, gider değil</small></div>
+            <div className="card stat"><span>İade işlem ücreti</span><b className="num">{fmtMoney(t?.withdraw_fee ?? 0)}</b><small className="mute">gelire dahil</small></div>
             <div className="card stat"><span>Cüzdan yükleme (para girişi)</span><b className="num">{fmtMoney(t?.topup_amount)}</b><small className="mute">{t?.topup_count} işlem</small></div>
             <div className="card stat"><span>Güvence alınan</span><b className="num">{fmtMoney(t?.g_received)}</b><small className="mute">{t?.g_received_n} adet · gelir değil</small></div>
           </section>
@@ -96,6 +100,7 @@ export default function FinanceDaily() {
               <div className="stat"><span>Emanet güvence bedeli</span><b className="num">{fmtMoney(rep.balances.guarantee_escrow)}</b><small className="mute">şirkette duran, araç sahibine ait ya da karar bekleyen</small></div>
               <div className="stat"><span>Henüz yatırılmamış güvence</span><b className="num">{fmtMoney(rep.balances.guarantee_awaiting)}</b><small className="mute">{rep.balances.guarantee_awaiting_n} talep bekliyor</small></div>
               <div className="stat"><span>Üye cüzdanları (kullanılabilir)</span><b className="num">{fmtMoney(rep.balances.wallets_available)}</b></div>
+              <div className="stat"><span>Bekleyen para iadeleri</span><b className="num">{fmtMoney(rep.balances.withdraw_pending ?? 0)}</b><small className="mute">{rep.balances.withdraw_pending_n ?? 0} talep · cüzdandan ayrıldı, ödenmedi</small></div>
               <div className="stat"><span>Bloke edilen</span><b className="num">{fmtMoney(rep.balances.wallets_held)}</b></div>
               <div className="stat"><span>Toplam şirket geliri (defter)</span><b className="num">{fmtMoney(rep.balances.company_revenue)}</b></div>
               <div className={"stat" + (rep.balances.reconcile_problems > 0 ? " warn" : "")}><span>Tutarlılık kontrolü</span>
@@ -106,13 +111,14 @@ export default function FinanceDaily() {
           <section className="card" aria-label="Günlük tablo">
             <h2>Gün gün</h2>
             <div style={{ overflowX: "auto" }}>
-              <table><thead><tr><th>Gün</th><th>Ekspertiz</th><th>Açık art. ilan</th><th>Modül</th><th>Premium+paket</th><th>İade</th><th>Düzeltme</th><th>Güvence (ücrete sayılan)</th><th>TOPLAM NET</th><th>Cüzdan yükleme</th><th>Güvence alınan / iade</th><th /></tr></thead>
+              <table><thead><tr><th>Gün</th><th>Ekspertiz</th><th>Açık art. ilan</th><th>Modül</th><th>Premium+paket</th><th>Ücret iadesi</th><th>Düzeltme</th><th>Üye para iadesi (net) / ücret</th><th>Güvence (ücrete sayılan)</th><th>TOPLAM NET</th><th>Cüzdan yükleme</th><th>Güvence alınan / iade</th><th /></tr></thead>
                 <tbody>
                   {rep.days.map((d) => (
                     <tr key={d.day}>
                       <td><b>{fmtDay(d.day + "T12:00:00+03:00")}</b></td>
                       <td>{fmtMoney(d.expertise_fee)}</td><td>{fmtMoney(d.listing_fee)}</td><td>{fmtMoney(d.module_fee)}</td>
                       <td>{fmtMoney(d.premium_fee + d.package_fee)}</td><td>{fmtMoney(d.refunds)}</td><td>{fmtMoney(d.adjustments)}</td>
+                      <td>{fmtMoney(d.withdraw_paid ?? 0)} / {fmtMoney(d.withdraw_fee ?? 0)}<br /><small className="mute">{d.withdraw_paid_n ?? 0} işlem</small></td>
                       <td>{fmtMoney(d.g_retained)}</td><td><b>{fmtMoney(d.total_net)}</b></td>
                       <td>{fmtMoney(d.topup_amount)}<br /><small className="mute">{d.topup_count} işlem</small></td>
                       <td>{fmtMoney(d.g_received)} / {fmtMoney(d.g_refunded)}</td>
