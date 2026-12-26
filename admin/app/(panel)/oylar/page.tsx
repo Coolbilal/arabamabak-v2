@@ -19,8 +19,8 @@ const LIMIT = 25;
 type Act = { kind: "cancel" | "voters"; item: Item };
 
 export default function VotesPage() {
-  const { sb, can } = useAdmin();
-  const canEdit = can("free_listing", "edit");
+  const { sb, hasAct } = useAdmin();
+  const canOffer = hasAct("free_listing.vote.send_offer"); const canRemind = hasAct("free_listing.vote.remind"); const canCancel = hasAct("free_listing.vote.cancel"); const canVoters = hasAct("free_listing.vote.voters");
   const [tab, setTab] = useState("notified");
   const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
@@ -123,16 +123,16 @@ export default function VotesPage() {
                     </td>
                     <td className="c-act">
                       <div className="qacts">
-                        {canEdit && i.tab === "ready" && (
+                        {canOffer && i.tab === "ready" && (
                           <button type="button" className="qb qb-g" disabled={rowBusy === i.id} onClick={() => run(i, "admin_vote_send_offer", "Teklif ilan sahibine gönderildi.")}>📨 Teklif gönder</button>
                         )}
-                        {canEdit && waiting && (
-                          <>
-                            <button type="button" className="qb qb-n" disabled={rowBusy === i.id} onClick={() => run(i, "admin_vote_remind", "Hatırlatma gönderildi.")}>🔔 Hatırlat</button>
-                            <button type="button" className="qb qb-r" onClick={() => setAct({ kind: "cancel", item: i })}>İptal</button>
-                          </>
+                        {canRemind && waiting && (
+                          <button type="button" className="qb qb-n" disabled={rowBusy === i.id} onClick={() => run(i, "admin_vote_remind", "Hatırlatma gönderildi.")}>🔔 Hatırlat</button>
                         )}
-                        {canEdit && <button type="button" className="qb qb-o" onClick={() => showVoters(i)}>Oy verenler</button>}
+                        {canCancel && waiting && (
+                          <button type="button" className="qb qb-r" onClick={() => setAct({ kind: "cancel", item: i })}>İptal</button>
+                        )}
+                        {canVoters && <button type="button" className="qb qb-o" onClick={() => showVoters(i)}>Oy verenler</button>}
                         <Link className="qb qb-o qb-open" href={`/ilanlar/${i.id}`} aria-label="İlanı aç">Aç ↗</Link>
                       </div>
                     </td>

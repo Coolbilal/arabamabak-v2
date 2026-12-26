@@ -61,8 +61,8 @@ const EXT: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "
 const publicUrl = (path: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/site-assets/${path}`;
 
 export default function Gorunum() {
-  const { sb, can } = useAdmin();
-  const canEdit = can("settings", "edit");
+  const { sb, hasAct } = useAdmin();
+  const canEdit = hasAct("settings.theme.edit");
   const [saved, setSaved] = useState<Theme | null>(null);
   const [defs, setDefs] = useState<Theme>({});
   const [draft, setDraft] = useState<Theme>({});

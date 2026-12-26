@@ -57,23 +57,24 @@ export type ActItem = { id: string; status: string; kind: string; needs_slot: bo
 
 // Yetki ilanın türüne göre aranır: açık artırma ilanı → 'auction', ücretsiz ilan → 'free_listing'.
 export const listingArea = (kind: string) => (kind === "auction" ? "auction" : "free_listing");
+// Düğme düğme yetki: onay, ret ve kaldırma ayrı kutucuk (anahtarlar ilan türüne göre).
+export const listingAct = (kind: string, what: "approve" | "reject" | "remove" | "view_plate") => `${listingArea(kind)}.listing.${what}`;
 
 export function RowActions({ it, onAct, withOpen = true }: { it: ActItem; onAct: (k: DlgKind) => void; withOpen?: boolean }) {
-  const { can } = useAdmin();
-  const area = listingArea(it.kind);
+  const { hasAct } = useAdmin();
   const pend = it.status === "pending_approval";
   return (
     <div className="qacts">
-      {pend && can(area, "approve") && (
-        <>
-          <button type="button" className="qb qb-g" onClick={() => onAct("approve")} title="İlanı onayla ve yayına al">✔ Onayla</button>
-          <button type="button" className="qb qb-r" onClick={() => onAct("reject")} title="İlanı reddet">✖ Reddet</button>
-        </>
+      {pend && hasAct(listingAct(it.kind, "approve")) && (
+        <button type="button" className="qb qb-g" onClick={() => onAct("approve")} title="İlanı onayla ve yayına al">✔ Onayla</button>
       )}
-      {it.needs_slot && it.kind === "auction" && can("auction", "edit") && (
+      {pend && hasAct(listingAct(it.kind, "reject")) && (
+        <button type="button" className="qb qb-r" onClick={() => onAct("reject")} title="İlanı reddet">✖ Reddet</button>
+      )}
+      {it.needs_slot && it.kind === "auction" && hasAct("auction.slot.assign") && (
         <button type="button" className="qb qb-n" onClick={() => onAct("slot")} title="Açık artırma için slot ata">🗓 Slot ata</button>
       )}
-      {it.kind === "free" && ["live", "passive"].includes(it.status) && can("free_listing", "edit") && (
+      {it.kind === "free" && ["live", "passive"].includes(it.status) && hasAct("free_listing.listing.remove") && (
         <button type="button" className="qb qb-o" onClick={() => onAct("remove")} title="Ücretsiz ilanı yayından kaldır">Kaldır</button>
       )}
       {withOpen && <Link className="qb qb-o qb-open" href={`/ilanlar/${it.id}`} title="Tam sayfada aç" aria-label="Tam sayfada aç">Aç ↗</Link>}

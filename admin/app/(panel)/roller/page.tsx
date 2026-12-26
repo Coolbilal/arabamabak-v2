@@ -9,10 +9,32 @@ type Act = { key: string; area: string; group: string; label: string; min_level:
 type Edit = { id: string | null; name: string; description: string; perms: Record<string, string>; actions: string[] };
 
 // Bu alanlarda yetki düğme düğme (kutucuk) verilir; diğer alanlarda eski seviye seçimi sürer.
-const ACTION_AREAS = ["expertise", "dealer", "finance"];
+const ACTION_AREAS = ["expertise", "dealer", "finance", "auction", "free_listing", "settings"];
 
 // Hazır şablonlar: yalnızca kutucukları doldurur, kaydetmeden önce değiştirilebilir.
 const PRESETS: { name: string; desc: string; perms: Record<string, string>; actions: string[] }[] = [
+  { name: "Açık artırma onay sorumlusu", desc: "Açık artırma ilan başvurularını onaylar/reddeder, plakayı görür (kayda geçer). Slot ve ayar yapmaz.",
+    perms: { auction: "view" }, actions: ["auction.listing.approve", "auction.listing.reject", "auction.listing.view_plate"] },
+  { name: "Slot yöneticisi", desc: "Slot oluşturur, kapasiteyi değiştirir, slot kuralı yönetir, ilana slot atar, açık artırmanın slotunu değiştirir.",
+    perms: { auction: "view" }, actions: ["auction.slot.create", "auction.slot.edit", "auction.slot.rule", "auction.slot.assign", "auction.slot.change"] },
+  { name: "Açık artırma askı ve satış kararı", desc: "Askıdaki üyelerin bekleyen satışına karar verir, askıdaki satıcının açık artırmasını iptal eder. Süper yöneticiye yakın güven gerektirir.",
+    perms: { auction: "view" }, actions: ["auction.sale.decide", "auction.live.cancel"] },
+  { name: "Ücretsiz ilan moderatörü", desc: "Ücretsiz ilanı onaylar, reddeder, kaldırır; oy teklifini gönderir, hatırlatır, iptal eder; oy verenleri görür.",
+    perms: { free_listing: "view" },
+    actions: ["free_listing.listing.approve", "free_listing.listing.reject", "free_listing.listing.remove", "free_listing.vote.send_offer", "free_listing.vote.remind", "free_listing.vote.cancel", "free_listing.vote.voters"] },
+  { name: "Katalog editörü", desc: "Marka, model, alt model, donanım ve donanım şablonlarını yönetir; CSV ile toplu yükler.",
+    perms: { settings: "view" },
+    actions: ["catalog.brand.save", "catalog.model.save", "catalog.sub_model.save", "catalog.sub_model.import", "catalog.feature.save", "catalog.template.save", "catalog.template.import"] },
+  { name: "Katalog editörü (toplu yüklemesiz)", desc: "Katalogu tek tek düzenler; CSV ile toplu yükleme yapamaz.",
+    perms: { settings: "view" },
+    actions: ["catalog.brand.save", "catalog.model.save", "catalog.sub_model.save", "catalog.feature.save", "catalog.template.save"] },
+  { name: "Görünüm sorumlusu", desc: "Renk, logo, favicon ve menü simgesini değiştirir. Başka ayara dokunmaz.",
+    perms: { settings: "view" }, actions: ["settings.theme.edit"] },
+  { name: "Ayar ve modül yöneticisi", desc: "Modül anahtarları, paketler, genel ayarlar, açık artırma ve ücretsiz ilan ayarları. Gizli anahtar (EİDS, sağlayıcı) girmez.",
+    perms: { settings: "view", auction: "view", free_listing: "view" },
+    actions: ["settings.module.set", "settings.package.save", "settings.general.edit", "auction.settings.edit", "auction.vehicle_type.flags", "free_listing.settings.edit"] },
+  { name: "Gizli anahtar sorumlusu", desc: "EİDS ve e-posta/SMS sağlayıcı anahtarlarını girer/siler. Yüksek güven gerektirir.",
+    perms: { settings: "view" }, actions: ["settings.eids.secret", "settings.eids.message", "settings.provider.secret"] },
   { name: "Ekspertiz il yöneticisi", desc: "Talepleri onaylar, vale/bayi atar, başvuruları onaylar, mesajlaşır. Ayar yapmaz.",
     perms: { expertise: "view", dealer: "view" },
     actions: ["expertise.request.approve", "expertise.request.assign_valet", "expertise.request.assign_dealer", "expertise.request.complete", "expertise.request.cancel",
@@ -134,7 +156,7 @@ export default function Roles() {
                       {items.map((i) => (
                         <label key={i.key} className="row" style={{ gap: 6, padding: "2px 0" }}>
                           <input type="checkbox" checked={edit.actions.includes(i.key)} onChange={(e) => toggle(i.key, e.target.checked)} />
-                          <span>{i.label}{i.city_aware ? <small className="mute"> · ile göre sınırlanır</small> : <small className="mute"> · tüm iller</small>}</span>
+                          <span>{i.label}{i.city_aware ? <small className="mute"> · ile göre sınırlanır</small> : ["expertise", "dealer", "finance"].includes(a.key) ? <small className="mute"> · tüm iller</small> : null}</span>
                         </label>))}
                     </fieldset>);
                 })}
@@ -152,7 +174,7 @@ export default function Roles() {
               <td>{r.is_super ? "Tüm alanlarda tam yetki" : (others.length === 0 && r.actions.length === 0 && !ACTION_AREAS.some((a) => r.permissions[a])) ? "Yetki yok" : (
                 <>{others.join(" · ")}
                   {r.actions.length > 0 && <details><summary>Ekspertiz / bayi / finans: {r.actions.length} kutucuk</summary><ul style={{ margin: "4px 0 0 16px" }}>{r.actions.map((k) => <li key={k}>{label[k] ?? k}</li>)}</ul></details>}
-                  {r.actions.length === 0 && ACTION_AREAS.some((a) => r.permissions[a]) && <span> · Ekspertiz/bayi/finans: yalnızca görür</span>}</>)}</td>
+                  {r.actions.length === 0 && ACTION_AREAS.some((a) => r.permissions[a]) && <span> · Kutucuklu alanlar: yalnızca görür</span>}</>)}</td>
               <td>{r.staff_count}</td>
               <td>{!r.is_super && <div className="row">
                 <button type="button" className="btn btn-o" onClick={() => setEdit({ id: r.id, name: r.name, description: r.description ?? "", perms: r.permissions, actions: r.actions })}>Düzenle</button>

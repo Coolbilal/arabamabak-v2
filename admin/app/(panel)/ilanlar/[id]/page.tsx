@@ -9,12 +9,12 @@ import {
   fmtDateTime, fmtDay, fmtMoney, fmtNum, fmtTime, photoUrl, yesNo,
 } from "@/lib/admin/format";
 import { Badge, Empty, Loading, Msg, PageHead } from "@/components/ui";
-import { Checklist, ListingDialogs, buildChecks, listingArea, type Detail } from "@/components/listing-shared";
+import { Checklist, ListingDialogs, buildChecks, listingAct, type Detail } from "@/components/listing-shared";
 
 
 export default function ListingDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { sb, can } = useAdmin();
+  const { sb, hasAct } = useAdmin();
   const [d, setD] = useState<Detail | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
@@ -86,7 +86,7 @@ export default function ListingDetailPage() {
               <div><dt>Takas</dt><dd>{yesNo(v.swap_ok as boolean | null)}</dd></div>
               <div><dt>İlk sahibinden</dt><dd>{yesNo(v.first_owner as boolean | null)}</dd></div>
               <div><dt>Konum</dt><dd>{[d.city, d.district].filter(Boolean).join(" / ") || "-"}</dd></div>
-              <div><dt>Plaka (yalnızca yönetim)</dt><dd>{d.plate ? <code>{d.plate}</code> : "-"}</dd></div>
+              <div><dt>Plaka (yalnızca yönetim)</dt><dd>{d.plate ? <code>{d.plate}</code> : hasAct(listingAct(d.kind, "view_plate")) ? "-" : <span className="mute">Plakayı görme yetkin yok</span>}</dd></div>
             </dl>
           </section>
 
@@ -143,15 +143,15 @@ export default function ListingDetailPage() {
           <section className="card">
             <h2>İşlemler</h2>
             <div className="actions">
-              {d.status === "pending_approval" && can(listingArea(d.kind), "approve") && (
-                <>
-                  <button type="button" className="btn btn-g" onClick={() => setDlg("approve")}>✔ Onayla ve yayına al</button>
-                  <button type="button" className="btn btn-d" onClick={() => setDlg("reject")}>✖ Reddet</button>
-                </>
+              {d.status === "pending_approval" && hasAct(listingAct(d.kind, "approve")) && (
+                <button type="button" className="btn btn-g" onClick={() => setDlg("approve")}>✔ Onayla ve yayına al</button>
               )}
-              {d.status === "pending_approval" && !can(listingArea(d.kind), "approve") && <Msg kind="info">Onay yetkin yok; yalnızca görüntüleyebilirsin.</Msg>}
-              {d.needs_slot && can("auction", "edit") && <button type="button" className="btn btn-p" onClick={() => setDlg("slot")}>🗓️ Slot ata</button>}
-              {d.kind === "free" && !["removed", "sold", "rejected", "draft"].includes(d.status) && can("free_listing", "edit") && (
+              {d.status === "pending_approval" && hasAct(listingAct(d.kind, "reject")) && (
+                <button type="button" className="btn btn-d" onClick={() => setDlg("reject")}>✖ Reddet</button>
+              )}
+              {d.status === "pending_approval" && !hasAct(listingAct(d.kind, "approve")) && !hasAct(listingAct(d.kind, "reject")) && <Msg kind="info">Onay ve ret yetkin yok; yalnızca görüntüleyebilirsin.</Msg>}
+              {d.needs_slot && hasAct("auction.slot.assign") && <button type="button" className="btn btn-p" onClick={() => setDlg("slot")}>🗓️ Slot ata</button>}
+              {d.kind === "free" && !["removed", "sold", "rejected", "draft"].includes(d.status) && hasAct("free_listing.listing.remove") && (
                 <button type="button" className="btn btn-o" onClick={() => setDlg("remove")}>Yayından kaldır</button>
               )}
               {d.kind === "auction" && ["live", "passive"].includes(d.status) && (

@@ -23,14 +23,14 @@ export type Me = {
 
 // Her alanın hangi ekranları kapsadığı roller ekranında gösterilir ("desc"), böylece yetki verirken neyi verdiği anlaşılır.
 export const AREAS: { key: string; label: string; desc: string }[] = [
-  { key: "auction", label: "Açık artırma", desc: "Açık artırma ilan başvuru onay, açık artırma canlı takip, slot ve slot kuralları. Onaylar: ilanı onaylar/reddeder, slot atar." },
-  { key: "free_listing", label: "Ücretsiz ilanlar ve oylar", desc: "Ücretsiz ilanlar ve açık artırmaya çıkar oyları. Düzenler: ilanı kaldırır, oy teklifini gönderir/hatırlatır/iptal eder, oy verenleri görür." },
+  { key: "auction", label: "Açık artırma", desc: "Açık artırma ilan başvuru onay, açık artırma canlı takip, slot ve slot kuralları. Yetki düğme düğme verilir (aşağıdaki kutucuklar): onay, ret, plaka, slotlar, askı ve satış kararları, sınıf izinleri, açık artırma ayarları. İl sınırı yok." },
+  { key: "free_listing", label: "Ücretsiz ilanlar ve oylar", desc: "Ücretsiz ilanlar ve açık artırmaya çıkar oyları. Yetki düğme düğme verilir (aşağıdaki kutucuklar): onay, ret, kaldırma, plaka, oy teklifi gönderme, hatırlatma, iptal, oy verenleri görme, ücretsiz ilan ayarları. İl sınırı yok." },
   { key: "expertise", label: "Ekspertiz", desc: "Ekspertiz talepleri, Valeler, ekspertiz ayarları ve mesajlar. Bu alanda yetki düğme düğme verilir (aşağıdaki kutucuklar); il sınırı Personel ekranından kişiye verilir." },
   { key: "dealer", label: "Bayi", desc: "Bayiler ekranı ve anlaşmalı firmalar. Düğme düğme yetki verilir (aşağıdaki kutucuklar); il sınırı Personel ekranından verilir." },
   { key: "finance", label: "Finans", desc: "Günlük gelir ve para trafiği, güvence bedelleri ve dekontlar, finans denetim kaydı, cüzdan düzeltme. Düğme düğme yetki verilir (aşağıdaki kutucuklar)." },
   { key: "content", label: "İçerik ve duyurular", desc: "Sayfalar, duyurular, reklam alanı, şikayet ve öneriler." },
   { key: "users", label: "Üyeler", desc: "Üye hesapları, kurumsal başvurular ve belgeler." },
-  { key: "settings", label: "Ayarlar", desc: "Ücret, süre, eşik ayarları, modüller, katalog, donanım, görünüm, sosyal medya, EİDS." },
+  { key: "settings", label: "Ayarlar", desc: "Marka, model, alt model, donanım ve şablonlar; modül anahtarları, paketler, EİDS, görünüm ve logo, bildirim sağlayıcı anahtarları, genel ayarlar. Yetki düğme düğme verilir (aşağıdaki kutucuklar). İl sınırı yok." },
   { key: "ads", label: "Reklamlar", desc: "Reklam alanları ekranı. Görür: reklamları ve tıklama sayılarını görür. Düzenler: reklam ekler/düzenler/açıp kapatır, görsel yükler, alanı açıp kapatır." },
   { key: "general", label: "Genel (kayıtlar, işler)", desc: "Denetim kaydı ve zamanlanmış işler." },
 ];

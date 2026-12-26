@@ -11,19 +11,19 @@ type Slot = { id: string; starts_at: string; ends_at: string; capacity: number; 
 type Rule = { id: string; priority: number; entry_from: string; entry_to: string; day_offset: number; target_from: string; target_to: string; is_active: boolean };
 
 export default function SlotsPage() {
-  const { can } = useAdmin();
+  const { hasAct } = useAdmin();
   const [tab, setTab] = useState("calendar");
   return (
     <>
       <PageHead title="Slot ve slot kuralları" sub="Açık artırmalar slotların başında başlar, bitişinde biter. Her slotun kapasitesi vardır." />
       <Tabs items={[{ key: "calendar", label: "Slot takvimi" }, { key: "rules", label: "Slot kuralları" }]} value={tab} onChange={setTab} />
-      {tab === "calendar" ? <Calendar canEdit={can("auction", "edit")} /> : <Rules canEdit={can("auction", "edit")} />}
+      {tab === "calendar" ? <Calendar canCreate={hasAct("auction.slot.create")} canEdit={hasAct("auction.slot.edit")} /> : <Rules canEdit={hasAct("auction.slot.rule")} />}
     </>
   );
 }
 
 // ---------------- Takvim ----------------
-function Calendar({ canEdit }: { canEdit: boolean }) {
+function Calendar({ canEdit, canCreate }: { canEdit: boolean; canCreate: boolean }) {
   const { sb } = useAdmin();
   const [from, setFrom] = useState(istDate());
   const [span, setSpan] = useState(7);
@@ -51,7 +51,7 @@ function Calendar({ canEdit }: { canEdit: boolean }) {
         <label className="fld"><span>Gün sayısı</span>
           <select value={span} onChange={(e) => setSpan(Number(e.target.value))}><option value={7}>7 gün</option><option value={14}>14 gün</option><option value={30}>30 gün</option></select></label>
         <button type="button" className="btn btn-o" style={{ alignSelf: "flex-end" }} onClick={() => setFrom(istDate())}>Bugün</button>
-        {canEdit && <button type="button" className="btn btn-p" style={{ alignSelf: "flex-end" }} onClick={() => setCreating(true)}>+ Slot oluştur</button>}
+        {canCreate && <button type="button" className="btn btn-p" style={{ alignSelf: "flex-end" }} onClick={() => setCreating(true)}>+ Slot oluştur</button>}
       </div>
       {ok && <Msg kind="ok">{ok}</Msg>}
       {err && <Msg kind="err">{err}</Msg>}
@@ -63,7 +63,7 @@ function Calendar({ canEdit }: { canEdit: boolean }) {
             <span><i style={{ background: "#FFF1F0", borderColor: "#F1B9B4" }} />Dolu</span><span><i style={{ background: "#F1F2F5", borderStyle: "dashed" }} />Kapalı</span>
             <span style={{ marginLeft: "auto" }}>Toplam kapasite {total} · dolu {used}</span>
           </div>
-          {slots.length === 0 && <Empty>Bu aralıkta slot yok. {canEdit ? "“Slot oluştur” ile ekleyebilirsiniz." : ""}</Empty>}
+          {slots.length === 0 && <Empty>Bu aralıkta slot yok. {canCreate ? "“Slot oluştur” ile ekleyebilirsiniz." : ""}</Empty>}
           {days.map((day) => {
             const ds = slots.filter((s) => dayKey(s.starts_at) === day);
             if (ds.length === 0) return null;

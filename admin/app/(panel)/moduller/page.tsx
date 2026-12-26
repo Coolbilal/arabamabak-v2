@@ -11,7 +11,7 @@ const NAMES: Record<string, string> = {
 };
 
 export default function Modules() {
-  const { sb, can } = useAdmin();
+  const { sb, hasAct } = useAdmin();
   const [rows, setRows] = useState<M[] | null>(null);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const load = useCallback(async () => {
@@ -38,7 +38,7 @@ export default function Modules() {
           <tr key={m.module}>
             <td><strong>{NAMES[m.module] ?? m.module}</strong><br /><small className="mute">{m.description}</small></td>
             <td><span className={"tag " + (m.enabled ? "on" : "off")}>{m.enabled ? "Açık" : "Kapalı"}</span></td>
-            <td><button type="button" className="btn btn-o" disabled={!can("settings", "edit")} onClick={() => toggle(m)}>{m.enabled ? "Kapat" : "Aç"}</button></td>
+            <td><button type="button" className="btn btn-o" disabled={!hasAct("settings.module.set")} onClick={() => toggle(m)}>{m.enabled ? "Kapat" : "Aç"}</button></td>
           </tr>
         ))}
       </tbody></table></div>

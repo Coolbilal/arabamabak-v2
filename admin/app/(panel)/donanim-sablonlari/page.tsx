@@ -41,8 +41,8 @@ function download(name: string, text: string) {
 }
 
 export default function FeatureTemplatesPage() {
-  const { sb, can } = useAdmin();
-  const canEdit = can("settings", "edit");
+  const { sb, hasAct } = useAdmin();
+  const canEdit = hasAct("catalog.template.save"); const canImport = hasAct("catalog.template.import");
   const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
   const [offset, setOffset] = useState(0);
@@ -91,7 +91,7 @@ export default function FeatureTemplatesPage() {
         {q && <button type="button" className="btn btn-o" onClick={() => { setQInput(""); setQ(""); setOffset(0); }}>Aramayı temizle</button>}
         <span style={{ flex: 1 }} />
         <button type="button" className="btn btn-o" onClick={exportCsv}>CSV indir</button>
-        {canEdit && <button type="button" className="btn btn-o" onClick={() => setCsvOpen(true)}>CSV yükle</button>}
+        {canImport && <button type="button" className="btn btn-o" onClick={() => setCsvOpen(true)}>CSV yükle</button>}
         {canEdit && <button type="button" className="btn btn-p" onClick={() => setEdit({ id: null })}>+ Şablon ekle</button>}
       </form>
       {ok && <Msg kind="ok">{ok}</Msg>}

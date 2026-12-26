@@ -181,7 +181,7 @@ export default function MembersPage() {
 }
 
 function MemberDetail({ id, onDialog }: { id: string; onDialog: (d: Dlg) => void }) {
-  const { sb, can } = useAdmin();
+  const { sb, can, hasAct } = useAdmin();
   const [d, setD] = useState<Detail | null>(null);
   const [hist, setHist] = useState<Hist[]>([]);
   const [items, setItems] = useState<OpenItems | null>(null);
@@ -195,7 +195,7 @@ function MemberDetail({ id, onDialog }: { id: string; onDialog: (d: Dlg) => void
   if (!d) return <Loading />;
   const p = d.profile;
   const open = hist.find((h) => !h.released_at);
-  const canApprove = can("users", "approve"); const canAuction = can("auction", "approve");
+  const canApprove = can("users", "approve"); const canDecide = hasAct("auction.sale.decide"); const canCancelAuction = hasAct("auction.live.cancel");
   const ROLE: Record<string, string> = { seller: "Satıcı", last_bidder: "Son teklif sahibi", seated: "Masada" };
   const AST: Record<string, string> = { scheduled: "Başlamadı", live: "Canlı", awaiting_owner: "Satış kararı bekliyor" };
   return (
@@ -217,9 +217,9 @@ function MemberDetail({ id, onDialog }: { id: string; onDialog: (d: Dlg) => void
                     <td>{AST[a.status] ?? a.status}{a.held && <><br /><Badge tone="orange">Admin kararı bekliyor</Badge></>}</td>
                     <td className="num">{fmtMoney(a.current_price)}</td><td>{fmtDateTime(a.ends_at)}</td>
                     <td><div className="qacts">
-                      {canAuction && a.role === "seller" && (a.status === "scheduled" || a.status === "live") && <button type="button" className="qb qb-r" onClick={() => onDialog({ t: "cancel", auction: a.id, code: a.code })}>İptal et</button>}
-                      {canAuction && a.held && <button type="button" className="qb qb-g" onClick={() => onDialog({ t: "approve", auction: a.id, code: a.code })}>Satışı onayla</button>}
-                      {canAuction && a.held && <button type="button" className="qb qb-r" onClick={() => onDialog({ t: "reject", auction: a.id, code: a.code })}>Satışı reddet</button>}
+                      {canCancelAuction && a.role === "seller" && (a.status === "scheduled" || a.status === "live") && <button type="button" className="qb qb-r" onClick={() => onDialog({ t: "cancel", auction: a.id, code: a.code })}>İptal et</button>}
+                      {canDecide && a.held && <button type="button" className="qb qb-g" onClick={() => onDialog({ t: "approve", auction: a.id, code: a.code })}>Satışı onayla</button>}
+                      {canDecide && a.held && <button type="button" className="qb qb-r" onClick={() => onDialog({ t: "reject", auction: a.id, code: a.code })}>Satışı reddet</button>}
                     </div></td></tr>))}</tbody></table>
               <p className="mute" style={{ margin: "4px 0 8px" }}>Yeni teklif ve masaya oturma kapalı. Canlı açık artırma, sen iptal etmedikçe bitene kadar sürer; bittikten sonra satış senin kararını bekler.</p>
             </>)}

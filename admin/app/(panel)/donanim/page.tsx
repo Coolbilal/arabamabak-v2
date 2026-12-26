@@ -10,8 +10,8 @@ type Group = { id: number; name: string; sort_order: number; is_active: boolean;
 type Edit = { kind: "group"; group: Group | null } | { kind: "item"; group: Group; item: Item | null };
 
 export default function FeaturesPage() {
-  const { sb, can } = useAdmin();
-  const canEdit = can("settings", "edit");
+  const { sb, hasAct } = useAdmin();
+  const canEdit = hasAct("catalog.feature.save");
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [types, setTypes] = useState<VType[]>([]);
   const [q, setQ] = useState("");

@@ -9,7 +9,7 @@ import { Badge, Loading, Msg } from "@/components/ui";
 import { Checklist, RowActions, buildChecks, type ActItem, type Detail, type DlgKind } from "@/components/listing-shared";
 
 export default function ListingExpand({ id, ver, item, onAct }: { id: string; ver: number; item: ActItem; onAct: (k: DlgKind) => void }) {
-  const { sb } = useAdmin();
+  const { sb, hasAct } = useAdmin();
   const [d, setD] = useState<Detail | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [sel, setSel] = useState(0);
@@ -63,7 +63,7 @@ export default function ListingExpand({ id, ver, item, onAct }: { id: string; ve
           <div><dt>Renk · Motor</dt><dd>{(v.color as string) || "-"} · {(v.engine as string) || "-"}</dd></div>
           <div><dt>Tramer</dt><dd>{TRAMER[v.tramer_status as string] ?? "-"}{v.tramer_amount ? ` · ${fmtMoney(v.tramer_amount as number)}` : ""}</dd></div>
           <div><dt>Garanti · Takas</dt><dd>{yesNo(v.warranty as boolean | null)} · {yesNo(v.swap_ok as boolean | null)}</dd></div>
-          <div><dt>Plaka (yönetim)</dt><dd>{d.plate ? <code>{d.plate}</code> : "-"}{v.plate_verified ? " ✔" : ""}</dd></div>
+          <div><dt>Plaka (yönetim)</dt><dd>{d.plate ? <code>{d.plate}</code> : hasAct(`${d.kind === "auction" ? "auction" : "free_listing"}.listing.view_plate`) ? "-" : <span className="mute">Yetkin yok</span>}{v.plate_verified ? " ✔" : ""}</dd></div>
         </dl>
         <h3>Boya durumu</h3>
         {known === 0 ? <small className="mute">Girilmemiş</small> : marked.length === 0 ? <Badge tone="green">Tamamı orijinal</Badge> : (

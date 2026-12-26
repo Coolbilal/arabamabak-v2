@@ -30,8 +30,8 @@ function parseCsv(text: string): { rows: Row[]; lineNos: number[]; skipped: numb
 }
 
 export default function CatalogPage() {
-  const { sb, can } = useAdmin();
-  const canEdit = can("settings", "edit");
+  const { sb, hasAct } = useAdmin();
+  const canBrand = hasAct("catalog.brand.save"); const canModel = hasAct("catalog.model.save"); const canSub = hasAct("catalog.sub_model.save"); const canSubImport = hasAct("catalog.sub_model.import");
   const [tab, setTab] = useState<"brands" | "models" | "subs">("brands");
   const [types, setTypes] = useState<VType[]>([]);
   const [brands, setBrands] = useState<Brand[] | null>(null);
@@ -129,10 +129,10 @@ export default function CatalogPage() {
           </select>
         )}
         <span style={{ flex: 1 }} />
-        {canEdit && tab === "brands" && <button type="button" className="btn btn-p" onClick={() => setEdit({ kind: "brand", item: null })}>+ Marka ekle</button>}
-        {canEdit && tab === "models" && brandId && <button type="button" className="btn btn-p" onClick={() => setEdit({ kind: "model", item: null })}>+ Model ekle</button>}
-        {canEdit && tab === "subs" && modelId && <button type="button" className="btn btn-p" onClick={() => setEdit({ kind: "sub", item: null })}>+ Alt model ekle</button>}
-        {canEdit && tab === "subs" && <button type="button" className="btn btn-o" onClick={() => setCsvOpen(true)}>CSV yükle</button>}
+        {canBrand && tab === "brands" && <button type="button" className="btn btn-p" onClick={() => setEdit({ kind: "brand", item: null })}>+ Marka ekle</button>}
+        {canModel && tab === "models" && brandId && <button type="button" className="btn btn-p" onClick={() => setEdit({ kind: "model", item: null })}>+ Model ekle</button>}
+        {canSub && tab === "subs" && modelId && <button type="button" className="btn btn-p" onClick={() => setEdit({ kind: "sub", item: null })}>+ Alt model ekle</button>}
+        {canSubImport && tab === "subs" && <button type="button" className="btn btn-o" onClick={() => setCsvOpen(true)}>CSV yükle</button>}
       </div>
       {ok && <Msg kind="ok">{ok}</Msg>}
       {err && <Msg kind="err">{err}</Msg>}
@@ -156,8 +156,8 @@ export default function CatalogPage() {
                       <td className="c-act">
                         <div className="qacts">
                           <button type="button" className="qb qb-n" onClick={() => { setBrandId(b.id); setTab("models"); setQ(""); }}>Modeller</button>
-                          {canEdit && <button type="button" className="qb qb-o" onClick={() => setEdit({ kind: "brand", item: b })}>Düzenle</button>}
-                          {canEdit && <button type="button" className={"qb " + (b.is_active ? "qb-r" : "qb-g")} onClick={() => toggleBrand(b)}>{b.is_active ? "Pasife al" : "Aktif et"}</button>}
+                          {canBrand && <button type="button" className="qb qb-o" onClick={() => setEdit({ kind: "brand", item: b })}>Düzenle</button>}
+                          {canBrand && <button type="button" className={"qb " + (b.is_active ? "qb-r" : "qb-g")} onClick={() => toggleBrand(b)}>{b.is_active ? "Pasife al" : "Aktif et"}</button>}
                         </div>
                       </td>
                     </tr>
@@ -189,8 +189,8 @@ export default function CatalogPage() {
                       <td className="c-act">
                         <div className="qacts">
                           <button type="button" className="qb qb-n" onClick={() => { setModelId(m.id); setTab("subs"); setQ(""); }}>Alt modeller</button>
-                          {canEdit && <button type="button" className="qb qb-o" onClick={() => setEdit({ kind: "model", item: m })}>Düzenle</button>}
-                          {canEdit && <button type="button" className={"qb " + (m.is_active ? "qb-r" : "qb-g")} onClick={() => toggleModel(m)}>{m.is_active ? "Pasife al" : "Aktif et"}</button>}
+                          {canModel && <button type="button" className="qb qb-o" onClick={() => setEdit({ kind: "model", item: m })}>Düzenle</button>}
+                          {canModel && <button type="button" className={"qb " + (m.is_active ? "qb-r" : "qb-g")} onClick={() => toggleModel(m)}>{m.is_active ? "Pasife al" : "Aktif et"}</button>}
                         </div>
                       </td>
                     </tr>
@@ -218,7 +218,7 @@ export default function CatalogPage() {
                       <td><b>{s.name}</b></td>
                       <td className="c-st">{s.is_active ? <Badge tone="green">Aktif</Badge> : <Badge tone="gray">Pasif</Badge>}</td>
                       <td className="c-act">
-                        {canEdit && (
+                        {canSub && (
                           <div className="qacts">
                             <button type="button" className="qb qb-o" onClick={() => setEdit({ kind: "sub", item: s })}>Düzenle</button>
                             <button type="button" className={"qb " + (s.is_active ? "qb-n" : "qb-g")} onClick={() => toggleSub(s)}>{s.is_active ? "Pasife al" : "Aktif et"}</button>
