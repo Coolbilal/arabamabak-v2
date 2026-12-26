@@ -24,4 +24,4 @@ main { max-width: 760px; margin: 0 auto; padding: 14px; display: grid; gap: 12px
 .kv { display: grid; gap: 6px; margin: 0; } .kv div { display: grid; grid-template-columns: 110px 1fr; gap: 8px; } .kv dt { color: #5d6272; } .kv dd { margin: 0; font-weight: 600; }
 a { color: var(--navy); }
 
-.login-logo{text-align:center;margin:0 0 12px}.login-logo img{max-height:64px;max-width:240px;width:auto;height:auto;object-fit:contain}
+.login-logo{text-align:center;margin:0 0 18px}.login-logo img{max-height:120px;max-width:100%;width:auto;height:auto;object-fit:contain}

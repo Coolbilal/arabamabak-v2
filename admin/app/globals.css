@@ -306,4 +306,4 @@ a.statlink{text-decoration:none;color:inherit}a.statlink:hover{border-color:var(
 .ck-pv-b{display:flex;gap:8px;flex-wrap:wrap}
 .ck-pv-b span{border:2px solid #14295A;color:#14295A;background:#fff;border-radius:8px;padding:6px 14px;font-weight:700;font-size:13px;min-width:90px;text-align:center}
 
-.login-logo{text-align:center;margin:0 0 12px}.login-logo img{max-height:64px;max-width:240px;width:auto;height:auto;object-fit:contain}
+.login-logo{text-align:center;margin:0 0 18px}.login-logo img{max-height:120px;max-width:100%;width:auto;height:auto;object-fit:contain}
