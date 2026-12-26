@@ -22,6 +22,9 @@ const CARDS: { key: string; label: string; area: string; warn?: boolean; href?: 
   { key: "valet_applications", label: "Vale başvurusu (bekleyen)", area: "dealer", warn: true },
   { key: "dealer_applications", label: "Bayi başvurusu (bekleyen)", area: "dealer", warn: true },
   { key: "users_total", label: "Toplam üye", area: "users" },
+  { key: "suspended_total", label: "Askıdaki hesap", area: "users" },
+  { key: "suspended_overdue", label: "Uzun süredir askıda (sonuçlandır)", area: "users", warn: true },
+  { key: "held_sales", label: "Yönetici kararı bekleyen satış", area: "users", warn: true },
   { key: "corporate_pending", label: "Kurumsal başvuru (bekleyen)", area: "users", warn: true },
   { key: "job_failures_24h", label: "Son 24 saatte hatalı iş", area: "general", warn: true },
 ];

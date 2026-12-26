@@ -550,3 +550,5 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 
 .hdr .hdr-ico-wrap{display:inline-flex;align-items:center;flex:none;margin-right:-4px}
 .hdr .hdr-ico{height:38px;width:auto;max-width:64px;object-fit:contain;border-radius:6px;display:block}
+
+.susp-bar{background:#B71C1C;color:#fff;font-size:14px;line-height:1.4;padding:10px 0;text-align:center}.susp-bar a{color:#fff;text-decoration:underline;font-weight:600}

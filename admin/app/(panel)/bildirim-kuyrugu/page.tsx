@@ -27,6 +27,7 @@ const KINDS: { key: string; label: string; note?: string }[] = [
   { key: "price_drop", label: "Favori ilanın fiyatı düştü" },
   { key: "went_auction", label: "Favori ilan açık artırmaya çıktı" },
   { key: "auction_soon", label: "Favori açık artırma yakında başlıyor" },
+  { key: "account", label: "Hesap askıya alma / kaldırma", note: "Üyeye gider" },
   { key: "admin_alert", label: "Yönetici uyarıları (hatalı iş, yeni iade talebi)", note: "Personelin bildirim adresine gider" },
 ];
 const MODES: [string, string][] = [["none", "Gönderme"], ["email", "Yalnızca e-posta"], ["sms", "Yalnızca SMS"], ["both", "E-posta ve SMS"]];

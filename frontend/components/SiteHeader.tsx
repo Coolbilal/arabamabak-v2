@@ -1,12 +1,14 @@
 import Link from "next/link";
 import type { Theme } from "@/lib/api/types";
 import HeaderAuth from "./HeaderAuth";
+import SuspensionBanner from "./SuspensionBanner";
 
 export default function SiteHeader({ theme }: { theme: Theme }) {
   const logo = theme.logo_url || "/logo.png";
   const icon = theme.footer_icon_url || "";
   return (
     <>
+      <SuspensionBanner />
       <div className="adbar">
         <div className="wrap">
           <div className="adlabel">REKLAM</div>
