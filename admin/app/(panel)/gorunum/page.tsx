@@ -34,7 +34,7 @@ const GROUPS: { title: string; hint: string; items: { key: string; label: string
   ] },
 ];
 const COLOR_KEYS = GROUPS.flatMap((g) => g.items.map((i) => i.key));
-const LABEL: Record<string, string> = { logo_url: "Logo", favicon_url: "Sekme simgesi (favicon)", footer_icon_url: "Alt bilgi simgesi", ...Object.fromEntries(GROUPS.flatMap((g) => g.items.map((i) => [i.key, i.label]))) };
+const LABEL: Record<string, string> = { logo_url: "Logo", favicon_url: "Sekme simgesi (favicon)", footer_icon_url: "Menü simgesi", ...Object.fromEntries(GROUPS.flatMap((g) => g.items.map((i) => [i.key, i.label]))) };
 
 const okHex = (v: string) => /^#[0-9A-Fa-f]{6}$/.test(v);
 function lum(hex: string) {
@@ -115,7 +115,7 @@ export default function Gorunum() {
         const { width: w, height: h } = bmp; bmp.close();
         if (kind === "favicon" && (w < 32 || h < 32)) return setMsg({ kind: "err", text: `Favicon en az 32×32 olmalı (yüklenen: ${w}×${h}). Önerilen: 64×64 ya da daha büyük, kare.` });
         if (kind === "favicon" && Math.abs(w - h) > 2) setMsg({ kind: "info", text: `Favicon kare değil (${w}×${h}); sekmede bozuk görünebilir. Kare bir görsel önerilir.` });
-        if (kind === "footer" && (w > 600 || h > 600)) return setMsg({ kind: "err", text: `Alt bilgi simgesi çok büyük (${w}×${h}). En çok 600 piksel olsun.` });
+        if (kind === "footer" && (w > 600 || h > 600)) return setMsg({ kind: "err", text: `Menü simgesi çok büyük (${w}×${h}). En çok 600 piksel olsun.` });
         if (kind === "logo" && h > 600) return setMsg({ kind: "err", text: `Logo çok büyük (${w}×${h}). Yüksekliği en çok 600 piksel olsun.` });
       } catch { return setMsg({ kind: "err", text: "Görsel okunamadı. Geçerli bir resim dosyası seç." }); }
     }
@@ -126,7 +126,7 @@ export default function Gorunum() {
     setUpl(null);
     if (up.error) return setMsg({ kind: "err", text: "Dosya yüklenemedi. Yetkini ve dosya türünü kontrol et." });
     set(kind === "logo" ? "logo_url" : kind === "footer" ? "footer_icon_url" : "favicon_url", publicUrl(path));
-    setMsg({ kind: "ok", text: `${kind === "logo" ? "Logo" : kind === "footer" ? "Alt bilgi simgesi" : "Favicon"} yüklendi. Sitede görünmesi için Kaydet'e bas.` });
+    setMsg({ kind: "ok", text: `${kind === "logo" ? "Logo" : kind === "footer" ? "Menü simgesi" : "Favicon"} yüklendi. Sitede görünmesi için Kaydet'e bas.` });
   }
 
   async function showHist() {
@@ -190,13 +190,13 @@ export default function Gorunum() {
                 <small className="mute">Kare bir görsel (en az 32×32, önerilen 64×64 ya da daha büyük). PNG, ICO, JPEG ya da WebP, en çok 2 MB. Tarayıcılar simgeyi bir süre önbellekte tutar; değişiklik hemen görünmeyebilir.</small>
               </div>
               <div className="fld">
-                <label>Alt bilgi simgesi (ikinci küçük logo)</label>
+                <label>Menü simgesi (Ekspertiz Yaptır düğmesinin önünde)</label>
                 <div className="row">
-                  <div style={{ background: "#111", border: "1px solid #ddd", borderRadius: 8, padding: 8, minWidth: 72, height: 48, display: "grid", placeItems: "center" }}>
+                  <div style={{ background: "#fff", border: "1px solid #ddd", borderRadius: 8, padding: 8, minWidth: 72, height: 48, display: "grid", placeItems: "center" }}>
                     {cur.footer_icon_url
                       // eslint-disable-next-line @next/next/no-img-element
-                      ? <img src={cur.footer_icon_url} alt="Alt bilgi simgesi önizleme" style={{ height: 32, maxWidth: 90, objectFit: "contain" }} />
-                      : <span style={{ fontSize: 11, color: "#aaa" }}>yok</span>}
+                      ? <img src={cur.footer_icon_url} alt="Menü simgesi önizleme" style={{ height: 32, maxWidth: 90, objectFit: "contain" }} />
+                      : <span style={{ fontSize: 11, color: "#888" }}>yok</span>}
                   </div>
                   {canEdit && <>
                     <input ref={ftRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { void upload("footer", e.target.files?.[0]); e.target.value = ""; }} />
@@ -204,7 +204,7 @@ export default function Gorunum() {
                     {cur.footer_icon_url && <button type="button" className="btn btn-o" onClick={() => set("footer_icon_url", "")}>Kaldır</button>}
                   </>}
                 </div>
-                <small className="mute">Sitenin alt bilgisinde "Ekspertiz yaptır" bağlantısının önünde küçük logo olarak görünür (yükseklik 22 piksel; arka plan siyah olduğu için şeffaf PNG önerilir). Sekme simgesinden (favicon) bağımsızdır. PNG, JPEG ya da WebP, en çok 2 MB.</small>
+                <small className="mute">Sitenin üst menüsünde "Ekspertiz Yaptır" düğmesinin önünde küçük simge olarak görünür (yükseklik 24 piksel; kare ya da yatay, şeffaf zeminli PNG en iyisi). Sekme simgesinden (favicon) bağımsızdır. PNG, JPEG ya da WebP, en çok 2 MB.</small>
               </div>
             </div>
           </section>

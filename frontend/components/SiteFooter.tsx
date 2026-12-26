@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getFooter, getSocialLinks, getTheme, SOCIAL_ORDER } from "@/lib/api/public";
+import { getFooter, getSocialLinks, SOCIAL_ORDER } from "@/lib/api/public";
 import FooterLink from "@/components/InfoModal";
 import { SOCIAL_META } from "./SocialIcons";
 
@@ -11,8 +11,7 @@ const cols: { title: string; links: [string, string][] }[] = [
 ];
 
 export default async function SiteFooter() {
-  const [social, dyn, theme] = await Promise.all([getSocialLinks(), getFooter(), getTheme()]);
-  const icon = theme.footer_icon_url || "";
+  const [social, dyn] = await Promise.all([getSocialLinks(), getFooter()]);
   // 0040 uygulanmadıysa eski sabit düzen; uygulandıysa yönetilebilir menü
   const groups = dyn
     ? dyn.map((g) => ({ code: g.code, title: g.title, links: g.links }))
@@ -28,10 +27,7 @@ export default async function SiteFooter() {
               {c.links.map((l) => l.kind === "path"
                 ? (/^https:/.test(l.href)
                     ? <a key={l.href + l.label} href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
-                    : <Link key={l.href + l.label} href={l.href}>
-                        {icon && l.href === "/ekspertiz" && /* eslint-disable-next-line @next/next/no-img-element */ <img src={icon} alt="" className="ftr-ico" />}
-                        {l.label}
-                      </Link>)
+                    : <Link key={l.href + l.label} href={l.href}>{l.label}</Link>)
                 : <FooterLink key={l.href} kind={l.kind} refKey={l.ref} href={l.href} label={l.label} />)}
             </div>
           ))}

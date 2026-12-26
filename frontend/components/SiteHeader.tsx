@@ -4,6 +4,7 @@ import HeaderAuth from "./HeaderAuth";
 
 export default function SiteHeader({ theme }: { theme: Theme }) {
   const logo = theme.logo_url || "/logo.png";
+  const icon = theme.footer_icon_url || "";
   return (
     <>
       <div className="adbar">
@@ -31,7 +32,11 @@ export default function SiteHeader({ theme }: { theme: Theme }) {
               </svg>
             </button>
           </form>
-          <Link href="/ekspertiz" className="btn btn-h">Ekspertiz Yaptır</Link>
+          <Link href="/ekspertiz" className="btn btn-h">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {icon && <img src={icon} alt="" className="hdr-ico" />}
+            Ekspertiz Yaptır
+          </Link>
           <Link href="/ilan-ver" className="btn btn-n">İlan Ver</Link>
           <HeaderAuth />
         </div>
