@@ -5,6 +5,7 @@ import { staffEmail, type Me } from "@/lib/admin/api";
 import { checkPassword } from "@/lib/admin/password";
 import TotpEnroll from "@/components/TotpEnroll";
 import { Msg } from "@/components/ui";
+import LoginLogo from "@/components/LoginLogo";
 
 type Step = "boot" | "creds" | "totp" | "enroll" | "newpass";
 
@@ -84,6 +85,7 @@ export default function LoginFlow() {
   return (
     <main className="loginwrap">
       <section className="logincard">
+        <LoginLogo />
         <div className="brand big">arabamabak<span>.com</span><small>Yönetim paneli</small></div>
         {step === "boot" && <p className="sub">Yükleniyor…</p>}
 

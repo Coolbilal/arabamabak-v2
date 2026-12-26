@@ -1,4 +1,5 @@
 "use client";
+import LoginLogo from "./LoginLogo";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { partnerEmail, rpc, type Job, type Me } from "@/lib/api";
@@ -115,6 +116,7 @@ function Login({ onDone }: { onDone: () => void }) {
   }
   return (
     <form className="card" onSubmit={go}>
+      <LoginLogo />
       <h2>İş ortakları paneli</h2>
       <p className="mute">Vale ve bayi girişi. Kullanıcı adını ve şifreni yönetim sana verdi.</p>
       <label className="fld"><span>Kullanıcı adı</span><input value={u} onChange={(e) => setU(e.target.value)} autoComplete="username" autoCapitalize="none" required /></label>
