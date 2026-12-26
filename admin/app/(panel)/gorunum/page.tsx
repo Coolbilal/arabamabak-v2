@@ -204,7 +204,7 @@ export default function Gorunum() {
                     {cur.footer_icon_url && <button type="button" className="btn btn-o" onClick={() => set("footer_icon_url", "")}>Kaldır</button>}
                   </>}
                 </div>
-                <small className="mute">Sitenin üst menüsünde "Ekspertiz Yaptır" düğmesinin önünde küçük simge olarak görünür (yükseklik 24 piksel; kare ya da yatay, şeffaf zeminli PNG en iyisi). Sekme simgesinden (favicon) bağımsızdır. PNG, JPEG ya da WebP, en çok 2 MB.</small>
+                <small className="mute">Sitenin üst menüsünde "Ekspertiz Yaptır" düğmesinin önünde, düğmenin dışında ayrı bir simge olarak görünür (yükseklik 38 piksel; kare ya da yatay, şeffaf zeminli PNG en iyisi). Sekme simgesinden (favicon) bağımsızdır. PNG, JPEG ya da WebP, en çok 2 MB.</small>
               </div>
             </div>
           </section>

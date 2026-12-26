@@ -32,11 +32,13 @@ export default function SiteHeader({ theme }: { theme: Theme }) {
               </svg>
             </button>
           </form>
-          <Link href="/ekspertiz" className="btn btn-h">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {icon && <img src={icon} alt="" className="hdr-ico" />}
-            Ekspertiz Yaptır
-          </Link>
+          {icon && (
+            <Link href="/ekspertiz" className="hdr-ico-wrap" aria-hidden="true" tabIndex={-1}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={icon} alt="" className="hdr-ico" />
+            </Link>
+          )}
+          <Link href="/ekspertiz" className="btn btn-h">Ekspertiz Yaptır</Link>
           <Link href="/ilan-ver" className="btn btn-n">İlan Ver</Link>
           <HeaderAuth />
         </div>
