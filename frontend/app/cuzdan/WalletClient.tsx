@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
 import { LegalChecks, useLegal } from "@/components/LegalConsent";
+import WithdrawSection from "@/components/WithdrawSection";
 
 type Summary = { total: number; held: number; available: number };
 type Move = {
@@ -129,6 +130,8 @@ export default function WalletClient() {
           </form>
         )}
       </section>
+
+      <WithdrawSection sb={sbc} onChanged={load} />
 
       <section className="ab" aria-label="Hareketler" style={{ marginTop: 16 }}>
         <h2 style={{ margin: 0, fontSize: 18 }}>Hareketler</h2>
