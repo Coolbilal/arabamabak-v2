@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getFooter, getSocialLinks, SOCIAL_ORDER } from "@/lib/api/public";
 import FooterLink from "@/components/InfoModal";
 import { SOCIAL_META } from "./SocialIcons";
+import { CookiePrefsLink } from "@/components/CookieConsent";
+import { getCookieCfg } from "@/lib/cookies-server";
 
 const cols: { title: string; links: [string, string][] }[] = [
   { title: "Bilgilendirme", links: [["Açık artırma nasıl işler", "/bilgi/acik-artirma"], ["Ücretler", "/bilgi/ucretler"], ["Sık sorulan sorular", "/bilgi/sss"]] },
@@ -11,7 +13,7 @@ const cols: { title: string; links: [string, string][] }[] = [
 ];
 
 export default async function SiteFooter() {
-  const [social, dyn] = await Promise.all([getSocialLinks(), getFooter()]);
+  const [social, dyn, ck] = await Promise.all([getSocialLinks(), getFooter(), getCookieCfg()]);
   // 0040 uygulanmadıysa eski sabit düzen; uygulandıysa yönetilebilir menü
   const groups = dyn
     ? dyn.map((g) => ({ code: g.code, title: g.title, links: g.links }))
@@ -40,7 +42,7 @@ export default async function SiteFooter() {
             ))}
           </div>
         )}
-        <div className="copy">© arabamabak.com · Şirket bilgileri buraya gelecek</div>
+        <div className="copy">© arabamabak.com · Şirket bilgileri buraya gelecek{ck.active && <> · <CookiePrefsLink /></>}</div>
       </div>
     </footer>
   );

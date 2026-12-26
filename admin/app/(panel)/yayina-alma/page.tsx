@@ -194,6 +194,7 @@ export default function YayinaAlma() {
           <li><a href="/ayarlar">Ayarlar</a>: ücretler, bloke ve modül ücreti, artış tutarı, kontrol edilmiş değerlerde mi?</li>
           <li><a href="/sozlesmeler">Metinler ve sözleşmeler</a> ve <a href="/bilgi-sayfalari">Bilgi sayfaları</a>: kullanım koşulları, KVKK, ilan kuralları, çerez metni yazıldı ve yayınlandı mı? İçeriği olmayan bağlantı sitede görünmez.</li>
           <li><a href="/seo">SEO ayarları</a>: "Sitenin adresi" yazıldı mı, başlıklar ve paylaşım görseli girildi mi? En son <b>"Arama motorları siteyi indekslesin"</b> anahtarını aç, ardından Google Search Console'a sitemap.xml adresini ekle.</li>
+          <li><a href="/cerez">Çerez ayarları</a>: Google Analytics ölçüm kimliğini gir (girince çerez şeridi kendiliğinden başlar) ve "Çerez politikası" metnini yayınla. Siteyi gizli pencerede açıp şeridi ve Kabul et / Reddet davranışını dene.</li>
           <li><a href="/sosyal">Sosyal medya hesapları</a>: adresler girildi mi?</li>
           <li><a href="/gorunum">Görünüm ve logo</a>: logo, favicon ve renkler son haliyle mi?</li>
           <li><a href="/personel">Personel</a>: herkesin rolü ve il yetkisi doğru mu? Geçici şifreler değişti mi?</li>

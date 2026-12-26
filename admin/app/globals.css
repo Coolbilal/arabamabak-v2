@@ -299,3 +299,9 @@ a.statlink{text-decoration:none;color:inherit}a.statlink:hover{border-color:var(
 .seo-chk li>span:first-child{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex:none}
 .seo-chk .ok{background:#1b7f3b}.seo-chk .wr{background:#c98a00}.seo-chk .er{background:#b3261e}
 .seo-chk li>span:nth-child(2){flex:1}
+
+/* Çerez ayarları: şerit önizlemesi */
+.ck-pv{border:1px solid #CBD2E0;border-top:3px solid #14295A;border-radius:8px;background:#fff;padding:12px 14px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ck-pv p{margin:0;flex:1 1 320px;font-size:13.5px;line-height:1.5}
+.ck-pv-b{display:flex;gap:8px;flex-wrap:wrap}
+.ck-pv-b span{border:2px solid #14295A;color:#14295A;border-radius:8px;padding:6px 14px;font-weight:700;font-size:13px;min-width:90px;text-align:center}

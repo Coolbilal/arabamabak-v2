@@ -5,6 +5,8 @@ import "./globals.css";
 import { getTheme } from "@/lib/api/public";
 import { themeVars } from "@/lib/theme";
 import { getSeo, pageMeta, siteBase } from "@/lib/seo";
+import { getCookieCfg } from "@/lib/cookies-server";
+import CookieConsent from "@/components/CookieConsent";
 
 const inter = Inter({ subsets: ["latin", "latin-ext"], display: "swap" });
 
@@ -24,11 +26,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const theme = await getTheme();
+  const [theme, cookieCfg] = await Promise.all([getTheme(), getCookieCfg()]);
   return (
     <html lang="tr">
       <body className={inter.className} style={themeVars(theme)}>
         {children}
+        {/* Çerez şeridi ve Analytics: yalnızca admin panelinde ölçüm kimliği girilip şerit açıksa çalışır */}
+        <CookieConsent cfg={cookieCfg} />
       </body>
     </html>
   );
