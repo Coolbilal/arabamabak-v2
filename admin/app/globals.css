@@ -283,3 +283,6 @@ a.statlink{text-decoration:none;color:inherit}a.statlink:hover{border-color:var(
 .rec-card:hover{background:#F4F6FC}.rec-card.bad{border-left-color:#B3261E;background:#FFF8F7}.rec-card.sel{outline:2px solid var(--navy);outline-offset:1px}
 .rec-card-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .rec-card-n{font-size:13px}
+
+.health-bar{display:block;margin:0 0 16px;padding:10px 14px;background:#fdecec;border:1px solid #e0a0a0;border-left:6px solid #c0392b;border-radius:6px;color:#7a1f1f;text-decoration:none;font-size:14px}
+.health-bar:hover{background:#fbdede}

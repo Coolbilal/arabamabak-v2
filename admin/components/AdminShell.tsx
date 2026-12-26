@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createBrowserSupabase, type Sb } from "@/lib/supabase/client";
 import { act, can, hasAct, type Me } from "@/lib/admin/api";
 import { MENU } from "@/lib/admin/menu";
+import { jobLabel } from "@/lib/admin/recordlabels";
 
 type Ctx = { me: Me; sb: Sb; can: (area: string, level?: "view" | "edit" | "approve") => boolean; act: (key: string, city?: number | null) => boolean; hasAct: (key: string) => boolean; reload: () => Promise<void> };
 const AdminCtx = createContext<Ctx | null>(null);
@@ -54,6 +55,24 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   }, [signOut]);
   useEffect(() => { setOpen(false); }, [path]);
 
+  // Zamanlanmış işlerde sorun varsa üstte kırmızı uyarı (dakikada bir; yetkisiz ya da 0044 yoksa sessizce hiçbir şey göstermez)
+  const [health, setHealth] = useState<{ n: number; names: string[] } | null>(null);
+  useEffect(() => {
+    if (!me) return;
+    let stop = false;
+    const check = async () => {
+      const r = await sb.rpc("admin_health");
+      if (stop) return;
+      const h = r.data as { problem_count?: number; failed_jobs?: { job: string }[]; cron_failed?: { job: string }[]; cron_stale?: { job: string }[] } | null;
+      if (r.error || !h || !h.problem_count) { setHealth(null); return; }
+      const names = [...(h.failed_jobs ?? []), ...(h.cron_failed ?? []), ...(h.cron_stale ?? [])].map((x) => jobLabel(x.job.replace(/^ab_/, "")));
+      setHealth({ n: h.problem_count, names: Array.from(new Set(names)) });
+    };
+    void check();
+    const t = setInterval(() => { void check(); }, 60000);
+    return () => { stop = true; clearInterval(t); };
+  }, [me, sb]);
+
   if (!me) return <p className="boot">Yükleniyor…</p>;
   const ctx: Ctx = { me, sb, can: (a, l) => can(me, a, l), act: (k, c) => act(me, k, c), hasAct: (k) => hasAct(me, k), reload };
 
@@ -89,7 +108,14 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             <button type="button" className="btn btn-o" onClick={signOut}>Çıkış yap</button>
           </div>
         </aside>
-        <main className="main">{children}</main>
+        <main className="main">
+          {health && (
+            <Link href="/isler" className="health-bar" role="alert">
+              <b>⚠ Zamanlanmış işlerde sorun var ({health.n}):</b> {health.names.join(", ")}. İncelemek için tıkla.
+            </Link>
+          )}
+          {children}
+        </main>
       </div>
     </AdminCtx.Provider>
   );

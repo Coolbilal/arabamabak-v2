@@ -215,6 +215,7 @@ export const jobLabel = (j: string) => JOBS[j]?.label ?? j;
 
 export function jobSummary(ok: boolean, detail: unknown): string {
   if (isObj(detail)) {
+    if (detail.recovered === true && Object.keys(detail).length === 1) return "Düzeldi: sorun giderildi, iş yine çalışıyor";
     if (typeof detail.error === "string") return short(`Hata: ${detail.error}${typeof detail.state === "string" ? ` (${detail.state})` : ""}`, 140);
     if (Array.isArray(detail.problems)) {
       const n = detail.problems.length;
