@@ -248,3 +248,38 @@ a.statlink{text-decoration:none;color:inherit}a.statlink:hover{border-color:var(
 .info-acc details{border:1px solid #E3DFD2;border-radius:10px;background:#fff;overflow:hidden}
 .info-acc summary{cursor:pointer;padding:10px 14px;font-weight:700;color:#14295A}
 .info-acc details .lg-body{padding:12px 14px}
+
+/* ---- Kayıt ekranları (denetim kaydı, finans denetim kaydı, zamanlanmış işler) ---- */
+.rec-filters{display:flex;flex-direction:column;gap:12px}
+.rec-search input{width:100%;max-width:none;font-size:15px;padding:11px 14px}
+.rec-row{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end}
+.rec-row .fld{min-width:210px;margin:0}
+.rec-chk{align-self:center;margin:0}
+.rec-dates{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+.rec-chips{display:flex;gap:6px;flex-wrap:wrap}
+.rec-chip{font:inherit;font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;border:1px solid #B8BFCE;background:#fff;color:var(--navy);cursor:pointer}
+.rec-chip:hover{background:#EEF2FB}.rec-chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.rec-date{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)}.rec-date input{max-width:none;padding:6px 8px}
+.rec-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid #E7EAF1;padding-top:10px}
+.rec-more{display:flex;justify-content:center;margin:12px 0 24px}
+.rec-none{padding:14px 16px;margin:0}
+.rec-bad{color:#B3261E;font-weight:600}
+.rec-table{padding:0;margin-top:12px}
+.rec-table table{table-layout:fixed}
+.rec-table tr.lmain.st-bad td:first-child{box-shadow:inset 4px 0 0 #B3261E}
+.rec-table td .badge{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.rec-detail{padding:14px 18px 16px 22px;font-size:13px;display:flex;flex-direction:column;gap:6px}
+.rec-detail h3{margin:10px 0 4px;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--navy)}
+.rec-kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 18px;margin:0}
+.rec-kv div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.rec-kv dt{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.4px}.rec-kv dd{margin:0;font-weight:600;word-break:break-word;white-space:normal}
+.rec-chg{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:1px solid #D5DBEA;border-radius:8px;overflow:hidden}
+.rec-chg th{background:#E9EEF8;color:var(--navy);font-size:11px;text-transform:uppercase;letter-spacing:.5px;text-align:left;padding:6px 10px}
+.rec-chg td{padding:6px 10px;border-top:1px solid #E7EAF1;white-space:normal;word-break:break-word;vertical-align:top}
+.rec-chg td:first-child{font-weight:600;width:200px}
+.rec-old{color:#8C1A12;background:#FFF6F5}.rec-new{color:#14602F;background:#F4FBF6}
+.rec-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:12px}
+.rec-card{font:inherit;text-align:left;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid #D5DBEA;border-left:5px solid #1B7A3E;border-radius:10px;background:#fff;cursor:pointer}
+.rec-card:hover{background:#F4F6FC}.rec-card.bad{border-left-color:#B3261E;background:#FFF8F7}.rec-card.sel{outline:2px solid var(--navy);outline-offset:1px}
+.rec-card-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rec-card-n{font-size:13px}
