@@ -4,6 +4,7 @@ export type Theme = {
   hero_bg: string; table_head: string; table_head_text: string; page_bg: string; footer_bg: string;
   timer_glow: string; live_color: string; start_color: string; logo_url: string;
   favicon_url?: string; // 0041 ile eklendi; yoksa tarayıcı varsayılanı
+  footer_icon_url?: string; // 0042 ile eklendi; alt bilgideki küçük logo
 };
 
 export type AuctionRow = {

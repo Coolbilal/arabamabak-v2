@@ -12,7 +12,7 @@ const cols: { title: string; links: [string, string][] }[] = [
 
 export default async function SiteFooter() {
   const [social, dyn, theme] = await Promise.all([getSocialLinks(), getFooter(), getTheme()]);
-  const icon = theme.favicon_url || "";
+  const icon = theme.footer_icon_url || "";
   // 0040 uygulanmadıysa eski sabit düzen; uygulandıysa yönetilebilir menü
   const groups = dyn
     ? dyn.map((g) => ({ code: g.code, title: g.title, links: g.links }))
@@ -29,7 +29,7 @@ export default async function SiteFooter() {
                 ? (/^https:/.test(l.href)
                     ? <a key={l.href + l.label} href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
                     : <Link key={l.href + l.label} href={l.href}>
-                        {icon && l.href === "/ekspertiz" && /* eslint-disable-next-line @next/next/no-img-element */ <img src={icon} alt="" width={18} height={18} className="ftr-ico" />}
+                        {icon && l.href === "/ekspertiz" && /* eslint-disable-next-line @next/next/no-img-element */ <img src={icon} alt="" className="ftr-ico" />}
                         {l.label}
                       </Link>)
                 : <FooterLink key={l.href} kind={l.kind} refKey={l.ref} href={l.href} label={l.label} />)}
