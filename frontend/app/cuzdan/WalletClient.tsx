@@ -134,9 +134,10 @@ export default function WalletClient() {
       <WithdrawSection sb={sbc} onChanged={load} />
 
       <section className="ab" aria-label="Hareketler" style={{ marginTop: 16 }}>
-        <h2 style={{ margin: 0, fontSize: 18 }}>Hareketler</h2>
-        {moves.length === 0 ? <p style={{ margin: 0 }}>Henüz hareket yok.</p> : (
-          <div style={{ overflowX: "auto" }}>
+       <details className="pv-fold">
+        <summary><h2 style={{ margin: 0, fontSize: 18 }}>Hesap hareketleri{moves.length > 0 ? ` (${moves.length})` : ""}</h2></summary>
+        {moves.length === 0 ? <p style={{ margin: "8px 0 0" }}>Henüz hareket yok.</p> : (
+          <div style={{ overflow: "auto", maxHeight: 420, marginTop: 8 }}>
             <table className="wl-t">
               <thead><tr><th>Tarih</th><th>İşlem</th><th>Kullanılabilir</th><th>Bloke</th><th>Bakiye sonrası</th></tr></thead>
               <tbody>
@@ -153,6 +154,7 @@ export default function WalletClient() {
             </table>
           </div>
         )}
+       </details>
       </section>
     </div>
   );
