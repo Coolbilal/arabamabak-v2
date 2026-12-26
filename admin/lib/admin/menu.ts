@@ -63,6 +63,7 @@ export const MENU: MenuGroup[] = [
     { href: "/denetim", label: "Denetim kaydı", icon: "🔎", built: true, area: "general" },
     { href: "/finans/denetim", label: "Finans denetim kaydı", icon: "🔎", built: true, action: "finance.audit.view" },
     { href: "/isler", label: "Zamanlanmış işler", icon: "🕒", built: true, area: "general" },
+    { href: "/yayina-alma", label: "Yayına alma ve alan adı rehberi", icon: "🌐", built: true, area: "general" },
   ] },
   { title: "Hesabım", items: [
     { href: "/hesabim", label: "Şifre ve 2 adımlı doğrulama", icon: "🛡️", built: true },
