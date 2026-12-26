@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Tone } from "@/lib/admin/format";
 
@@ -57,11 +57,17 @@ export function Pager({ total, limit, offset, onChange }: { total: number; limit
 
 // ---------- Pencere ----------
 export function Modal({ title, onClose, children, footer, wide }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+  // Üst üste açılan pencerelerde Esc yalnızca en üsttekini kapatır
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const stack = ((globalThis as unknown as { __abModals?: object[] }).__abModals ??= []);
+    const me = {};
+    stack.push(me);
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape" && stack[stack.length - 1] === me) closeRef.current(); };
     window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [onClose]);
+    return () => { window.removeEventListener("keydown", k); const i = stack.indexOf(me); if (i >= 0) stack.splice(i, 1); };
+  }, []);
   return (
     <div className="modal" role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={"modalbox" + (wide ? " wide" : "")}>

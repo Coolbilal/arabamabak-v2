@@ -26,7 +26,7 @@ export default function BilgiSayfalari() {
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [msg, setMsg] = useState<Msgs>(null);
   const [editPage, setEditPage] = useState<Page | "new" | null>(null);
-  const [secsOf, setSecsOf] = useState<Page | null>(null);
+  const [secsOf, setSecsOf] = useState<{ page: Page; startNew: boolean } | null>(null);
   const [delPage, setDelPage] = useState<Page | null>(null);
   const [editLink, setEditLink] = useState<{ link: Link | null; group: string } | null>(null);
   const [editGroup, setEditGroup] = useState<Group | "new" | null>(null);
@@ -45,6 +45,9 @@ export default function BilgiSayfalari() {
         sub="Sitenin alt bilgisindeki bilgilendirme sayfalarını yönet. Her sayfanın açılır alt başlıkları vardır; metinleri biçimlendirme editöründe yazarsın. Sitede pencerede açılır. İçeriği olmayan sayfa alt bilgide görünmez."
         right={canEdit ? <button type="button" className="btn btn-p" onClick={() => setEditPage("new")}>Yeni sayfa</button> : undefined} />
       {msg && <Msg kind={msg.kind}>{msg.text}</Msg>}
+      {tab === "pages" && canEdit && (
+        <Msg kind="info"><strong>Nasıl yazılır?</strong> Sayfanın yanındaki <strong>İçerik yaz</strong> düğmesine bas, açılan pencerede alt başlığı ve metni yaz, <strong>Kaydet</strong>. Kaydedince sayfa yayına girer; alt bilgide bağlantısı kendiliğinden çıkar. Daha fazla başlık için aynı düğme <strong>İçeriği düzenle</strong> olur.</Msg>
+      )}
       <Tabs items={[{ key: "pages", label: "Sayfalar", count: pages?.length }, { key: "footer", label: "Alt bilgi menüsü", count: groups?.length }]} value={tab} onChange={setTab} />
 
       {tab === "pages" && (pages === null ? <Loading /> : pages.length === 0 ? <Empty>Sayfa yok.</Empty> : (
@@ -60,7 +63,7 @@ export default function BilgiSayfalari() {
                   <td>{p.in_footer > 0 ? `${p.in_footer} bağlantı` : <span className="mute">Menüde yok</span>}</td>
                   <td>
                     <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
-                      <button type="button" className="btn btn-p btn-s" onClick={() => setSecsOf(p)}>{canEdit ? "Alt başlıklar" : "Gör"}</button>
+                      <button type="button" className="btn btn-p btn-s" onClick={() => setSecsOf({ page: p, startNew: canEdit && p.sections === 0 })}>{!canEdit ? "Gör" : p.sections === 0 ? "İçerik yaz" : "İçeriği düzenle"}</button>
                       {canEdit && <button type="button" className="btn btn-o btn-s" onClick={() => setEditPage(p)}>Ayarlar</button>}
                       {canEdit && <button type="button" className="btn btn-o btn-s" onClick={() => setDelPage(p)}>Sil</button>}
                     </div>
@@ -107,7 +110,7 @@ export default function BilgiSayfalari() {
       ))}
 
       {editPage && <EditPage page={editPage === "new" ? null : editPage} onClose={() => setEditPage(null)} onSaved={async (t) => { setEditPage(null); await done(t); }} />}
-      {secsOf && <Sections page={secsOf} canEdit={canEdit} onClose={() => { setSecsOf(null); void load(); }} />}
+      {secsOf && <Sections page={secsOf.page} startNew={secsOf.startNew} canEdit={canEdit} onClose={() => { setSecsOf(null); void load(); }} />}
       {delPage && <ConfirmDialog title="Sayfayı sil" danger confirmLabel="Sil" text={<p>“{delPage.title}” sayfası ve tüm alt başlıkları silinir. Geri alınamaz. Alt bilgi menüsünde kullanılıyorsa önce oradan kaldır.</p>}
         onClose={() => setDelPage(null)} onConfirm={async () => {
           const r = await rpc(sb, "admin_delete_info_page", { p_slug: delPage.slug });
@@ -156,11 +159,11 @@ function EditPage({ page, onClose, onSaved }: { page: Page | null; onClose: () =
   );
 }
 
-function Sections({ page, canEdit, onClose }: { page: Page; canEdit: boolean; onClose: () => void }) {
+function Sections({ page, canEdit, startNew, onClose }: { page: Page; canEdit: boolean; startNew: boolean; onClose: () => void }) {
   const { sb } = useAdmin();
   const [rows, setRows] = useState<Sec[] | null>(null);
   const [msg, setMsg] = useState<Msgs>(null);
-  const [edit, setEdit] = useState<Sec | "new" | null>(null);
+  const [edit, setEdit] = useState<Sec | "new" | null>(startNew ? "new" : null);
   const [del, setDel] = useState<Sec | null>(null);
   const load = useCallback(async () => {
     const r = await rpc<Sec[]>(sb, "admin_info_sections", { p_slug: page.slug });
@@ -196,12 +199,13 @@ function Sections({ page, canEdit, onClose }: { page: Page; canEdit: boolean; on
       footer={<>{canEdit && <button type="button" className="btn btn-p" onClick={() => setEdit("new")}>Alt başlık ekle</button>}<button type="button" className="btn btn-o" onClick={onClose}>Kapat</button></>}>
       {msg && <Msg kind={msg.kind}>{msg.text}</Msg>}
       <Msg kind="info">Sitede her alt başlık tıklayınca açılır. Sıra yukarıdan aşağıya böyledir; okları kullanarak değiştir.</Msg>
-      {rows === null ? <Loading /> : rows.length === 0 ? <Empty>Henüz alt başlık yok. Bir tane ekleyince sayfa yayına girer.</Empty> : (
+      {canEdit && <p style={{ margin: 0 }}><button type="button" className="btn btn-p" onClick={() => setEdit("new")}>＋ Yeni alt başlık yaz</button></p>}
+      {rows === null ? <Loading /> : rows.length === 0 ? <Empty>Henüz alt başlık yok. Yukarıdaki düğmeyle ilkini yaz; kaydedince sayfa yayına girer.</Empty> : (
         <div className="stack">
           {rows.map((s, i) => (
             <div key={s.id} className="card" style={{ padding: 10 }}>
               <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <strong>{i + 1}. {s.title} {!s.active && <Badge tone="gray">Kapalı</Badge>}</strong>
+                <div><strong>{i + 1}. {s.title} {!s.active && <Badge tone="gray">Kapalı</Badge>}</strong><br /><small className="mute">{s.body.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 110)}…</small></div>
                 {canEdit && (
                   <div className="row" style={{ gap: 6 }}>
                     <button type="button" className="btn btn-o btn-s" disabled={i === 0} onClick={() => move(s, -1)} aria-label="Yukarı">↑</button>
@@ -217,7 +221,7 @@ function Sections({ page, canEdit, onClose }: { page: Page; canEdit: boolean; on
         </div>
       )}
       {edit && <EditSection slug={page.slug} sec={edit === "new" ? null : edit} nextSort={((rows?.length ?? 0) + 1) * 10} onClose={() => setEdit(null)}
-        onSaved={async () => { setEdit(null); setMsg({ kind: "ok", text: "Kaydedildi." }); await load(); }} />}
+        onSaved={async () => { setEdit(null); setMsg({ kind: "ok", text: (rows?.length ?? 0) === 0 ? "Kaydedildi. Sayfa artık yayında; alt bilgideki bağlantısı sitede görünür." : "Kaydedildi." }); await load(); }} />}
       {del && <ConfirmDialog title="Alt başlığı sil" danger confirmLabel="Sil" text={<p>“{del.title}” silinir. Geri alınamaz.</p>} onClose={() => setDel(null)}
         onConfirm={async () => { const r = await rpc(sb, "admin_delete_info_section", { p_id: del.id }); if (r.error) return r.error; setMsg({ kind: "ok", text: "Silindi." }); await load(); return null; }} />}
     </Modal>
