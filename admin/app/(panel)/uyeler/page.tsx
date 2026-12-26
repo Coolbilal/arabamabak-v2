@@ -38,7 +38,7 @@ const PLACE: Record<string, string> = { signup: "Üye olurken", listing: "İlan 
 const CONSENT: Record<string, string> = { terms: "Üyelik sözleşmesi", kvkk: "KVKK", module_fee: "Modül ücreti", marketing: "Ticari ileti" };
 
 export default function MembersPage() {
-  const { sb, can } = useAdmin();
+  const { sb, hasAct } = useAdmin();
   const [tab, setTab] = useState("all");
   const [qInput, setQInput] = useState(""); const [q, setQ] = useState("");
   const [offset, setOffset] = useState(0);
@@ -50,7 +50,7 @@ export default function MembersPage() {
   const [dlg, setDlg] = useState<Dlg | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [ver, setVer] = useState(0);
-  const canApprove = can("users", "approve");
+  const canSuspend = hasAct("users.suspend"); const canRelease = hasAct("users.release");
   const seq = useRef(0);
 
   const load = useCallback(async () => {
@@ -112,8 +112,8 @@ export default function MembersPage() {
                     <td>{fmtDateTime(m.created_at)}</td>
                     <td className="c-act" onClick={(e) => e.stopPropagation()}>
                       <div className="qacts">
-                        {canApprove && m.status === "active" && <button type="button" className="qb qb-r" onClick={() => { setOk(null); setDlg({ t: "suspend", m: { id: m.id, name: m.full_name || m.email || "Üye" } }); }}>Askıya al</button>}
-                        {canApprove && m.status === "suspended" && <button type="button" className="qb qb-g" onClick={() => { setOk(null); setDlg({ t: "release", m: { id: m.id, name: m.full_name || m.email || "Üye" } }); }}>Askıyı kaldır</button>}
+                        {canSuspend && m.status === "active" && <button type="button" className="qb qb-r" onClick={() => { setOk(null); setDlg({ t: "suspend", m: { id: m.id, name: m.full_name || m.email || "Üye" } }); }}>Askıya al</button>}
+                        {canRelease && m.status === "suspended" && <button type="button" className="qb qb-g" onClick={() => { setOk(null); setDlg({ t: "release", m: { id: m.id, name: m.full_name || m.email || "Üye" } }); }}>Askıyı kaldır</button>}
                         <button type="button" className="qb qb-o" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : m.id)}>{isOpen ? "▴" : "▾ Ayrıntı"}</button>
                       </div>
                     </td>
@@ -181,7 +181,7 @@ export default function MembersPage() {
 }
 
 function MemberDetail({ id, onDialog }: { id: string; onDialog: (d: Dlg) => void }) {
-  const { sb, can, hasAct } = useAdmin();
+  const { sb, hasAct } = useAdmin();
   const [d, setD] = useState<Detail | null>(null);
   const [hist, setHist] = useState<Hist[]>([]);
   const [items, setItems] = useState<OpenItems | null>(null);
@@ -195,7 +195,7 @@ function MemberDetail({ id, onDialog }: { id: string; onDialog: (d: Dlg) => void
   if (!d) return <Loading />;
   const p = d.profile;
   const open = hist.find((h) => !h.released_at);
-  const canApprove = can("users", "approve"); const canDecide = hasAct("auction.sale.decide"); const canCancelAuction = hasAct("auction.live.cancel");
+  const canNote = hasAct("users.suspension.note"); const canDecide = hasAct("auction.sale.decide"); const canCancelAuction = hasAct("auction.live.cancel");
   const ROLE: Record<string, string> = { seller: "Satıcı", last_bidder: "Son teklif sahibi", seated: "Masada" };
   const AST: Record<string, string> = { scheduled: "Başlamadı", live: "Canlı", awaiting_owner: "Satış kararı bekliyor" };
   return (
@@ -206,7 +206,7 @@ function MemberDetail({ id, onDialog }: { id: string; onDialog: (d: Dlg) => void
             <Msg kind="err">
               <b>Hesap askıda</b> ({fmtDateTime(open.suspended_at)}{open.suspended_by ? `, ${open.suspended_by}` : ""}). Gerekçe: {open.reason}
               {open.internal_note && <><br /><b>İnceleme notu:</b> {open.internal_note}</>}
-              {canApprove && <> · <button type="button" className="qb qb-o" onClick={() => onDialog({ t: "note", m: { id, name: p.full_name || "Üye", note: open.internal_note } })}>Notu düzenle</button></>}
+              {canNote && <> · <button type="button" className="qb qb-o" onClick={() => onDialog({ t: "note", m: { id, name: p.full_name || "Üye", note: open.internal_note } })}>Notu düzenle</button></>}
             </Msg>)}
           {p.status === "suspended" && items && items.auctions.length > 0 && (
             <>

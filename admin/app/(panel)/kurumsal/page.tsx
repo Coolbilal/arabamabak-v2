@@ -21,8 +21,9 @@ const ST: Record<string, { label: string; tone: Tone }> = {
 const ST_TR: Record<string, string> = { pending: "bekliyor", approved: "onaylı", rejected: "reddedilmiş", suspended: "askıda" };
 
 export default function CorporatePage() {
-  const { sb, can } = useAdmin();
-  const canDecide = can("users", "approve");
+  const { sb, hasAct } = useAdmin();
+  const canApprove = hasAct("users.corporate.approve"); const canReject = hasAct("users.corporate.reject");
+  const canSuspend = hasAct("users.corporate.suspend"); const canTc = hasAct("users.corporate.reveal_tc"); const canFiles = hasAct("users.corporate.files");
   const [tab, setTab] = useState("pending");
   const [qInput, setQInput] = useState(""); const [q, setQ] = useState("");
   const [offset, setOffset] = useState(0);
@@ -82,15 +83,15 @@ export default function CorporatePage() {
                     <td>{fmtDateTime(a.created_at)}</td>
                     <td className="c-act" onClick={(e) => e.stopPropagation()}>
                       <div className="qacts">
-                        {canDecide && a.status === "pending" && <button type="button" className="qb qb-g" onClick={() => setDlg({ t: "approve", it: a })}>Onayla</button>}
-                        {canDecide && a.status === "pending" && <button type="button" className="qb qb-r" onClick={() => setDlg({ t: "reject", it: a })}>Reddet</button>}
-                        {canDecide && a.status === "approved" && <button type="button" className="qb qb-r" onClick={() => setDlg({ t: "suspend", it: a })}>Askıya al</button>}
+                        {canApprove && a.status === "pending" && <button type="button" className="qb qb-g" onClick={() => setDlg({ t: "approve", it: a })}>Onayla</button>}
+                        {canReject && a.status === "pending" && <button type="button" className="qb qb-r" onClick={() => setDlg({ t: "reject", it: a })}>Reddet</button>}
+                        {canSuspend && a.status === "approved" && <button type="button" className="qb qb-r" onClick={() => setDlg({ t: "suspend", it: a })}>Askıya al</button>}
                         <button type="button" className="qb qb-o" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : a.user_id)}>{isOpen ? "▴" : "▾ Ayrıntı"}</button>
                       </div>
                     </td>
                   </tr>
                   {isOpen && <tr className="ldetail-row"><td colSpan={6} style={{ background: "#F7F9FF" }}>
-                    <Detail a={a} canTc={canDecide} onTc={() => setDlg({ t: "tc", it: a })} />
+                    <Detail a={a} canTc={canTc} canFiles={canFiles} onTc={() => setDlg({ t: "tc", it: a })} />
                   </td></tr>}
                 </Fragment>
               );
@@ -140,7 +141,7 @@ export default function CorporatePage() {
   );
 }
 
-function Detail({ a, canTc, onTc }: { a: Item; canTc: boolean; onTc: () => void }) {
+function Detail({ a, canTc, canFiles, onTc }: { a: Item; canTc: boolean; canFiles: boolean; onTc: () => void }) {
   const { sb } = useAdmin();
   const [files, setFiles] = useState<{ label: string; path: string | null }[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -168,7 +169,8 @@ function Detail({ a, canTc, onTc }: { a: Item; canTc: boolean; onTc: () => void 
         {a.decision_note && <><b>Not:</b> {a.decision_note}</>}
       </p>
       <div>
-        {!files && <button type="button" className="btn btn-n" disabled={busy} onClick={loadFiles}>{busy ? "Yükleniyor…" : "Belgeleri göster"}</button>}
+        {!files && canFiles && <button type="button" className="btn btn-n" disabled={busy} onClick={loadFiles}>{busy ? "Yükleniyor…" : "Belgeleri göster"}</button>}
+        {!canFiles && <p className="mute" style={{ margin: 0 }}>Belgeleri görme yetkin yok.</p>}
         {files && files.filter((f) => f.path).map((f) => (
           <button key={f.path} type="button" className="btn btn-o" style={{ marginRight: 8 }} onClick={() => openFile(f.path!)}>{f.label}</button>))}
         {err && <p className="alert alert-err" style={{ marginTop: 8 }}>{err}</p>}

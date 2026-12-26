@@ -27,8 +27,8 @@ const placeLabel = (k: string) => PLACES.find((p) => p.key === k)?.label ?? k;
 const pdfUrl = (path: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/legal-docs/${path}`;
 
 export default function Sozlesmeler() {
-  const { sb, can } = useAdmin();
-  const canEdit = can("general", "edit");
+  const { sb, hasAct } = useAdmin();
+  const canDoc = hasAct("general.legal.document"); const canPub = hasAct("general.legal.publish"); const canTexts = hasAct("general.legal.texts");
   const [tab, setTab] = useState("docs");
   const [docs, setDocs] = useState<Doc[] | null>(null);
   const [texts, setTexts] = useState<Txt[] | null>(null);
@@ -52,7 +52,7 @@ export default function Sozlesmeler() {
 
   return (
     <>
-      <PageHead title="Metinler ve sözleşmeler" sub="Sözleşmeleri yazı ya da PDF olarak yükle. İlgili adımda kullanıcı kutucuğu işaretlerken metin pencerede açılır; sonuna kadar okuyunca kabul edebilir. İçeriği olmayan sözleşme hiçbir yerde istenmez. Yeni sürüm yayınlayınca eski sürüm silinmez; kim hangi sürümü ne zaman kabul etti kayıtlı kalır." right={canEdit ? <button type="button" className="btn btn-p" onClick={() => setEdit("new")}>Yeni sözleşme</button> : undefined} />
+      <PageHead title="Metinler ve sözleşmeler" sub="Sözleşmeleri yazı ya da PDF olarak yükle. İlgili adımda kullanıcı kutucuğu işaretlerken metin pencerede açılır; sonuna kadar okuyunca kabul edebilir. İçeriği olmayan sözleşme hiçbir yerde istenmez. Yeni sürüm yayınlayınca eski sürüm silinmez; kim hangi sürümü ne zaman kabul etti kayıtlı kalır." right={canDoc ? <button type="button" className="btn btn-p" onClick={() => setEdit("new")}>Yeni sözleşme</button> : undefined} />
       {msg && <Msg kind={msg.kind}>{msg.text}</Msg>}
       <Tabs items={[{ key: "docs", label: "Sözleşmeler", count: docs?.length }, { key: "texts", label: "Kısa metinler", count: texts?.length }]} value={tab} onChange={setTab} />
 
@@ -75,8 +75,8 @@ export default function Sozlesmeler() {
                   <td>{d.accepted_current} / {d.accepted_total}</td>
                   <td>
                     <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
-                      {canEdit && <button type="button" className="btn btn-p btn-s" onClick={() => setPub(d)}>{d.version == null ? "İçerik yaz" : "Yeni sürüm yaz"}</button>}
-                      {canEdit && <button type="button" className="btn btn-o btn-s" onClick={() => setEdit(d)}>Ayarlar</button>}
+                      {canPub && <button type="button" className="btn btn-p btn-s" onClick={() => setPub(d)}>{d.version == null ? "İçerik yaz" : "Yeni sürüm yaz"}</button>}
+                      {canDoc && <button type="button" className="btn btn-o btn-s" onClick={() => setEdit(d)}>Ayarlar</button>}
                       {d.versions > 0 && <button type="button" className="btn btn-o btn-s" onClick={() => showVersions(d)}>Sürümler ({d.versions})</button>}
                     </div>
                   </td>
@@ -88,7 +88,7 @@ export default function Sozlesmeler() {
       ))}
 
       {tab === "texts" && (texts === null ? <Loading /> : (
-        <TextsTab rows={texts} canEdit={canEdit} onSave={async (key, value) => {
+        <TextsTab rows={texts} canEdit={canTexts} onSave={async (key, value) => {
           const r = await rpc(sb, "admin_set_legal_text", { p_key: key, p_value: value });
           if (r.error) return r.error;
           setMsg({ kind: "ok", text: "Metin kaydedildi; sitede hemen görünür." });

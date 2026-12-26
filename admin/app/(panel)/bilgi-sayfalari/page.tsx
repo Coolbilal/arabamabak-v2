@@ -19,8 +19,8 @@ const KINDS = [
 ];
 
 export default function BilgiSayfalari() {
-  const { sb, can } = useAdmin();
-  const canEdit = can("general", "edit");
+  const { sb, hasAct } = useAdmin();
+  const canPage = hasAct("general.info.page"); const canSec = hasAct("general.info.section"); const canFooter = hasAct("general.info.footer");
   const [tab, setTab] = useState("pages");
   const [pages, setPages] = useState<Page[] | null>(null);
   const [groups, setGroups] = useState<Group[] | null>(null);
@@ -43,9 +43,9 @@ export default function BilgiSayfalari() {
     <>
       <PageHead title="Bilgi sayfaları ve alt bilgi menüsü"
         sub="Sitenin alt bilgisindeki bilgilendirme sayfalarını yönet. Her sayfanın açılır alt başlıkları vardır; metinleri biçimlendirme editöründe yazarsın. Sitede pencerede açılır. İçeriği olmayan sayfa alt bilgide görünmez."
-        right={canEdit ? <button type="button" className="btn btn-p" onClick={() => setEditPage("new")}>Yeni sayfa</button> : undefined} />
+        right={canPage ? <button type="button" className="btn btn-p" onClick={() => setEditPage("new")}>Yeni sayfa</button> : undefined} />
       {msg && <Msg kind={msg.kind}>{msg.text}</Msg>}
-      {tab === "pages" && canEdit && (
+      {tab === "pages" && canSec && (
         <Msg kind="info"><strong>Nasıl yazılır?</strong> Sayfanın yanındaki <strong>İçerik yaz</strong> düğmesine bas, açılan pencerede alt başlığı ve metni yaz, <strong>Kaydet</strong>. Kaydedince sayfa yayına girer; alt bilgide bağlantısı kendiliğinden çıkar. Daha fazla başlık için aynı düğme <strong>İçeriği düzenle</strong> olur.</Msg>
       )}
       <Tabs items={[{ key: "pages", label: "Sayfalar", count: pages?.length }, { key: "footer", label: "Alt bilgi menüsü", count: groups?.length }]} value={tab} onChange={setTab} />
@@ -63,9 +63,9 @@ export default function BilgiSayfalari() {
                   <td>{p.in_footer > 0 ? `${p.in_footer} bağlantı` : <span className="mute">Menüde yok</span>}</td>
                   <td>
                     <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
-                      <button type="button" className="btn btn-p btn-s" onClick={() => setSecsOf({ page: p, startNew: canEdit && p.sections === 0 })}>{!canEdit ? "Gör" : p.sections === 0 ? "İçerik yaz" : "İçeriği düzenle"}</button>
-                      {canEdit && <button type="button" className="btn btn-o btn-s" onClick={() => setEditPage(p)}>Ayarlar</button>}
-                      {canEdit && <button type="button" className="btn btn-o btn-s" onClick={() => setDelPage(p)}>Sil</button>}
+                      <button type="button" className="btn btn-p btn-s" onClick={() => setSecsOf({ page: p, startNew: canSec && p.sections === 0 })}>{!canSec ? "Gör" : p.sections === 0 ? "İçerik yaz" : "İçeriği düzenle"}</button>
+                      {canPage && <button type="button" className="btn btn-o btn-s" onClick={() => setEditPage(p)}>Ayarlar</button>}
+                      {canPage && <button type="button" className="btn btn-o btn-s" onClick={() => setDelPage(p)}>Sil</button>}
                     </div>
                   </td>
                 </tr>
@@ -77,13 +77,13 @@ export default function BilgiSayfalari() {
 
       {tab === "footer" && (groups === null ? <Loading /> : (
         <>
-          {canEdit && <p><button type="button" className="btn btn-o" onClick={() => setEditGroup("new")}>Yeni başlık (grup)</button></p>}
+          {canFooter && <p><button type="button" className="btn btn-o" onClick={() => setEditGroup("new")}>Yeni başlık (grup)</button></p>}
           <div className="stack">
             {groups.map((g) => (
               <section className="card" key={g.code}>
                 <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                   <h3 style={{ margin: 0 }}>{g.title} {!g.active && <Badge tone="gray">Kapalı</Badge>} <small className="mute">sıra {g.sort}</small></h3>
-                  {canEdit && <div className="row" style={{ gap: 6 }}>
+                  {canFooter && <div className="row" style={{ gap: 6 }}>
                     <button type="button" className="btn btn-o btn-s" onClick={() => setEditGroup(g)}>Başlığı düzenle</button>
                     <button type="button" className="btn btn-p btn-s" onClick={() => setEditLink({ link: null, group: g.code })}>Bağlantı ekle</button>
                   </div>}
@@ -97,7 +97,7 @@ export default function BilgiSayfalari() {
                           <td>{l.label} <small className="mute">sıra {l.sort}</small></td>
                           <td><small>{KINDS.find((k) => k.v === l.kind)?.l.split(" (")[0]}: <code>{l.ref}</code></small></td>
                           <td>{!l.active ? <Badge tone="gray">Kapalı</Badge> : l.visible ? <Badge tone="green">Görünür</Badge> : <Badge tone="red">Gizli (içerik yok)</Badge>}</td>
-                          <td>{canEdit && <button type="button" className="btn btn-o btn-s" onClick={() => setEditLink({ link: l, group: g.code })}>Düzenle</button>}</td>
+                          <td>{canFooter && <button type="button" className="btn btn-o btn-s" onClick={() => setEditLink({ link: l, group: g.code })}>Düzenle</button>}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -110,7 +110,7 @@ export default function BilgiSayfalari() {
       ))}
 
       {editPage && <EditPage page={editPage === "new" ? null : editPage} onClose={() => setEditPage(null)} onSaved={async (t) => { setEditPage(null); await done(t); }} />}
-      {secsOf && <Sections page={secsOf.page} startNew={secsOf.startNew} canEdit={canEdit} onClose={() => { setSecsOf(null); void load(); }} />}
+      {secsOf && <Sections page={secsOf.page} startNew={secsOf.startNew} canEdit={canSec} onClose={() => { setSecsOf(null); void load(); }} />}
       {delPage && <ConfirmDialog title="Sayfayı sil" danger confirmLabel="Sil" text={<p>“{delPage.title}” sayfası ve tüm alt başlıkları silinir. Geri alınamaz. Alt bilgi menüsünde kullanılıyorsa önce oradan kaldır.</p>}
         onClose={() => setDelPage(null)} onConfirm={async () => {
           const r = await rpc(sb, "admin_delete_info_page", { p_slug: delPage.slug });

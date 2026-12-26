@@ -62,7 +62,7 @@ function Count({ v, max }: { v: string; max: number }) {
 }
 
 export default function Cerez() {
-  const { sb } = useAdmin();
+  const { sb, hasAct } = useAdmin();
   const [rows, setRows] = useState<Record<string, S>>({});
   const [draft, setDraft] = useState<Record<string, string | boolean>>({});
   const [listDraft, setListDraft] = useState<Item[] | null>(null);
@@ -103,7 +103,7 @@ export default function Cerez() {
   const cur = (k: string): string => (K(k) in draft ? String(draft[K(k)]) : String(saved(k) ?? ""));
   const curBool = (k: string): boolean => (K(k) in draft ? draft[K(k)] === true : saved(k) === true);
   const set = (k: string, v: string | boolean) => setDraft((d) => ({ ...d, [K(k)]: v }));
-  const canEdit = Object.values(rows).some((r) => r.editable);
+  const canEdit = hasAct("general.cookie.edit"); const canAsk = hasAct("general.cookie.ask_again");
 
   const savedList: Item[] = useMemo(() => {
     const v = saved("list");
@@ -294,7 +294,7 @@ export default function Cerez() {
 
                 <div className="row" style={{ justifyContent: "space-between" }}>
                   <span>Onay sürümü: <Badge tone="blue">{String(saved("version") ?? "1")}</Badge> <button type="button" className="btn btn-o btn-s" onClick={() => showHist(K("version"), "Onay sürümü")}>Geçmiş</button></span>
-                  <button type="button" className="btn btn-o" disabled={!canEdit || busy} onClick={() => setAskOpen(true)}>Herkese yeniden sor</button>
+                  <button type="button" className="btn btn-o" disabled={!canAsk || busy} onClick={() => setAskOpen(true)}>Herkese yeniden sor</button>
                 </div>
                 <small className="mute">Çerez türü ya da politika önemli ölçüde değişince kullanılır: sürümü 1 artırır, tüm ziyaretçilere şerit yeniden gösterilir. Geri alınamaz.</small>
               </div>

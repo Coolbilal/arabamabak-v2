@@ -14,6 +14,11 @@ insert into core.admin_roles (id, name, is_super) values
 insert into core.admin_role_permissions (role_id, area, level) values
   ('10000000-0000-0000-0000-0000000000a2','ads','edit'),
   ('10000000-0000-0000-0000-0000000000a4','ads','view');
+-- 0058: reklam yazma yetkisi artık kutucuklu (eski 'ads düzenler' kapsamı)
+insert into core.admin_role_actions (role_id, action_key) values
+  ('10000000-0000-0000-0000-0000000000a2','ads.ad.save'),
+  ('10000000-0000-0000-0000-0000000000a2','ads.ad.toggle'),
+  ('10000000-0000-0000-0000-0000000000a2','ads.slot.toggle');
 insert into core.admin_staff (profile_id, username, role_id) values
   ('00000000-0000-0000-0000-0000000000a3','supera','10000000-0000-0000-0000-0000000000a1'),
   ('00000000-0000-0000-0000-0000000000a2','reklamci','10000000-0000-0000-0000-0000000000a2'),

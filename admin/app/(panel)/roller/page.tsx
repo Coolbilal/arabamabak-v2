@@ -9,7 +9,7 @@ type Act = { key: string; area: string; group: string; label: string; min_level:
 type Edit = { id: string | null; name: string; description: string; perms: Record<string, string>; actions: string[] };
 
 // Bu alanlarda yetki düğme düğme (kutucuk) verilir; diğer alanlarda eski seviye seçimi sürer.
-const ACTION_AREAS = ["expertise", "dealer", "finance", "auction", "free_listing", "settings"];
+const ACTION_AREAS = ["expertise", "dealer", "finance", "auction", "free_listing", "settings", "users", "ads", "general"];
 
 // Hazır şablonlar: yalnızca kutucukları doldurur, kaydetmeden önce değiştirilebilir.
 const PRESETS: { name: string; desc: string; perms: Record<string, string>; actions: string[] }[] = [
@@ -63,6 +63,26 @@ const PRESETS: { name: string; desc: string; perms: Record<string, string>; acti
   { name: "Vale ve bayi mesaj desteği", desc: "Vale/bayi ve talep mesajlarını okur ve yazar. Başka işlem yapmaz.",
     perms: { expertise: "view", dealer: "view" },
     actions: ["expertise.request.message", "expertise.partner_chat.write"] },
+  { name: "Üye askı sorumlusu", desc: "Üyeyi askıya alır, askıyı kaldırır, inceleme notu yazar. Kurumsal başvuruya ve belgelere dokunmaz. Yüksek güven gerektirir.",
+    perms: { users: "view" }, actions: ["users.suspend", "users.release", "users.suspension.note"] },
+  { name: "Kurumsal başvuru sorumlusu", desc: "Kurumsal başvuruyu onaylar/reddeder, belgeleri görür (kayda geçer). T.C. numarasını görmez, hesabı askıya almaz.",
+    perms: { users: "view" }, actions: ["users.corporate.approve", "users.corporate.reject", "users.corporate.files"] },
+  { name: "Kurumsal hesap yöneticisi", desc: "Kurumsal başvuru sorumlusunun tüm yetkileri + onaylı kurumsal hesabı askıya alma + yetkilinin T.C. numarasını görme (gerekçeli, kayda geçer). Yüksek güven gerektirir.",
+    perms: { users: "view" },
+    actions: ["users.corporate.approve", "users.corporate.reject", "users.corporate.files", "users.corporate.suspend", "users.corporate.reveal_tc"] },
+  { name: "Reklam sorumlusu", desc: "Reklam ekler, düzenler, görsel yükler, reklamı ve alanı açıp kapatır; reklam ayarını değiştirir.",
+    perms: { ads: "view" }, actions: ["ads.ad.save", "ads.ad.toggle", "ads.slot.toggle"] },
+  { name: "SEO ve çerez sorumlusu", desc: "SEO ayarlarını, paylaşım görselini, çerez şeridini ve çerez listesini yönetir; sosyal medya adreslerini değiştirir. Çerez onayını herkese yeniden sormaz.",
+    perms: { general: "view" }, actions: ["general.seo.edit", "general.cookie.edit", "general.social.edit"] },
+  { name: "Sözleşme ve bilgi sayfası editörü", desc: "Sözleşme ekler ve yeni sürüm yayınlar (üyeler yeniden onay verir), kısa metinleri düzenler, bilgi sayfalarını ve alt bilgi menüsünü yönetir.",
+    perms: { general: "view" },
+    actions: ["general.legal.document", "general.legal.publish", "general.legal.texts", "general.info.page", "general.info.section", "general.info.footer"] },
+  { name: "Bilgi sayfası yazarı (yayın yetkisiz)", desc: "Bilgi sayfalarının içeriğini yazar. Sayfa eklemez/silmez, alt bilgi menüsüne ve sözleşmelere dokunmaz.",
+    perms: { general: "view" }, actions: ["general.info.section"] },
+  { name: "Bildirim kuyruğu sorumlusu", desc: "Kuyruktaki mesajı yeniden dener/iptal eder, deneme mesajı gönderir, kuyruk ayarlarını değiştirir. Sağlayıcı anahtarı girmez (ayrı kutucuk).",
+    perms: { general: "view" }, actions: ["general.outbox.queue", "general.outbox.test", "general.outbox.settings"] },
+  { name: "Genel ayar sorumlusu", desc: "Favori sınırı, bildirim süreleri, askı hatırlatma süresi, iletişim onayı zorunluluğu gibi genel ayarları değiştirir.",
+    perms: { general: "view" }, actions: ["general.settings.edit"] },
 ];
 
 export default function Roles() {

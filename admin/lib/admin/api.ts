@@ -29,10 +29,10 @@ export const AREAS: { key: string; label: string; desc: string }[] = [
   { key: "dealer", label: "Bayi", desc: "Bayiler ekranı ve anlaşmalı firmalar. Düğme düğme yetki verilir (aşağıdaki kutucuklar); il sınırı Personel ekranından verilir." },
   { key: "finance", label: "Finans", desc: "Günlük gelir ve para trafiği, güvence bedelleri ve dekontlar, finans denetim kaydı, cüzdan düzeltme. Düğme düğme yetki verilir (aşağıdaki kutucuklar)." },
   { key: "content", label: "İçerik ve duyurular", desc: "Sayfalar, duyurular, reklam alanı, şikayet ve öneriler." },
-  { key: "users", label: "Üyeler", desc: "Üye hesapları, kurumsal başvurular ve belgeler." },
+  { key: "users", label: "Üyeler", desc: "Üyeler ve Kurumsal başvurular ekranları. \"Görür\": listeleri ve ayrıntıyı görür. Yetki düğme düğme verilir (aşağıdaki kutucuklar): üyeyi askıya alma ve kaldırma, inceleme notu, kurumsal onay, ret, hesap askısı, yetkili T.C. görme, belge görme. İl sınırı yok." },
   { key: "settings", label: "Ayarlar", desc: "Marka, model, alt model, donanım ve şablonlar; modül anahtarları, paketler, EİDS, görünüm ve logo, bildirim sağlayıcı anahtarları, genel ayarlar. Yetki düğme düğme verilir (aşağıdaki kutucuklar). İl sınırı yok." },
-  { key: "ads", label: "Reklamlar", desc: "Reklam alanları ekranı. Görür: reklamları ve tıklama sayılarını görür. Düzenler: reklam ekler/düzenler/açıp kapatır, görsel yükler, alanı açıp kapatır." },
-  { key: "general", label: "Genel (kayıtlar, işler)", desc: "Denetim kaydı ve zamanlanmış işler." },
+  { key: "ads", label: "Reklamlar", desc: "Reklam alanları ekranı. \"Görür\": reklamları ve tıklama sayılarını görür. Yetki düğme düğme verilir (aşağıdaki kutucuklar): reklam ekleme/düzenleme/görsel yükleme, reklamı açıp kapatma, alanı açıp kapatma. İl sınırı yok." },
+  { key: "general", label: "Genel (SEO, çerez, sözleşme, kayıtlar)", desc: "SEO, çerez, sosyal medya, metinler ve sözleşmeler, bilgi sayfaları ve alt bilgi, bildirim kuyruğu, denetim kaydı, zamanlanmış işler ve yayına alma rehberi ekranları. \"Görür\" bu ekranların hepsini (denetim kaydı ve işler dahil) görmeyi sağlar. Değiştirmek düğme düğme verilir (aşağıdaki kutucuklar). İl sınırı yok." },
 ];
 export const LEVELS: { key: string; label: string }[] = [
   { key: "none", label: "Yok" },

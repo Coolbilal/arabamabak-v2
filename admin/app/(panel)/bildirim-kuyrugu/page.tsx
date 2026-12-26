@@ -245,7 +245,7 @@ const PROVIDERS: Record<"email" | "sms", [string, string][]> = {
 };
 
 function Providers({ setErr, setOk, onSaved, status }: Common & { onSaved: () => void; status: Status | null }) {
-  const { sb, can } = useAdmin();
+  const { sb, hasAct } = useAdmin();
   const [ov, setOv] = useState<Overview | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [secret, setSecret] = useState<Record<string, string>>({});
@@ -259,7 +259,7 @@ function Providers({ setErr, setOk, onSaved, status }: Common & { onSaved: () =>
   }, [sb, setErr]);
   useEffect(() => { void load(); }, [load]);
   if (!ov) return <Loading />;
-  const canSet = can("general", "edit");
+  const canSet = hasAct("general.outbox.settings"); const canTest = hasAct("general.outbox.test");
   const sv = (k: string) => String(k in draft ? draft[k] : (ov.settings[k] ?? ""));
   const secretsOf = (prov: string) => ov.secrets.filter((x) => x.provider === prov);
   const pe = String(ov.settings["outbox.provider_email"] ?? "none"), ps = String(ov.settings["outbox.provider_sms"] ?? "none");
@@ -384,7 +384,7 @@ function Providers({ setErr, setOk, onSaved, status }: Common & { onSaved: () =>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <select value={testCh} onChange={(e) => setTestCh(e.target.value as "email" | "sms")}><option value="email">E-posta</option><option value="sms">SMS</option></select>
           <input style={{ width: 280 }} placeholder={testCh === "email" ? "ornek@firma.com" : "05XX XXX XX XX"} value={testTo} onChange={(e) => setTestTo(e.target.value)} />
-          <button type="button" className="btn btn-p btn-s" disabled={busy !== null || !testTo.trim() || !canSet} onClick={sendTest}>{busy === "test" ? "Gönderiliyor…" : "Deneme gönder"}</button>
+          <button type="button" className="btn btn-p btn-s" disabled={busy !== null || !testTo.trim() || !canTest} onClick={sendTest}>{busy === "test" ? "Gönderiliyor…" : "Deneme gönder"}</button>
         </div>
       </section>
     </>

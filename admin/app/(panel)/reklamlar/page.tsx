@@ -41,8 +41,8 @@ const toIso = (s: string) => (s ? new Date(s).toISOString() : null);
 const emptyDraft = (): Draft => ({ id: null, name: "", desktop: "", mobile: "", url: "", starts: "", ends: "", active: true, weight: 1, slots: [] });
 
 export default function Reklamlar() {
-  const { sb, can } = useAdmin();
-  const canEdit = can("ads", "edit");
+  const { sb, hasAct } = useAdmin();
+  const canEdit = hasAct("ads.ad.save"); const canToggle = hasAct("ads.ad.toggle"); const canSlot = hasAct("ads.slot.toggle");
   const [tab, setTab] = useState<"ads" | "slots">("ads");
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [ads, setAds] = useState<Ad[] | null>(null);
@@ -191,7 +191,7 @@ export default function Reklamlar() {
                       <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
                         <button type="button" className="btn btn-o btn-s" onClick={() => void showStats(a)}>Grafik</button>
                         {canEdit && <button type="button" className="btn btn-o btn-s" onClick={() => edit(a)}>Düzenle</button>}
-                        {canEdit && <button type="button" className="btn btn-o btn-s" onClick={() => void toggleAd(a)}>{a.is_active ? "Kapat" : "Aç"}</button>}
+                        {canToggle && <button type="button" className="btn btn-o btn-s" onClick={() => void toggleAd(a)}>{a.is_active ? "Kapat" : "Aç"}</button>}
                       </div>
                     </td>
                   </tr>
@@ -213,7 +213,7 @@ export default function Reklamlar() {
                 <td>{s.desktop_w}×{s.desktop_h} / {s.mobile_w}×{s.mobile_h}</td>
                 <td className="num">{s.running_ads} / {s.total_ads}</td>
                 <td><Badge tone={s.is_active ? "green" : "gray"}>{s.is_active ? "Açık" : "Kapalı"}</Badge></td>
-                <td>{canEdit && <button type="button" className="btn btn-o btn-s" onClick={() => (s.is_active ? setConfirmSlot(s) : void setSlot(s, true))}>{s.is_active ? "Alanı kapat" : "Alanı aç"}</button>}</td>
+                <td>{canSlot && <button type="button" className="btn btn-o btn-s" onClick={() => (s.is_active ? setConfirmSlot(s) : void setSlot(s, true))}>{s.is_active ? "Alanı kapat" : "Alanı aç"}</button>}</td>
               </tr>
             ))}</tbody>
           </table>

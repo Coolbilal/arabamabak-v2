@@ -20,6 +20,8 @@ insert into core.admin_role_permissions values
   ('10000000-0000-0000-0000-0000000000e3','general','view'),
   ('10000000-0000-0000-0000-0000000000e4','users','view');
 insert into core.admin_role_actions (role_id, action_key) values ('10000000-0000-0000-0000-0000000000e4','finance.report.view');
+-- 0058: belge görme artık kutucuklu (eski 'users görür' kapsamı)
+insert into core.admin_role_actions (role_id, action_key) values ('10000000-0000-0000-0000-0000000000e2','users.corporate.files');
 insert into core.admin_staff (profile_id, username, role_id) values
   ('00000000-0000-0000-0000-0000000000e4','supere','10000000-0000-0000-0000-0000000000e1'),
   ('00000000-0000-0000-0000-0000000000e5','izleyicie','10000000-0000-0000-0000-0000000000e2'),
