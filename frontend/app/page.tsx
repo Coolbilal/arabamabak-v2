@@ -4,6 +4,7 @@ import type { AuctionRow, ListingRow } from "@/lib/api/types";
 import { carName, formatPrice, startLabel, yearKm } from "@/lib/format";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import AdSlot from "@/components/AdBanner";
 import ViewSection from "@/components/ViewSection";
 import Thumb from "@/components/Thumb";
 import Countdown from "@/components/Countdown";
@@ -171,9 +172,10 @@ export default async function HomePage() {
     <>
       <ServerClock />
       <AutoRefresh seconds={1} />
-      <SiteHeader theme={theme} />
+      <SiteHeader theme={theme} topAd />
       <Premium rows={premium} />
       <main className="wrap">
+        <AdSlot code="home_mid" />
         <LiveSection rows={live} />
         <UpcomingSection rows={upcoming} now={now} />
         <FreeSection rows={free} />

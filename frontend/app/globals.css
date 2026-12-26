@@ -9,9 +9,12 @@ button{font:inherit}
 /* Reklam alanı */
 .adbar{background:#E9E6DC;padding:10px 0 12px}
 .adbar .wrap{max-width:1018px}
-.adlabel{font-size:11px;color:#5B5F66;letter-spacing:.08em;margin-bottom:4px}
-.adslot{width:100%;aspect-ratio:970/90;background:#D8D4C6;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#4B4E54;font-size:13px}
-@media (max-width:760px){.adslot{aspect-ratio:358/60}}
+.adwrap{margin:16px auto;text-align:center}
+.adv{position:relative;display:block;width:100%;margin:0 auto;border-radius:6px;overflow:hidden;line-height:0}
+.adv img{display:block;width:100%;height:auto}
+.adv-tag{position:absolute;top:0;left:0;z-index:1;background:rgba(255,255,255,.88);color:#4B4E54;font-size:10px;line-height:1;letter-spacing:.08em;padding:3px 6px;border-bottom-right-radius:6px}
+tr.ad-row td{padding:10px 0;border:0;background:transparent}
+.adwrap-list_inline{margin:10px auto}
 
 /* Menü */
 .hdr{background:var(--header-bg);color:var(--header-text);border-bottom:4px solid var(--navy)}

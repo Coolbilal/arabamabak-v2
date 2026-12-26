@@ -51,6 +51,7 @@ export const MENU: MenuGroup[] = [
     { href: "/ayarlar", label: "Ayarlar (ücret, süre, görünürlük)", icon: "⚙️", built: true, area: "settings" },
     { href: "/moduller", label: "Modül anahtarları", icon: "🔌", built: true, area: "settings" },
     { href: "/gorunum", label: "Görünüm ve logo", icon: "🖌️", built: true, area: "settings" },
+    { href: "/reklamlar", label: "Reklam alanları", icon: "📢", built: true, area: "ads" },
     { href: "/sosyal", label: "Sosyal medya hesapları", icon: "🔗", built: true, area: "general" },
     { href: "/seo", label: "SEO ayarları (arama motoru)", icon: "🔍", built: true, area: "general" },
     { href: "/cerez", label: "Çerez ayarları (şerit, Analytics)", icon: "🍪", built: true, area: "general" },

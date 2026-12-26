@@ -16,7 +16,7 @@ export default async function Page() {
   const types = base.types.filter((t) => t.allow_auction || t.allow_free);
   const perType = await Promise.all(types.map(async (t) => ({ t, brands: (await getFilterOptions(t.code)).brands })));
   return (
-    <PageShell full>
+    <PageShell full topAd>
       <h1>Kategoriler</h1>
       <div className="kat-grid">
         {perType.map(({ t, brands }) => (

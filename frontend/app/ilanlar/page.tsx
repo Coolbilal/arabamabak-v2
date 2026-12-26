@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import PageShell from "@/components/PageShell";
+import { AdView } from "@/components/AdBanner";
+import { getAd } from "@/lib/ads";
 import ViewSection from "@/components/ViewSection";
 import Thumb from "@/components/Thumb";
 import { getFilterOptions, LIST_PER_PAGE, searchListings, type ListFilters } from "@/lib/api/public";
 import type { ListingRow } from "@/lib/api/types";
 import { getSeo, pageMeta } from "@/lib/seo";
 import { carName, formatPrice, yearKm } from "@/lib/format";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import SaveSearch from "@/components/SaveSearch";
 import Filters, { type FilterValues } from "./Filters";
 
@@ -61,10 +63,14 @@ export default async function Page({ searchParams }: { searchParams: SP }) {
     sort: SORT[values.sirala as keyof typeof SORT] ?? "newest",
   };
 
-  const [opts, { rows, hasNext }] = await Promise.all([
+  const [opts, { rows, hasNext }, inlineAd] = await Promise.all([
     getFilterOptions(f.vehicleType, f.brandId),
     searchListings(f, page),
+    getAd("list_inline"),
   ]);
+  // Liste içi reklam: 6. satırdan sonra (altı satırdan azsa gösterilmez)
+  const AD_AFTER = 6;
+  const adNode = inlineAd && rows.length > AD_AFTER ? <div className="adwrap adwrap-list_inline"><AdView ad={inlineAd} /></div> : null;
 
   // Sayfa bağlantıları süzmeyi korur
   const q = new URLSearchParams();
@@ -80,8 +86,9 @@ export default async function Page({ searchParams }: { searchParams: SP }) {
     <table className="t">
       <thead><tr><th>Araç</th><th>Yıl · Km</th><th>Şehir</th><th>Fiyat</th><th>İlan no</th><th /></tr></thead>
       <tbody>
-        {rows.map((r) => (
-          <tr key={r.id}>
+        {rows.map((r, i) => (
+          <Fragment key={r.id}>
+          <tr>
             <th scope="row">
               {carName(r.title, r.brand, r.model)}
               {r.kind === "auction" && <span className="tag tag-au">AÇIK ARTIRMA</span>}
@@ -93,22 +100,27 @@ export default async function Page({ searchParams }: { searchParams: SP }) {
             <td><span className="num" style={{ fontSize: 12, color: "#5B5F66" }}>{code(r)}</span></td>
             <td><Link href={href(r)} className="btn btn-o">İncele</Link></td>
           </tr>
+          {adNode && i === AD_AFTER - 1 && <tr className="ad-row"><td colSpan={6}>{adNode}</td></tr>}
+          </Fragment>
         ))}
       </tbody>
     </table>
   );
-  const list = rows.map((r) => (
-    <Link key={r.id} href={href(r)} className="rw rw-free">
+  const list = rows.map((r, i) => (
+    <Fragment key={r.id}>
+    <Link href={href(r)} className="rw rw-free">
       <div className="rh"><Thumb path={r.cover_photo} /><CarCell r={r} /></div>
       <div className="cl"><span className="lb">YIL · KM</span><span>{yearKm(r.model_year, r.km)}</span></div>
       <div className="cl"><span className="lb">ŞEHİR</span><span>{r.city ?? dash}</span></div>
       <div className="cl"><span className="lb">{r.kind === "auction" ? "AÇILIŞ FİYATI" : "FİYAT"}</span><span className="num" style={{ fontWeight: 700 }}>{formatPrice(r.price)}</span></div>
       <span className="btn btn-o">İncele</span>
     </Link>
+    {adNode && i === AD_AFTER - 1 && adNode}
+    </Fragment>
   ));
 
   return (
-    <PageShell full>
+    <PageShell full topAd>
       <h1>İlanlar</h1>
       <Filters values={values} cities={opts.cities} types={opts.types} brands={opts.brands} models={opts.models} />
       <Suspense fallback={null}><SaveSearch /></Suspense>

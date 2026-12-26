@@ -31,6 +31,7 @@ export const AREAS: { key: string; label: string; desc: string }[] = [
   { key: "content", label: "İçerik ve duyurular", desc: "Sayfalar, duyurular, reklam alanı, şikayet ve öneriler." },
   { key: "users", label: "Üyeler", desc: "Üye hesapları, kurumsal başvurular ve belgeler." },
   { key: "settings", label: "Ayarlar", desc: "Ücret, süre, eşik ayarları, modüller, katalog, donanım, görünüm, sosyal medya, EİDS." },
+  { key: "ads", label: "Reklamlar", desc: "Reklam alanları ekranı. Görür: reklamları ve tıklama sayılarını görür. Düzenler: reklam ekler/düzenler/açıp kapatır, görsel yükler, alanı açıp kapatır." },
   { key: "general", label: "Genel (kayıtlar, işler)", desc: "Denetim kaydı ve zamanlanmış işler." },
 ];
 export const LEVELS: { key: string; label: string }[] = [

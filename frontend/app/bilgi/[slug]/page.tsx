@@ -26,7 +26,7 @@ export default async function Page({ params }: Props) {
   const { slug } = await params;
   const p = await load(slug);
   return (
-    <PageShell>
+    <PageShell topAd>
       <div className="stack">
         {!p ? (
           <section className="card card-wide">

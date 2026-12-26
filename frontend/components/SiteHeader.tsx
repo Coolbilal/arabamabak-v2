@@ -2,19 +2,16 @@ import Link from "next/link";
 import type { Theme } from "@/lib/api/types";
 import HeaderAuth from "./HeaderAuth";
 import SuspensionBanner from "./SuspensionBanner";
+import { TopAd } from "./AdBanner";
 
-export default function SiteHeader({ theme }: { theme: Theme }) {
+// topAd: menü üstü reklam alanı yalnızca anasayfa, ilan listesi, kategoriler ve bilgi sayfalarında açılır.
+export default function SiteHeader({ theme, topAd }: { theme: Theme; topAd?: boolean }) {
   const logo = theme.logo_url || "/logo.png";
   const icon = theme.footer_icon_url || "";
   return (
     <>
       <SuspensionBanner />
-      <div className="adbar">
-        <div className="wrap">
-          <div className="adlabel">REKLAM</div>
-          <div className="adslot" aria-label="Reklam alanı">Reklam alanı 970 × 90</div>
-        </div>
-      </div>
+      {topAd && <TopAd />}
       <header className="hdr">
         <div className="wrap">
           <Link href="/" className="logo" aria-label="arabamabak.com ana sayfa">
