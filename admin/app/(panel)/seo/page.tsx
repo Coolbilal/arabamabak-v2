@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAdmin } from "@/components/AdminShell";
 import { rpc } from "@/lib/admin/api";
+import { SeoGuide } from "@/components/SeoGuide";
 import { Badge, Loading, Modal, Msg, PageHead, Tabs, fmtDate } from "@/components/ui";
 
 type S = { key: string; value: unknown; editable: boolean; updated_at: string };
@@ -193,7 +194,7 @@ export default function Seo() {
       {!loaded ? <Loading /> : !missing && (<>
         <Tabs value={tab} onChange={setTab} items={[
           { key: "general", label: "Genel ve indeksleme" }, { key: "pages", label: "Sayfa başlıkları" },
-          { key: "listing", label: "İlan şablonu" }, { key: "info", label: "Bilgi sayfaları" },
+          { key: "listing", label: "İlan şablonu" }, { key: "info", label: "Bilgi sayfaları" }, { key: "guide", label: "Rehber ve kontrol listesi" },
         ]} />
 
         {tab === "general" && (
@@ -229,7 +230,7 @@ export default function Seo() {
 
         {tab === "pages" && (
           <section className="card">
-            <p className="sub">Başlıkta site adını yazma; şablon (<code>{cur("title_template")}</code>) kendiliğinden ekler. Açıklamayı boş bırakırsan varsayılan açıklama kullanılır.</p>
+            <p className="sub">İpucu: başlık 55 karakteri, açıklama 155 karakteri geçmesin (ayrıntı: <a href="#" onClick={(e) => { e.preventDefault(); setTab("guide"); }}>Rehber</a>). Başlıkta site adını yazma; şablon (<code>{cur("title_template")}</code>) kendiliğinden ekler. Açıklamayı boş bırakırsan varsayılan açıklama kullanılır.</p>
             {PAGES.map((p) => (
               <div key={p.id} style={{ borderTop: "1px solid #eee", paddingTop: 12, marginTop: 12 }}>
                 <h3 style={{ margin: "0 0 6px" }}>{p.label} <small className="mute">{p.hint}</small></h3>
@@ -274,6 +275,7 @@ export default function Seo() {
             )}
           </section>
         )}
+        {tab === "guide" && <SeoGuide cur={cur} curBool={curBool} info={info} pages={pages} go={setTab} />}
         {!canEdit && <p className="mute">Bu ayarları değiştirme yetkin yok, yalnızca görüntüleyebilirsin.</p>}
       </>)}
       {hist && (

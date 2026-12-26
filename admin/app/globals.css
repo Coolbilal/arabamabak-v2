@@ -286,3 +286,16 @@ a.statlink{text-decoration:none;color:inherit}a.statlink:hover{border-color:var(
 
 .health-bar{display:block;margin:0 0 16px;padding:10px 14px;background:#fdecec;border:1px solid #e0a0a0;border-left:6px solid #c0392b;border-radius:6px;color:#7a1f1f;text-decoration:none;font-size:14px}
 .health-bar:hover{background:#fbdede}
+
+.seo-g{border:1px solid #E3DFD2;border-radius:10px;background:#fff;margin:6px 0;overflow:hidden}
+.seo-g>summary{cursor:pointer;padding:10px 14px;font-weight:700;color:#14295A;list-style:none}
+.seo-g>summary::before{content:"▸ ";color:#14295A}
+.seo-g[open]>summary::before{content:"▾ "}
+.seo-g-b{padding:4px 16px 12px;line-height:1.55;font-size:14px}
+.seo-g-b ul,.seo-g-b ol{margin:6px 0 6px 18px;padding:0}
+.seo-g-b li{margin:3px 0}
+.seo-chk{list-style:none;margin:0 0 12px;padding:0}
+.seo-chk li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f0ede4}
+.seo-chk li>span:first-child{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex:none}
+.seo-chk .ok{background:#1b7f3b}.seo-chk .wr{background:#c98a00}.seo-chk .er{background:#b3261e}
+.seo-chk li>span:nth-child(2){flex:1}
