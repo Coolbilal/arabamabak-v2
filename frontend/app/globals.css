@@ -554,12 +554,13 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 .susp-bar{background:#B71C1C;color:#fff;font-size:14px;line-height:1.4;padding:10px 0;text-align:center}.susp-bar a{color:#fff;text-decoration:underline;font-weight:600}
 
 /* Çerez şeridi ve tercih penceresi (admin: Çerez ayarları) */
-.ck-bar{position:fixed;left:0;right:0;bottom:0;z-index:180;background:#fff;border-top:3px solid var(--navy);box-shadow:0 -6px 24px rgba(0,0,0,.18);padding:14px 20px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.ck-txt{margin:0;flex:1 1 420px;font-size:14px;line-height:1.5;color:#1F2328}
+.ck-bar{position:fixed;left:0;right:0;bottom:0;z-index:180;background:var(--ck-bg,#fff);border-top:3px solid var(--ck-btn-text,var(--navy));box-shadow:0 -6px 24px rgba(0,0,0,.18);padding:14px 20px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ck-txt{margin:0;flex:1 1 420px;font-size:14px;line-height:1.5;color:var(--ck-text,#1F2328)}
 .ck-pol{font-size:14px}
+.ck-bar .ck-pol{color:inherit;text-decoration:underline}
 .ck-btns{display:flex;gap:10px;flex:0 0 auto;flex-wrap:wrap}
-.btn-ck{min-width:112px;padding:10px 18px;border-radius:8px;border:2px solid var(--navy);background:#fff;color:var(--navy);font:inherit;font-weight:700;font-size:14px;cursor:pointer}
-.btn-ck:hover{background:var(--navy);color:#fff}
+.btn-ck{min-width:112px;padding:10px 18px;border-radius:8px;border:2px solid var(--ck-btn-text,var(--navy));background:var(--ck-btn-bg,#fff);color:var(--ck-btn-text,var(--navy));font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.btn-ck:hover{background:var(--ck-btn-text,var(--navy));color:var(--ck-btn-bg,#fff)}
 .ck-cat{border:1px solid #E3E0D5;border-radius:10px;padding:12px 14px;margin:0 0 12px}
 .ck-cat p{margin:6px 0 0;font-size:14px;color:#3B3F45;line-height:1.5}
 .ck-cat-h{display:flex;justify-content:space-between;align-items:center;gap:12px}

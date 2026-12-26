@@ -28,6 +28,31 @@ const TEXT_FIELDS: { k: string; label: string; max: number; area?: boolean; hint
   { k: "necessary_desc", label: "Zorunlu çerezler açıklaması", max: 400, area: true },
   { k: "stats_desc", label: "İstatistik çerezleri açıklaması", max: 400, area: true },
 ];
+// Şerit renkleri (migration 0052). Sunucu kuralının aynısı: yazı/zemin >= 4.5, düğme zemini ya da çerçevesi şeritten >= 3.
+const COLOR_FIELDS: { k: "bar_bg" | "bar_text" | "btn_bg" | "btn_text"; label: string; hint: string }[] = [
+  { k: "bar_bg", label: "Şerit zemini", hint: "Alt şeridin arka plan rengi." },
+  { k: "bar_text", label: "Şerit yazısı", hint: "Şerit metninin rengi." },
+  { k: "btn_bg", label: "Düğme zemini", hint: "Reddet, Tercihler ve Kabul et düğmelerinin dolgu rengi (üçü de aynı)." },
+  { k: "btn_text", label: "Düğme yazısı ve çerçevesi", hint: "Düğme yazısı ile çerçevenin rengi (üçü de aynı)." },
+];
+type ColKey = (typeof COLOR_FIELDS)[number]["k"];
+const COLOR_DEFAULT: Record<ColKey, string> = { bar_bg: "#FFFFFF", bar_text: "#1F2328", btn_bg: "#FFFFFF", btn_text: "#14295A" };
+const COLOR_PRESETS: { name: string; c: Record<ColKey, string> }[] = [
+  { name: "Beyaz, lacivert düğme (varsayılan)", c: COLOR_DEFAULT },
+  { name: "Lacivert, sarı düğme", c: { bar_bg: "#14295A", bar_text: "#FFFFFF", btn_bg: "#FFE600", btn_text: "#14295A" } },
+  { name: "Siyah, beyaz düğme", c: { bar_bg: "#111111", bar_text: "#FFFFFF", btn_bg: "#FFFFFF", btn_text: "#111111" } },
+  { name: "Açık krem, lacivert düğme", c: { bar_bg: "#F3F1E8", bar_text: "#1F2328", btn_bg: "#FFFFFF", btn_text: "#14295A" } },
+  { name: "Açık sarı, lacivert dolgulu düğme", c: { bar_bg: "#FFF3B0", bar_text: "#1F2328", btn_bg: "#14295A", btn_text: "#FFFFFF" } },
+];
+const HEX6 = /^#[0-9A-Fa-f]{6}$/;
+function lum(h: string): number {
+  const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)));
+  return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+}
+function contrast(a: string, b: string): number {
+  const x = lum(a), y = lum(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
 const NAME_RE = /^[A-Za-z0-9_.*-]{1,60}$/;
 const GA_RE = /^(G-[A-Z0-9]{4,20})?$/;
 const EMPTY_ITEM: Item = { name: "", purpose: "", duration: "", category: "statistics", provider: "" };
@@ -51,6 +76,7 @@ export default function Cerez() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [statsErr, setStatsErr] = useState<string | null>(null);
   const [days, setDays] = useState(30);
+  const [colDraft, setColDraft] = useState<Partial<Record<ColKey, string>>>({});
 
   const load = useCallback(async () => {
     const [r, d] = await Promise.all([rpc<S[]>(sb, "admin_list_settings"), rpc<LegalDoc[]>(sb, "admin_legal_documents")]);
@@ -174,10 +200,46 @@ export default function Cerez() {
       ? <Msg kind="info">Şerit KAPALI. Sitede çerez şeridi görünmez ve Analytics yüklenmez.</Msg>
       : <Msg kind="info">Analytics ölçüm kimliği boş olduğu için şerit görünmez ve hiçbir takip kodu yüklenmez. Kimliği girip kaydedince şerit kendiliğinden başlar.</Msg>;
 
+  const colorsReady = COLOR_FIELDS.every((f) => typeof saved(f.k) === "string");
+  const savedCol = (k: ColKey): string => (typeof saved(k) === "string" && HEX6.test(saved(k) as string) ? (saved(k) as string).toUpperCase() : COLOR_DEFAULT[k]);
+  const rawCol = (k: ColKey): string => colDraft[k] ?? savedCol(k);
+  const effCol = (k: ColKey): string => (HEX6.test(rawCol(k)) ? rawCol(k).toUpperCase() : savedCol(k));
+  const colChanged = COLOR_FIELDS.filter((f) => colDraft[f.k] !== undefined && colDraft[f.k]!.toUpperCase() !== savedCol(f.k));
+  const colBad = COLOR_FIELDS.find((f) => !HEX6.test(rawCol(f.k)));
+  const rTxt = contrast(effCol("bar_text"), effCol("bar_bg"));
+  const rBtn = contrast(effCol("btn_text"), effCol("btn_bg"));
+  const rSep = Math.max(contrast(effCol("btn_bg"), effCol("bar_bg")), contrast(effCol("btn_text"), effCol("bar_bg")));
+  const colChecks = [
+    { ok: rTxt >= 4.5, text: `Şerit yazısı zeminde okunuyor (karşıtlık ${rTxt.toFixed(1)}, en az 4.5)` },
+    { ok: rBtn >= 4.5, text: `Düğme yazısı düğme zemininde okunuyor (karşıtlık ${rBtn.toFixed(1)}, en az 4.5)` },
+    { ok: rSep >= 3, text: `Düğmeler şeritten ayrışıyor (karşıtlık ${rSep.toFixed(1)}, en az 3)` },
+  ];
+  const colOk = !colBad && colChecks.every((c) => c.ok);
+
+  async function saveColors() {
+    setMsg(null);
+    if (colBad) return setMsg({ kind: "err", text: `${colBad.label}: renk #RRGGBB biçiminde olmalı (örnek #14295A).` });
+    const fail = colChecks.find((c) => !c.ok);
+    if (fail) return setMsg({ kind: "err", text: "Bu renkler birlikte kaydedilemez: " + fail.text.replace(/ \(.*$/, "") + "." });
+    const body: Record<string, string> = {};
+    for (const f of colChanged) body[f.k] = rawCol(f.k).toUpperCase();
+    if (Object.keys(body).length === 0) return;
+    setBusy(true);
+    const r = await rpc(sb, "admin_set_cookie_colors", { p: body });
+    setBusy(false);
+    if (r.error) return setMsg({ kind: "err", text: r.error });
+    setColDraft({});
+    await load();
+    setMsg({ kind: "ok", text: "Şerit renkleri kaydedildi. Sitede en geç birkaç dakika içinde görünür." });
+  }
+
+  const pvStyle = { background: effCol("bar_bg"), color: effCol("bar_text"), borderTopColor: effCol("btn_text") };
+  const pvBtn = { background: effCol("btn_bg"), color: effCol("btn_text"), borderColor: effCol("btn_text") };
+
   const Preview = (
-    <div className="ck-pv" aria-label="Önizleme">
+    <div className="ck-pv" aria-label="Önizleme" style={pvStyle}>
       <p>{cur("banner_text")}{policy ? <> <u>{cur("policy_label")}</u></> : null}</p>
-      <div className="ck-pv-b"><span>{cur("btn_reject")}</span><span>{cur("btn_prefs")}</span><span>{cur("btn_accept")}</span></div>
+      <div className="ck-pv-b"><span style={pvBtn}>{cur("btn_reject")}</span><span style={pvBtn}>{cur("btn_prefs")}</span><span style={pvBtn}>{cur("btn_accept")}</span></div>
     </div>
   );
 
@@ -197,6 +259,7 @@ export default function Cerez() {
           <Tabs value={tab} onChange={setTab} items={[
             { key: "general", label: "Genel" },
             { key: "texts", label: "Metinler" },
+            { key: "colors", label: "Renkler" },
             { key: "list", label: "Çerez listesi", count: list.length },
             { key: "stats", label: "Onay kayıtları" },
             { key: "guide", label: "Rehber ve kontrol listesi" },
@@ -261,6 +324,65 @@ export default function Cerez() {
               {SaveBar}
               <p className="mute">Çerez politikası bağlantısı şeritte yalnızca politika metni yayınlandıysa görünür{policy === false ? " (şu an yayınlanmamış)" : policy === true ? " (şu an yayında)" : ""}. Metin: <a href="/sozlesmeler">Metinler ve sözleşmeler &gt; Çerez politikası</a>.</p>
             </section>
+          )}
+
+          {tab === "colors" && (
+            <>
+              {!colorsReady && <Msg kind="info">Renk ayarları bulunamadı (0052 uygulanmamış olabilir). Uygulanınca bu sekme çalışır.</Msg>}
+              <p className="mute">Yalnızca alt çerez şeridinin renkleri burada ayarlanır. Tercihler penceresi sitenin genel renginde kalır. Reddet, Tercihler ve Kabul et düğmeleri hukuki nedenle hep aynı renkte görünür.</p>
+              <div className="card" style={{ marginBottom: 12 }}>
+                <strong>Hazır renk takımları</strong>
+                <div className="row" style={{ flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+                  {COLOR_PRESETS.map((pr) => (
+                    <button key={pr.name} type="button" className="btn" disabled={!colorsReady || !canEdit} onClick={() => setColDraft({ ...pr.c })}>
+                      <span style={{ display: "inline-block", width: 14, height: 14, borderRadius: 3, background: pr.c.bar_bg, border: "1px solid #888", verticalAlign: "middle", marginRight: 6 }} />
+                      {pr.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="card">
+                {COLOR_FIELDS.map((f) => {
+                  const raw = rawCol(f.k);
+                  const valid = HEX6.test(raw);
+                  return (
+                    <div key={f.k} className="row" style={{ alignItems: "center", gap: 12, padding: "8px 0", borderBottom: "1px solid #eee", flexWrap: "wrap" }}>
+                      <div style={{ flex: "1 1 220px" }}>
+                        <strong>{f.label}</strong>
+                        <div className="mute" style={{ fontSize: 13 }}>{f.hint}</div>
+                      </div>
+                      <input
+                        type="color" aria-label={f.label} value={valid ? raw.toLowerCase() : savedCol(f.k).toLowerCase()} disabled={!colorsReady || !canEdit}
+                        onChange={(e) => setColDraft((d) => ({ ...d, [f.k]: e.target.value.toUpperCase() }))}
+                        style={{ width: 52, height: 36, padding: 2, cursor: "pointer" }}
+                      />
+                      <input
+                        className="inp" aria-label={`${f.label} (#RRGGBB)`} value={raw} maxLength={7} disabled={!colorsReady || !canEdit}
+                        onChange={(e) => setColDraft((d) => ({ ...d, [f.k]: e.target.value.trim().toUpperCase() }))}
+                        style={{ width: 110, fontFamily: "monospace", borderColor: valid ? undefined : "#b3261e" }}
+                      />
+                      <button type="button" className="btn" disabled={!colorsReady || !canEdit || raw.toUpperCase() === COLOR_DEFAULT[f.k]} onClick={() => setColDraft((d) => ({ ...d, [f.k]: COLOR_DEFAULT[f.k] }))}>Varsayılan</button>
+                      <button type="button" className="btn" onClick={() => showHist(K(f.k), f.label)}>Geçmiş</button>
+                    </div>
+                  );
+                })}
+              </div>
+              <h3 style={{ margin: "16px 0 6px" }}>Önizleme</h3>
+              {Preview}
+              <ul className="seo-chk" style={{ marginTop: 10 }}>
+                {colChecks.map((c) => (
+                  <li key={c.text}><span className={c.ok ? "ok" : "er"}>{c.ok ? "✓" : "✕"}</span><span>{c.text}</span></li>
+                ))}
+              </ul>
+              <div className="row" style={{ justifyContent: "space-between", margin: "10px 0", flexWrap: "wrap", gap: 8 }}>
+                <span className="mute">{colChanged.length ? `${colChanged.length} kaydedilmemiş renk değişikliği` : "Değişiklik yok"}</span>
+                <span className="row" style={{ gap: 8 }}>
+                  <button type="button" className="btn" disabled={Object.keys(colDraft).length === 0} onClick={() => setColDraft({})}>Vazgeç</button>
+                  <button type="button" className="btn btn-p" disabled={busy || !colorsReady || !canEdit || colChanged.length === 0 || !colOk} onClick={saveColors}>{busy ? "Kaydediliyor…" : "Renkleri kaydet"}</button>
+                </span>
+              </div>
+              {!barVisible && <Msg kind="info">Şerit şu an sitede görünmüyor (Analytics ölçüm kimliği boş ya da şerit kapalı). Renkleri yine de ayarlayabilirsin.</Msg>}
+            </>
           )}
 
           {tab === "list" && (

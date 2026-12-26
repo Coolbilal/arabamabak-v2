@@ -12,7 +12,14 @@ export type CookieCfg = {
   text: string; reject: string; prefs: string; accept: string; save: string; title: string; policy: string;
   necessaryDesc: string; statsDesc: string;
   list: CookieItem[];
+  // Alt şeridin renkleri (admin: Çerez ayarları > Renkler). Tercih penceresi sitenin genel renginde kalır.
+  colors: CookieColors;
 };
+
+export type CookieColors = { barBg: string; barText: string; btnBg: string; btnText: string };
+export const COOKIE_COLORS_DEFAULT: CookieColors = { barBg: "#FFFFFF", barText: "#1F2328", btnBg: "#FFFFFF", btnText: "#14295A" };
+const HEX = /^#[0-9A-Fa-f]{6}$/;
+const hex = (v: unknown, d: string) => (typeof v === "string" && HEX.test(v) ? v.toUpperCase() : d);
 
 export const COOKIE_DEFAULT: CookieCfg = {
   active: false, gaId: "", version: 1, store: true,
@@ -21,6 +28,7 @@ export const COOKIE_DEFAULT: CookieCfg = {
   necessaryDesc: "Giriş yapabilmeniz, oturumunuzun sürmesi ve çerez tercihinizin hatırlanması için gerekir. Kapatılamaz.",
   statsDesc: "Sitenin hangi bölümlerinin kullanıldığını anlamamıza yardım eder. Sizi kişi olarak tanımlamayan toplu istatistik üretir. İstediğiniz zaman kapatabilirsiniz.",
   list: [],
+  colors: COOKIE_COLORS_DEFAULT,
 };
 
 const str = (v: unknown, d: string) => (typeof v === "string" && v.trim() !== "" ? v : d);
@@ -46,6 +54,10 @@ export function parseCookieCfg(s: Record<string, unknown> | null | undefined): C
     policy: str(s["cookie.policy_label"], D.policy),
     necessaryDesc: str(s["cookie.necessary_desc"], D.necessaryDesc), statsDesc: str(s["cookie.stats_desc"], D.statsDesc),
     list,
+    colors: {
+      barBg: hex(s["cookie.bar_bg"], COOKIE_COLORS_DEFAULT.barBg), barText: hex(s["cookie.bar_text"], COOKIE_COLORS_DEFAULT.barText),
+      btnBg: hex(s["cookie.btn_bg"], COOKIE_COLORS_DEFAULT.btnBg), btnText: hex(s["cookie.btn_text"], COOKIE_COLORS_DEFAULT.btnText),
+    },
   };
 }
 

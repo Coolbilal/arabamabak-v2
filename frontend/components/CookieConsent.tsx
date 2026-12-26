@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import { createAnonClient } from "@/lib/supabase/anon";
 import {
@@ -161,7 +161,10 @@ export default function CookieConsent({ cfg }: { cfg: CookieCfg }) {
   return (
     <>
       {showBar && (
-        <div className="ck-bar" role="region" aria-label={cfg.title} ref={bar}>
+        <div
+          className="ck-bar" role="region" aria-label={cfg.title} ref={bar}
+          style={{ "--ck-bg": cfg.colors.barBg, "--ck-text": cfg.colors.barText, "--ck-btn-bg": cfg.colors.btnBg, "--ck-btn-text": cfg.colors.btnText } as CSSProperties}
+        >
           <p className="ck-txt">
             {cfg.text}
             {policyOk && <> <button type="button" className="lnk lg-link ck-pol" onClick={() => setPolicyOpen(true)}>{cfg.policy}</button></>}
