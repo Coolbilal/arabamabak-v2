@@ -225,6 +225,7 @@ export const JOBS: Record<string, { label: string; when: string; what: string }>
   reconcile: { label: "Para tutarlılık kontrolü", when: "Her gün 03:00", what: "Cüzdan, defter ve bloke kayıtlarının birbirini tutup tutmadığını denetler. Her gün bir kayıt yazar; sorun varsa hata görünür." },
   notify_soon: { label: "Açık artırma yaklaşıyor bildirimi", when: "Her dakika", what: "Favori ilanın açık artırması başlamadan önce bildirim gönderir. Yalnızca hata olursa kayıt yazar." },
   alert_scan: { label: "Yönetici uyarı taraması", when: "5 dakikada bir", what: "Hatalı işleri ve yeni iade taleplerini yöneticilere bildirim kuyruğuna yazar. Yalnızca hata olursa kayıt yazar." },
+  outbox_send: { label: "E-posta ve SMS gönderimi", when: "Her dakika (Vercel)", what: "Bildirim kuyruğundaki mesajları e-posta ve SMS sağlayıcısına yollar. Yalnızca hata olunca ve hata düzelince kayıt yazar." },
   outbox_cleanup: { label: "Bildirim kuyruğu temizliği", when: "Her gün", what: "Süresi dolan bekleyen mesajları işaretler, eski kayıtları siler. Yalnızca hata olursa kayıt yazar." },
   outbox_enqueue: { label: "Bildirim kuyruğuna yazma", when: "Bildirim oluşunca", what: "Bildirimi e-posta/SMS kuyruğuna yazar. Yalnızca hata olursa kayıt yazar; zil bildirimi bundan etkilenmez." },
   notify_cleanup: { label: "Eski bildirim temizliği", when: "Her gün", what: "Okunmuş eski bildirimleri siler. Yalnızca hata olursa kayıt yazar." },

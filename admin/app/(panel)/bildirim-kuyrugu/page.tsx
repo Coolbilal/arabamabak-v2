@@ -1,11 +1,13 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useAdmin } from "@/components/AdminShell";
 import { rpc } from "@/lib/admin/api";
 import { Badge, Empty, Loading, Msg, PageHead, Pager, Tabs } from "@/components/ui";
 import { fmtDateTime, type Tone } from "@/lib/admin/format";
 
-type Status = { enabled: boolean; provider_email: string; provider_sms: string; pending_email: number; pending_sms: number; failed: number; oldest_pending: string | null };
+type Status = { enabled: boolean; provider_email: string; provider_sms: string; pending_email: number; pending_sms: number; failed: number; oldest_pending: string | null;
+  keys_email: boolean | null; keys_sms: boolean | null; last_run: { at: string; ok: boolean; detail: { error?: string; recovered?: boolean } | null } | null };
+type Overview = { can_edit_secrets: boolean; secrets: { key: string; provider: string; label: string; defined: boolean; updated_at: string | null }[]; settings: Record<string, unknown> };
 type Item = { id: number; channel: "email" | "sms"; kind: string; subject: string; status: string; attempts: number; last_error: string | null;
   created_at: string; sent_at: string | null; user_name: string | null; to: string; can_edit: boolean };
 type Data = { counts: Record<string, number>; total: number; items: Item[] };
@@ -57,12 +59,14 @@ export default function OutboxPage() {
       {ok && <Msg kind="ok">{ok}</Msg>}
       {status && !status.enabled && <Msg kind="info">Kuyruk KAPALI: bildirimler şimdilik yalnızca zile düşer. Açmak için "Genel ayarlar" sekmesinden "Kuyruğu aç" seçeneğini işaretle.</Msg>}
       {status && status.enabled && noProvider && <Msg kind="info">Sağlayıcı bağlı değil: mesajlar kuyrukta bekler, GÖNDERİLMEZ. Bekleyen mesajlar {" "}en çok ayardaki süre kadar (varsayılan 48 saat) saklanır, sonra süresi doldu sayılır.</Msg>}
+      {status && status.last_run && !status.last_run.ok && <Msg kind="err">Gönderen sunucu son çalışmada hata verdi ({fmtDateTime(status.last_run.at)}): {status.last_run.detail?.error ?? "ayrıntı yok"}. Hata düzelince bu uyarı kendiliğinden kalkar.</Msg>}
       {status && status.failed > 0 && <Msg kind="err">{status.failed} mesaj gönderilemedi. "Hata" sekmesinden yeniden deneyebilirsin.</Msg>}
       <Tabs value={tab} onChange={(v) => { setTab(v); setOk(null); }} items={[
-        { key: "queue", label: "Kuyruk" }, { key: "kinds", label: "Olaylar ve kanallar" }, { key: "general", label: "Genel ayarlar" },
+        { key: "queue", label: "Kuyruk" }, { key: "providers", label: "Sağlayıcılar" }, { key: "kinds", label: "Olaylar ve kanallar" }, { key: "general", label: "Genel ayarlar" },
         ...(me?.is_super ? [{ key: "staff", label: "Personel adresleri" }] : []),
       ]} />
       {tab === "queue" && <Queue onChanged={loadStatus} setErr={setErr} setOk={setOk} status={status} />}
+      {tab === "providers" && <Providers setErr={setErr} setOk={setOk} onSaved={loadStatus} status={status} />}
       {tab === "kinds" && <Kinds setErr={setErr} setOk={setOk} onSaved={loadStatus} />}
       {tab === "general" && <General setErr={setErr} setOk={setOk} onSaved={loadStatus} />}
       {tab === "staff" && me?.is_super && <StaffAddr setErr={setErr} setOk={setOk} />}
@@ -190,9 +194,7 @@ function Kinds({ setErr, setOk, onSaved }: Common & { onSaved: () => void }) {
 }
 
 const GEN: { key: string; label: string; type: "bool" | "text" | "num"; help: string }[] = [
-  { key: "outbox.enabled", label: "Kuyruğu aç", type: "bool", help: "Kapalıyken hiçbir e-posta/SMS kuyruğa yazılmaz. Sağlayıcıyı bağlamadan açarsan mesajlar bekler ama gönderilmez." },
-  { key: "outbox.provider_email", label: "E-posta sağlayıcısı", type: "text", help: "Bağlı değilse none. Sağlayıcı bağlanınca sunucu işi bu adı görüp göndermeye başlar." },
-  { key: "outbox.provider_sms", label: "SMS sağlayıcısı", type: "text", help: "Bağlı değilse none." },
+  { key: "outbox.enabled", label: "Kuyruğu aç", type: "bool", help: "Kapalıyken hiçbir e-posta/SMS kuyruğa yazılmaz ve gönderilmez. Önce Sağlayıcılar sekmesinde sağlayıcıyı bağla ve deneme mesajı gönder, sonra aç." },
   { key: "outbox.max_attempts", label: "En çok deneme sayısı", type: "num", help: "Bir mesaj bu kadar denemeden sonra 'Hata' olur. Denemeler arası bekleme her seferinde 5 dakika artar." },
   { key: "outbox.max_age_hours", label: "Bekleme süresi (saat)", type: "num", help: "Bu süreyi geçen bekleyen mesaj gönderilmez, 'süresi doldu' sayılır." },
   { key: "outbox.retention_days", label: "Kayıt saklama (gün)", type: "num", help: "Gönderilmiş, süresi dolmuş ve iptal edilmiş kayıtlar bu süreden sonra silinir." },
@@ -232,10 +234,163 @@ function General({ setErr, setOk, onSaved }: Common & { onSaved: () => void }) {
         ))}
       </div>
       <div style={{ marginTop: 12 }}><button type="button" className="btn btn-p" disabled={busy || dirty.length === 0} onClick={save}>{busy ? "Kaydediliyor…" : "Kaydet"}</button></div>
-      <p style={{ fontSize: 13, marginTop: 12 }}>Sağlayıcının gizli anahtarı buraya yazılmaz; sağlayıcı seçildiğinde sunucuya güvenli biçimde ayrıca eklenir.</p>
+      <p style={{ fontSize: 13, marginTop: 12 }}>Sağlayıcı seçimi, gönderici ayarları ve gizli anahtarlar Sağlayıcılar sekmesindedir.</p>
     </>
   );
 }
+
+const PROVIDERS: Record<"email" | "sms", [string, string][]> = {
+  email: [["none", "Bağlı değil"], ["resend", "Resend"]],
+  sms: [["none", "Bağlı değil"], ["iletimerkezi", "İleti Merkezi"]],
+};
+
+function Providers({ setErr, setOk, onSaved, status }: Common & { onSaved: () => void; status: Status | null }) {
+  const { sb, can } = useAdmin();
+  const [ov, setOv] = useState<Overview | null>(null);
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [secret, setSecret] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [testCh, setTestCh] = useState<"email" | "sms">("email");
+  const [testTo, setTestTo] = useState("");
+  const load = useCallback(async () => {
+    const r = await rpc<Overview>(sb, "admin_provider_overview");
+    if (r.error) return setErr(r.error);
+    setOv(r.data);
+  }, [sb, setErr]);
+  useEffect(() => { void load(); }, [load]);
+  if (!ov) return <Loading />;
+  const canSet = can("general", "edit");
+  const sv = (k: string) => String(k in draft ? draft[k] : (ov.settings[k] ?? ""));
+  const secretsOf = (prov: string) => ov.secrets.filter((x) => x.provider === prov);
+  const pe = String(ov.settings["outbox.provider_email"] ?? "none"), ps = String(ov.settings["outbox.provider_sms"] ?? "none");
+  const keysOk = (prov: string) => prov !== "none" && secretsOf(prov).every((x) => x.defined);
+  const on = ov.settings["outbox.enabled"] === true;
+  const steps: [boolean, string][] = [
+    [Boolean(String(ov.settings["outbox.site_url"] ?? "")), "Site adresini gir (bildirimlerdeki bağlantılar için)"],
+    [(keysOk(pe) && Boolean(String(ov.settings["outbox.email_from"] ?? ""))) || (keysOk(ps) && Boolean(String(ov.settings["outbox.sms_sender"] ?? ""))), "En az bir sağlayıcıyı seç, gönderici bilgisini ve gizli anahtarlarını gir"],
+    [on, "\"Genel ayarlar\" sekmesinden kuyruğu aç (olay kanalları kapalıyken kimseye mesaj gitmez, yalnızca deneme mesajı gider)"],
+    [Boolean(status?.last_run), "Aşağıdan deneme mesajı gönder, mesajın geldiğini ve Kuyruk sekmesinde \"Gönderildi\" olduğunu kontrol et"],
+    [false, "\"Olaylar ve kanallar\" sekmesinde istediğin olayları tek tek aç"],
+  ];
+
+  async function saveSettings(keys: string[]) {
+    const dirty = keys.filter((k) => k in draft && draft[k] !== String(ov!.settings[k] ?? ""));
+    if (dirty.length === 0) return;
+    setBusy("s:" + keys[0]); setErr(null); setOk(null);
+    for (const k of dirty) {
+      const r = await rpc(sb, "admin_set_setting", { p_key: k, p_value: draft[k] });
+      if (r.error) { setErr(r.error); setBusy(null); await load(); return; }
+    }
+    setDraft((d) => { const n = { ...d }; keys.forEach((k) => delete n[k]); return n; });
+    setOk("Kaydedildi."); setBusy(null); await load(); onSaved();
+  }
+  async function saveSecret(key: string) {
+    const v = (secret[key] ?? "").trim(); if (!v) return;
+    setBusy("k:" + key); setErr(null); setOk(null);
+    const r = await rpc(sb, "admin_set_provider_secret", { p_key: key, p_value: v });
+    setBusy(null);
+    if (r.error) return setErr(r.error);
+    setSecret((x) => ({ ...x, [key]: "" })); setOk("Anahtar şifreli olarak kaydedildi. Değeri bir daha gösterilmez."); await load(); onSaved();
+  }
+  async function clearSecret(key: string) {
+    if (!window.confirm("Bu anahtar silinsin mi? Silinince gönderim durur.")) return;
+    setBusy("k:" + key); setErr(null); setOk(null);
+    const r = await rpc(sb, "admin_clear_provider_secret", { p_key: key });
+    setBusy(null);
+    if (r.error) return setErr(r.error);
+    setOk("Anahtar silindi."); await load(); onSaved();
+  }
+  async function sendTest() {
+    setBusy("test"); setErr(null); setOk(null);
+    const r = await rpc<{ will_send: boolean; provider: string; enabled: boolean }>(sb, "admin_outbox_test", { p_channel: testCh, p_to: testTo });
+    setBusy(null);
+    if (r.error) return setErr(r.error);
+    const d = r.data;
+    if (d?.will_send) setOk("Deneme mesajı sıraya alındı. En geç 1-2 dakikada gönderilir; sonucu \"Kuyruk\" sekmesinde, \"Gönderilen\" ya da \"Hatalı\" altında görürsün.");
+    else setErr(d?.enabled ? "Deneme mesajı sıraya alındı ama bu kanal için sağlayıcı seçili değil, gönderilmez." : "Deneme mesajı sıraya alındı ama kuyruk kapalı, gönderilmez. \"Genel ayarlar\" sekmesinden kuyruğu aç.");
+    setTestTo("");
+  }
+
+  const box = { border: "1px solid #DCE3F1", borderRadius: 8, padding: 14, marginBottom: 14, maxWidth: 720 } as const;
+  const setting = (k: string, label: string, help: string, ph?: string) => (
+    <label style={{ display: "block" }}>
+      <b>{label}</b><br />
+      <input style={{ width: "100%", maxWidth: 420 }} value={sv(k)} placeholder={ph} disabled={!canSet} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} />
+      <div style={{ fontSize: 12, color: "#5B5F66" }}>{help}</div>
+    </label>
+  );
+  const secretRow = (x: Overview["secrets"][number]) => (
+    <div key={x.key} style={{ margin: "8px 0" }}>
+      <b>{x.label}</b> {x.defined ? <Badge tone="green">{`Tanımlı${x.updated_at ? " · " + fmtDateTime(x.updated_at) : ""}`}</Badge> : <Badge tone="yellow">Tanımlı değil</Badge>}
+      {ov.can_edit_secrets ? (
+        <div style={{ display: "flex", gap: 8, marginTop: 4, flexWrap: "wrap" }}>
+          <input type="password" autoComplete="new-password" style={{ width: 320 }} placeholder={x.defined ? "Değiştirmek için yeni değeri yaz" : "Değeri yapıştır"}
+            value={secret[x.key] ?? ""} onChange={(e) => setSecret({ ...secret, [x.key]: e.target.value })} />
+          <button type="button" className="btn btn-p btn-s" disabled={busy !== null || !(secret[x.key] ?? "").trim()} onClick={() => saveSecret(x.key)}>{busy === "k:" + x.key ? "Kaydediliyor…" : "Şifreli kaydet"}</button>
+          {x.defined && <button type="button" className="btn btn-o btn-s" disabled={busy !== null} onClick={() => clearSecret(x.key)}>Sil</button>}
+        </div>
+      ) : <div style={{ fontSize: 12, color: "#5B5F66" }}>Anahtarları yalnızca Ayarlar alanında düzenleme yetkisi olan kişi girebilir.</div>}
+    </div>
+  );
+  const block = (ch: "email" | "sms", title: string, help: ReactNode, prov: string, fields: ReactNode) => (
+    <section style={box}>
+      <h3 style={{ margin: "0 0 4px" }}>{title}</h3>
+      <div style={{ fontSize: 13, color: "#5B5F66", marginBottom: 10 }}>{help}</div>
+      <label style={{ display: "block", marginBottom: 8 }}>
+        <b>Sağlayıcı</b><br />
+        <select value={sv("outbox.provider_" + ch)} disabled={!canSet} onChange={(e) => setDraft({ ...draft, ["outbox.provider_" + ch]: e.target.value })}>
+          {PROVIDERS[ch].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </label>
+      {fields}
+      {prov !== "none" && secretsOf(prov).map(secretRow)}
+      {canSet && (
+        <div style={{ marginTop: 8 }}>
+          <button type="button" className="btn btn-p btn-s" disabled={busy !== null}
+            onClick={() => saveSettings(["outbox.provider_" + ch, ...(ch === "email" ? ["outbox.email_from", "outbox.email_from_name"] : ["outbox.sms_sender"])])}>
+            {busy?.startsWith("s:outbox.provider_" + ch) ? "Kaydediliyor…" : "Seçimi ve ayarları kaydet"}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+
+  return (
+    <>
+      <p style={{ margin: "8px 0", maxWidth: 720 }}>E-posta ve SMS gönderen firmaları buradan bağlarsın. Gizli anahtarlar veritabanında şifreli saklanır, kaydedildikten sonra bir daha gösterilmez ve tarayıcıya gönderilmez. Kuyruk kapalıyken ya da sağlayıcı &quot;Bağlı değil&quot; iken hiçbir mesaj gönderilmez.</p>
+      <section style={box}>
+        <h3 style={{ margin: "0 0 6px" }}>Açmak için sırayla</h3>
+        <ol style={{ margin: 0, paddingLeft: 20 }}>
+          {steps.map(([done, t], i) => <li key={i} style={{ margin: "3px 0" }}>{done ? "✓ " : ""}{t}</li>)}
+        </ol>
+      </section>
+      <section style={box}>
+        <h3 style={{ margin: "0 0 8px" }}>Site adresi</h3>
+        {setting("outbox.site_url", "Site adresi", "Mesajlardaki bağlantıların başına eklenir. https:// ile başlar, sonunda / olmaz.", "https://www.arabamabak.com")}
+        {canSet && <div style={{ marginTop: 8 }}><button type="button" className="btn btn-p btn-s" disabled={busy !== null} onClick={() => saveSettings(["outbox.site_url"])}>{busy === "s:outbox.site_url" ? "Kaydediliyor…" : "Kaydet"}</button></div>}
+      </section>
+      {block("email", "E-posta", <>Önerilen: Resend (resend.com). Gönderici adresin alan adı, Resend&apos;de doğrulanmış olmalı (DNS kayıtları).</>, pe,
+        <div className="stack" style={{ marginBottom: 8 }}>
+          {setting("outbox.email_from", "Gönderici e-posta adresi", "Örn. bildirim@arabamabak.com", "bildirim@arabamabak.com")}
+          {setting("outbox.email_from_name", "Gönderici adı", "Alıcının gelen kutusunda görünen ad.")}
+        </div>)}
+      {block("sms", "SMS", <>Önerilen: İleti Merkezi (iletimerkezi.com). SMS başlığı firmada onaylı olmalı. Firma panelinde Ayarlar, Güvenlik bölümünden API erişimine izin ver; anahtarı ve gizli anahtarı oradan kopyala. Gönderilen mesajlar bildirim (işlemsel) olarak işaretlenir, ticari ileti değildir.</>, ps,
+        <div className="stack" style={{ marginBottom: 8 }}>
+          {setting("outbox.sms_sender", "SMS başlığı", "En çok 11 karakter, harf (Türkçe karakter olmadan) ve rakam. Örn. ARABAMABAK", "ARABAMABAK")}
+        </div>)}
+      <section style={box}>
+        <h3 style={{ margin: "0 0 4px" }}>Deneme mesajı</h3>
+        <div style={{ fontSize: 13, color: "#5B5F66", marginBottom: 8 }}>Kendi adresine ya da telefonuna bir deneme gönder. Kuyruk açık ve sağlayıcı seçili olmalı. Saatte en çok 10 deneme gönderilebilir.</div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <select value={testCh} onChange={(e) => setTestCh(e.target.value as "email" | "sms")}><option value="email">E-posta</option><option value="sms">SMS</option></select>
+          <input style={{ width: 280 }} placeholder={testCh === "email" ? "ornek@firma.com" : "05XX XXX XX XX"} value={testTo} onChange={(e) => setTestTo(e.target.value)} />
+          <button type="button" className="btn btn-p btn-s" disabled={busy !== null || !testTo.trim() || !canSet} onClick={sendTest}>{busy === "test" ? "Gönderiliyor…" : "Deneme gönder"}</button>
+        </div>
+      </section>
+    </>
+  );
+}
+
 
 function StaffAddr({ setErr, setOk }: Common) {
   const { sb } = useAdmin();
