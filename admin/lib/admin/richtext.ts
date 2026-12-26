@@ -3,7 +3,7 @@
 // Aynı dosya admin/lib/admin/richtext.ts içinde de durur: ikisini birlikte değiştir.
 
 const ALLOWED = new Set(["p", "br", "strong", "b", "em", "i", "u", "s", "strike", "h2", "h3", "h4", "ul", "ol", "li", "blockquote", "a", "hr", "span", "div"]);
-const DROP = new Set(["script", "style", "iframe", "object", "embed", "link", "meta", "head", "title", "template", "noscript", "svg", "math", "form", "input", "button", "textarea", "select", "img", "video", "audio", "canvas", "base"]);
+const DROP = new Set(["script", "style", "iframe", "object", "embed", "link", "meta", "head", "title", "template", "noscript", "svg", "math", "input", "img", "video", "audio", "canvas", "base"]);
 const MAP: Record<string, string> = { h1: "h2", h5: "h4", h6: "h4" };
 const COLOR = /^(#[0-9a-f]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*[01]?(\.\d+)?\s*)?\))$/i;
 const ALIGN = new Set(["left", "right", "center", "justify"]);

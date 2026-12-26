@@ -75,7 +75,7 @@ export default function Sozlesmeler() {
                   <td>{d.accepted_current} / {d.accepted_total}</td>
                   <td>
                     <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
-                      {canEdit && <button type="button" className="btn btn-p btn-s" onClick={() => setPub(d)}>{d.version == null ? "İçerik yükle" : "Yeni sürüm"}</button>}
+                      {canEdit && <button type="button" className="btn btn-p btn-s" onClick={() => setPub(d)}>{d.version == null ? "İçerik yaz" : "Yeni sürüm yaz"}</button>}
                       {canEdit && <button type="button" className="btn btn-o btn-s" onClick={() => setEdit(d)}>Ayarlar</button>}
                       {d.versions > 0 && <button type="button" className="btn btn-o btn-s" onClick={() => showVersions(d)}>Sürümler ({d.versions})</button>}
                     </div>
@@ -230,7 +230,7 @@ function PublishDoc({ doc, onClose, onDone }: { doc: Doc; onClose: () => void; o
   }
 
   return (
-    <Modal title={`${doc.title}: ${doc.version == null ? "içerik yükle" : "yeni sürüm"}`} wide onClose={onClose}
+    <Modal title={`${doc.title}: ${doc.version == null ? "içerik yaz" : "yeni sürüm yaz"}`} wide onClose={onClose}
       footer={<><button type="button" className="btn btn-o" onClick={onClose}>Vazgeç</button><button type="button" className="btn btn-p" disabled={busy || !loaded} onClick={publish}>{busy ? "Yayınlanıyor…" : "Yayınla"}</button></>}>
       {err && <Msg kind="err">{err}</Msg>}
       {doc.version != null && <Msg kind="info">Yayınladığında sürüm {doc.version + 1} olur. Bu metni daha önce kabul etmiş olanlardan, bu metnin istendiği yerde yeniden kabul istenir.{doc.code === "terms" || doc.code === "kvkk" ? " Üyelik sözleşmesi ve KVKK için tüm üyelerden bir sonraki girişte yeniden onay alınır." : ""}</Msg>}

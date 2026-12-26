@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { escapeHtml, isEmptyHtml, sanitizeHtml, toSafeHtml, looksHtml } from "@/lib/admin/richtext";
+import { escapeHtml, isEmptyHtml, plainToHtml, sanitizeHtml, toSafeHtml, looksHtml } from "@/lib/admin/richtext";
 
 // Biçimli metin gösterimi (sitedeki sözleşme penceresiyle aynı görünüm)
 export function RichView({ body, style }: { body: string; style?: CSSProperties }) {
@@ -33,6 +33,7 @@ export function RichEditor({ value, onChange, disabled, resetKey, minHeight = 32
   const [linkOpen, setLinkOpen] = useState(false);
   const [url, setUrl] = useState("https://");
   const [, bump] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!ref.current) return;
@@ -71,7 +72,17 @@ export function RichEditor({ value, onChange, disabled, resetKey, minHeight = 32
     e.preventDefault();
     const h = e.clipboardData.getData("text/html");
     const t = e.clipboardData.getData("text/plain");
-    const out = h ? sanitizeHtml(h) : looksHtml(t) ? escapeHtml(t) : escapeHtml(t).replace(/\r?\n/g, "<br>");
+    let out = h ? sanitizeHtml(h) : looksHtml(t) ? escapeHtml(t) : escapeHtml(t).replace(/\r?\n/g, "<br>");
+    setNotice(null);
+    if (h && t.trim()) {
+      // Biçimli yapıştırmada yazı kaybolduysa düz yazıyı kullan (biçim gider, yazı kalır)
+      const len = (x: string) => x.replace(/\s+/g, "").length;
+      const kept = len(new DOMParser().parseFromString(out, "text/html").body.textContent ?? "");
+      if (kept < len(t) * 0.9) {
+        out = plainToHtml(t);
+        setNotice("Yapıştırdığın metnin biçimi desteklenmediği için düz yazı olarak eklendi. Başlık, kalın gibi biçimleri araç çubuğundan verebilirsin.");
+      }
+    }
     exec("insertHTML", out);
     emit();
   }
@@ -163,6 +174,7 @@ export function RichEditor({ value, onChange, disabled, resetKey, minHeight = 32
           <small className="mute">Önce bağlantı yapılacak yazıyı seç. https://, mailto: ya da tel: ile başlamalı.</small>
         </div>
       )}
+      {notice && <p className="msg msg-info" role="status" style={{ margin: 0, borderRadius: 0 }}>{notice} <button type="button" className="lnk" onClick={() => setNotice(null)}>Tamam</button></p>}
       <div ref={ref} className="rte-area lg-body" contentEditable={!off} suppressContentEditableWarning spellCheck lang="tr"
         style={{ minHeight }} onInput={emit} onBlur={emit} onFocus={onFocus} onPaste={onPaste} onKeyUp={() => bump((n) => n + 1)}
         data-placeholder="Sözleşme metnini buraya yaz ya da yapıştır. Word veya web sayfasından yapıştırırsan biçim korunur, zararlı kısımlar temizlenir." />
