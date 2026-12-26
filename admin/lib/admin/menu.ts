@@ -25,8 +25,8 @@ export const MENU: MenuGroup[] = [
     { href: "/bayiler", label: "Bayiler (başvuru, hesap, işler)", icon: "🏢", built: true, area: "dealer" },
   ] },
   { title: "Üyeler", items: [
-    { href: "/uyeler", label: "Üyeler", icon: "👥", built: false, area: "users" },
-    { href: "/kurumsal", label: "Kurumsal başvurular", icon: "🏬", built: false, area: "users" },
+    { href: "/uyeler", label: "Üyeler", icon: "👥", built: true, area: "users" },
+    { href: "/kurumsal", label: "Kurumsal başvurular", icon: "🏬", built: true, area: "users" },
   ] },
   { title: "Finans", items: [
     { href: "/finans", label: "Günlük gelir ve para trafiği", icon: "📊", built: true, action: "finance.report.view" },

@@ -50,6 +50,7 @@ const A: Record<string, [string, ActionGroup]> = {
   "seller_contact.view": ["Satıcı iletişimi görüntülendi", G.listing],
   "corporate.decide": ["Kurumsal başvuru karara bağlandı", G.member],
   "corporate.suspend": ["Kurumsal hesap askıya alındı", G.member],
+  "corporate.files_view": ["Kurumsal başvuru belgeleri açıldı", G.member],
   "eids.secret_set": ["EİDS gizli anahtarı girildi", G.security],
   "eids.secret_clear": ["EİDS gizli anahtarı silindi", G.security],
   "expertise.approve": ["Ekspertiz talebi onaylandı", G.expertise],
