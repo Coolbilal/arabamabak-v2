@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { rpc } from "@/lib/listing/api";
 import { formatPrice } from "@/lib/format";
+import CardPay from "@/components/CardPay";
 
 type Page = {
   code: string; masked_plate: string; amount: number; status: string; request_status: string; iban: string; account_name: string;
@@ -98,7 +99,8 @@ export default function GuaranteeClient({ token }: { token: string }) {
           {p.card_enabled && (
             <div style={{ marginTop: 16 }}>
               <h3>Kredi / banka kartı ile öde</h3>
-              <p className="sub">Kartla ödeme bölümü yakında bu alanda açılacak.</p>
+              <p className="sub" style={{ marginTop: 0 }}>Kartla ödersen güvence bedelin anında alınır; havale beklemen gerekmez.</p>
+              <CardPay sb={sb} mode="guarantee" token={token} amount={Number(p.amount)} onSuccess={() => { void load(); }} />
             </div>
           )}
         </section>
