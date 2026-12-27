@@ -16,12 +16,14 @@ const groups: { title: string; items: { href: string; label: string; icon: strin
     { href: "/hesabim/bildirimler", label: "Bildirimlerim", icon: "🔔" },
     { href: "/hesabim/favoriler", label: "Favori ilanlarım", icon: "♥" },
     { href: "/hesabim/aramalar", label: "Favori aramalarım", icon: "🔎" },
+    { href: "/hesabim/engellediklerim", label: "Engellediklerim", icon: "⛔" },
   ] },
   { title: "Hesap", items: [
     { href: "/hesabim/bilgilerim", label: "Hesap bilgilerim", icon: "👤" },
     { href: "/hesabim/kimlik", label: "Kimlik doğrulama (e-Devlet)", icon: "🪪" },
     { href: "/hesabim/guvenlik", label: "Güvenlik", icon: "🔒" },
     { href: "/hesabim/ayarlar", label: "Uygulama ayarları", icon: "⚙️" },
+    { href: "/hesabim/hesabi-sil", label: "Hesabı sil", icon: "🗑️" },
   ] },
 ];
 

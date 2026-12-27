@@ -27,6 +27,7 @@ export const MENU: MenuGroup[] = [
   { title: "Üyeler", items: [
     { href: "/uyeler", label: "Üyeler", icon: "👥", built: true, area: "users" },
     { href: "/kurumsal", label: "Kurumsal başvurular", icon: "🏬", built: true, area: "users" },
+    { href: "/sikayetler", label: "İlan şikayetleri ve hesap silme", icon: "⚠️", built: true, area: "users" },
   ] },
   { title: "Finans", items: [
     { href: "/finans", label: "Günlük gelir ve para trafiği", icon: "📊", built: true, action: "finance.report.view" },
@@ -37,7 +38,6 @@ export const MENU: MenuGroup[] = [
   ] },
   { title: "İçerik ve iletişim", items: [
     { href: "/mesajlar", label: "Mesajlar", icon: "✉️", built: false, area: "expertise" },
-    { href: "/sikayetler", label: "Şikayetler", icon: "⚠️", built: false, area: "expertise" },
     { href: "/oneriler", label: "Öneriler", icon: "💡", built: false, area: "content" },
     { href: "/icerik", label: "Sayfalar ve duyurular", icon: "📰", built: false, area: "content" },
   ] },

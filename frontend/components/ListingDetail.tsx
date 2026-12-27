@@ -16,6 +16,7 @@ import FavoriteButton from "./FavoriteButton";
 import VoteButton from "./VoteButton";
 import ShareBar from "./ShareBar";
 import ListingContact from "./ListingContact";
+import ListingSafety from "./ListingSafety";
 import AdSlot from "./AdBanner";
 import BidHistory from "./BidHistory";
 import AuctionResult from "./AuctionResult";
@@ -200,7 +201,7 @@ export default async function ListingDetail({ id }: { id: string }) {
       <ListingPreview
         data={data}
         publicView
-        extra={<><ListingContact listingId={l.id} /><FavoriteButton listingId={l.id} />{l.kind === "free" && l.status === "live" && <VoteButton listingId={l.id} />}{l.status === "live" && <ShareBar title={l.title || "arabamabak.com ilanı"} />}{l.kind === "free" && l.status === "live" && <AdSlot code="detail_side" />}</>}
+        extra={<><ListingContact listingId={l.id} /><FavoriteButton listingId={l.id} />{l.kind === "free" && l.status === "live" && <VoteButton listingId={l.id} />}{l.status === "live" && <ShareBar title={l.title || "arabamabak.com ilanı"} />}{l.status === "live" && <ListingSafety listingId={l.id} />}{l.kind === "free" && l.status === "live" && <AdSlot code="detail_side" />}</>}
       />
       {l.status === "live" && <AdSlot code="detail_bottom" />}
     </div>

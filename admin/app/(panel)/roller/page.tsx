@@ -70,6 +70,8 @@ const PRESETS: { name: string; desc: string; perms: Record<string, string>; acti
   { name: "Kurumsal hesap yöneticisi", desc: "Kurumsal başvuru sorumlusunun tüm yetkileri + onaylı kurumsal hesabı askıya alma + yetkilinin T.C. numarasını görme (gerekçeli, kayda geçer). Yüksek güven gerektirir.",
     perms: { users: "view" },
     actions: ["users.corporate.approve", "users.corporate.reject", "users.corporate.files", "users.corporate.suspend", "users.corporate.reveal_tc"] },
+  { name: "Şikayet ve hesap silme sorumlusu", desc: "İlan şikayetlerine karar verir (çözüldü / reddedildi, şikayetçiye bildirim gider) ve süresi dolmamış hesap silme isteğini gerekçeyle iptal eder.",
+    perms: { users: "view" }, actions: ["users.report.decide", "users.deletion.cancel"] },
   { name: "Reklam sorumlusu", desc: "Reklam ekler, düzenler, görsel yükler, reklamı ve alanı açıp kapatır; reklam ayarını değiştirir.",
     perms: { ads: "view" }, actions: ["ads.ad.save", "ads.ad.toggle", "ads.slot.toggle"] },
   { name: "SEO ve çerez sorumlusu", desc: "SEO ayarlarını, paylaşım görselini, çerez şeridini ve çerez listesini yönetir; sosyal medya adreslerini değiştirir. Çerez onayını herkese yeniden sormaz.",
