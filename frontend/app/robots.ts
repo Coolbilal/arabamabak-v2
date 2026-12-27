@@ -12,7 +12,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     rules: [{
       userAgent: "*",
       allow: "/",
-      disallow: ["/hesabim", "/cuzdan", "/giris", "/uye-ol", "/sifremi-unuttum", "/sifre-yenile", "/ilan-ver", "/kurumsal-basvuru", "/guvence", "/auth", "/api", "/r"],
+      disallow: ["/hesabim", "/cuzdan", "/giris", "/uye-ol", "/sifremi-unuttum", "/sifre-yenile", "/ilan-ver", "/kurumsal-basvuru", "/guvence", "/auth", "/api", "/r", "/ara"],
     }],
     sitemap: `${base}/sitemap.xml`,
     host: base,

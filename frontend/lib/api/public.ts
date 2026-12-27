@@ -79,6 +79,17 @@ export async function searchListings(f: ListFilters, page: number) {
   return { rows: rows.slice(0, LIST_PER_PAGE), hasNext: rows.length > LIST_PER_PAGE };
 }
 
+// Metin araması (api.search_listings, 0060): başlık, marka, model, il, ilan kodu... Türkçe harf farkı yok.
+export async function searchByText(q: string, page: number) {
+  const rows = await rpcRows<ListingRow>("search_listings", {
+    p_q: q,
+    p_kind: null,
+    p_limit: LIST_PER_PAGE + 1,
+    p_offset: (Math.max(page, 1) - 1) * LIST_PER_PAGE,
+  });
+  return { rows: rows.slice(0, LIST_PER_PAGE), hasNext: rows.length > LIST_PER_PAGE };
+}
+
 export type IdName = { id: number; name: string };
 export type VehicleTypeInfo = { code: string; label: string; allow_auction: boolean; allow_free: boolean };
 
