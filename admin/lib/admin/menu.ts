@@ -33,6 +33,7 @@ export const MENU: MenuGroup[] = [
     { href: "/finans", label: "Günlük gelir ve para trafiği", icon: "📊", built: true, action: "finance.report.view" },
     { href: "/finans/guvence", label: "Güvence bedelleri ve dekontlar", icon: "🧾", built: true, action: "finance.guarantee.list" },
     { href: "/finans/iade", label: "Üye para iadeleri", icon: "💸", built: true, action: "finance.withdraw.list" },
+    { href: "/finans/faturalar", label: "Faturalar", icon: "📄", built: true, action: "finance.invoice.list" },
     { href: "/finans/ekspertiz", label: "Ekspertiz ücret ve güvence (kendi illerim)", icon: "💰", built: true, action: "expertise.finance.view" },
     { href: "/cuzdanlar", label: "Cüzdan ve hareketler", icon: "💳", built: true, action: "finance.wallet.list" },
     { href: "/odeme-ayarlari", label: "Ödeme ayarları (kart, komisyon, taksit)", icon: "🏦", built: true, action: "finance.payment.list" },

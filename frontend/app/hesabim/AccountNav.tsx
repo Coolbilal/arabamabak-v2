@@ -11,6 +11,7 @@ const groups: { title: string; items: { href: string; label: string; icon: strin
     { href: "/hesabim/ekspertiz", label: "Ekspertiz taleplerim", icon: "🔧" },
     { href: "/hesabim/mesajlar", label: "Mesajlarım", icon: "✉️" },
     { href: "/cuzdan", label: "Cüzdanım", icon: "💳" },
+    { href: "/hesabim/faturalarim", label: "Faturalarım", icon: "📄" },
   ] },
   { title: "Takip", items: [
     { href: "/hesabim/bildirimler", label: "Bildirimlerim", icon: "🔔" },
