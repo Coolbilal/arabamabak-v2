@@ -198,7 +198,7 @@ export default function YayinaAlma() {
           <li><a href="/sosyal">Sosyal medya hesapları</a>: adresler girildi mi?</li>
           <li><a href="/gorunum">Görünüm ve logo</a>: logo, favicon ve renkler son haliyle mi?</li>
           <li><a href="/personel">Personel</a>: herkesin rolü ve il yetkisi doğru mu? Geçici şifreler değişti mi?</li>
-          <li>Ödeme: gerçek ödeme sağlayıcısı bağlanana kadar para yükleme "test modu"nda çalışır; yayına çıkmadan sağlayıcı bağlanmalı ya da yükleme kapalı olmalı.</li>
+          <li><a href="/odeme-ayarlari">Ödeme ayarları</a>: gerçek sağlayıcı (iyzico, PayTR ya da banka sanal pos) seçildi, anahtarları girildi, komisyon ve taksit kuralları gözden geçirildi, "Para yükleme koşulları" sözleşmesi yayınlandı, sağlayıcı bağlantı kodu denendi mi? Mod ancak o zaman "Canlı" yapılır; o güne kadar para yükleme test kodu (123456) ile çalışır, yayına çıkmadan kapatılmalı.</li>
           <li>EİDS: canlı bağlantı kurulana kadar plaka doğrulaması test modundadır.</li>
         </ul>
       </section>
