@@ -53,6 +53,7 @@ export default function BidPanel(props: {
   const [sound, setSound] = useState(false);
   const audio = useRef<AudioContext | null>(null);
   const wasLast = useRef(false);
+  const bidding = useRef(false);
   const [msg, setMsg] = useState<{ t: "ok" | "err"; s: string } | null>(null);
 
   const loadSeat = useCallback(async () => {
@@ -85,8 +86,9 @@ export default function BidPanel(props: {
   // Teklifim geçilince uyarı (ve isteğe bağlı kısa ses)
   useEffect(() => {
     const now = !!seat.is_last_bidder;
-    if (wasLast.current && !now && seat.seated) {
+    if (wasLast.current && !now && seat.seated && !bidding.current) {
       setOutbid(true);
+      setMsg(null);
       if (sound) {
         try {
           if (!audio.current) {
@@ -117,6 +119,11 @@ export default function BidPanel(props: {
       } catch { /* yok say */ }
     }
   }
+  useEffect(() => {
+    if (msg?.t !== "ok") return;
+    const tm = setTimeout(() => setMsg(null), 3000);
+    return () => clearTimeout(tm);
+  }, [msg]);
   // Teklif tutarı, kullanıcı elle değiştirmediyse en düşük geçerli teklife eşitlenir
   useEffect(() => { if (!touched) setAmount(nextMin); }, [nextMin, touched]);
 
@@ -130,6 +137,7 @@ export default function BidPanel(props: {
     try {
       const r = await fn();
       if (r.error) { setMsg({ t: "err", s: r.error.message || "İşlem yapılamadı" }); await loadSeat(); return false; }
+      setOutbid(false);
       setMsg({ t: "ok", s: done });
       await loadSeat();
       router.refresh();
@@ -151,7 +159,12 @@ export default function BidPanel(props: {
   };
   const leave = () => run(() => createBrowserSupabase().rpc("leave_seat", { p_auction: auctionId }), "Masadan ayrıldın, blokeli tutar çözülecek.");
   async function bid() {
-    if (await run(() => createBrowserSupabase().rpc("place_bid", { p_auction: auctionId, p_amount: amount }), "Teklifin verildi.")) setTouched(false);
+    bidding.current = true; setOutbid(false);
+    wasLast.current = true; // teklif kabul edilirse son teklif bende olur
+    const ok = await run(() => createBrowserSupabase().rpc("place_bid", { p_auction: auctionId, p_amount: amount }), "Teklifin verildi.");
+    bidding.current = false;
+    if (ok) { setTouched(false); setSeat((x) => ({ ...x, is_last_bidder: true })); }
+    else wasLast.current = !!seat.is_last_bidder;
   }
 
   if (ended) return null;
