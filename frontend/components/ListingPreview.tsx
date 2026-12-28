@@ -1,6 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import PaintSchema from "@/components/PaintSchema";
+import { Lightbox, SafeImg } from "@/components/PhotoGallery";
 import { PlaceMap } from "@/components/PlacePicker";
 import { formatPrice, photoUrl } from "@/lib/format";
 import { PART_IDS, PART_LABEL, STATUS_LABEL, type PartId, type PartStatus } from "@/lib/paint/schema";
@@ -32,6 +33,7 @@ export default function ListingPreview({ data, onEdit, publicView, extra }: Prop
   // Herkese açık görünümde eksik alanlar kırmızı uyarı yerine "-" gösterir.
   const Miss = ({ children }: { children: ReactNode }) => (publicView ? <span className="muted">-</span> : <MissMark>{children}</MissMark>);
   const [cur, setCur] = useState(0);
+  const [lb, setLb] = useState(false);
   const edit = (step: number, text = "Düzenle") =>
     onEdit ? <button type="button" className="pv-edit" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(step); }}>{text}</button> : null;
   const auction = data.kind === "auction";
@@ -57,17 +59,21 @@ export default function ListingPreview({ data, onEdit, publicView, extra }: Prop
       <div className="pv-grid">
         <section className="pv-media" aria-label="Fotoğraflar">
           <div className="pv-main">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {main ? <img src={main} alt={`Fotoğraf ${cur + 1}`} /> : <div className="pv-nophoto"><Miss>Fotoğraf eksik</Miss></div>}
+            {main ? (
+              <button type="button" className="pv-zoom" onClick={() => setLb(true)} aria-label="Fotoğrafı büyüt">
+                <SafeImg src={main} alt={`Fotoğraf ${cur + 1}`} eager />
+                <span className="pv-zoom-hint">🔍 Büyüt · {data.photos.length} fotoğraf</span>
+              </button>
+            ) : <div className="pv-nophoto"><Miss>Fotoğraf eksik</Miss></div>}
           </div>
           <div className="pv-thumbs">
             {data.photos.map((p, i) => (
               <button key={p} type="button" className={i === cur ? "on" : ""} onClick={() => setCur(i)} aria-label={`Fotoğraf ${i + 1}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photoUrl(p) ?? ""} alt="" />
+                <SafeImg src={photoUrl(p)} alt="" />
               </button>
             ))}
           </div>
+          {lb && <Lightbox photos={data.photos} start={cur} onClose={() => setLb(false)} />}
           <p className="pv-count">{data.photos.length} fotoğraf {edit(6, "Fotoğrafları düzenle")}</p>
         </section>
 
