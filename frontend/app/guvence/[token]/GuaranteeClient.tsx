@@ -8,7 +8,7 @@ import CardPay from "@/components/CardPay";
 
 type Page = {
   code: string; masked_plate: string; amount: number; status: string; request_status: string; iban: string; account_name: string;
-  card_enabled: boolean; description: string; refund_iban_set: boolean; disputed: boolean;
+  card_enabled: boolean; description: string; refund_iban_set: boolean; disputed: boolean; paid_by_card?: boolean;
 };
 
 const statusText: Record<string, { t: string; cls: string }> = {
@@ -106,7 +106,14 @@ export default function GuaranteeClient({ token }: { token: string }) {
         </section>
       )}
 
-      {(p.status === "awaiting" || p.status === "received" || p.status === "refund_due") && (
+      {p.paid_by_card && (p.status === "received" || p.status === "refund_due") && (
+        <section className="card card-wide">
+          <h2>İade nasıl yapılır?</h2>
+          <p className="sub" style={{ marginTop: 0 }}>Güvence bedelini kartla ödediğin için iade gerektiğinde tutar, ödeme yaptığın karta geri döner; IBAN vermen gerekmez. İadenin karta yansıma süresi bankana bağlıdır.</p>
+        </section>
+      )}
+
+      {!p.paid_by_card && (p.status === "awaiting" || p.status === "received" || p.status === "refund_due") && (
         <section className="card card-wide">
           <h2>İade için IBAN bilgin</h2>
           {p.refund_iban_set ? <p className="alert alert-ok">IBAN bilgin kayıtlı. Değiştirmek için yeniden girebilirsin.</p> : <p className="sub" style={{ marginTop: 0 }}>Güvence bedelin iade edilirken kullanılır. Şifreli saklanır. Şimdi girmek zorunda değilsin; iade sırasında seninle iletişime geçilir.</p>}

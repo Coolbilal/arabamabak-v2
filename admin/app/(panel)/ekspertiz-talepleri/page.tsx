@@ -338,7 +338,7 @@ function DealerDialog({ r, onClose, onDone }: { r: Row; onClose: () => void; onD
 type ResultInfo = {
   requester: { name: string | null; phone: string | null }; owner: { name: string | null; phone: string | null };
   guarantee: null | { token: string; amount: number; status: string; received_at: string | null; received_note: string | null; disputed: boolean; dispute_note: string | null;
-    has_iban: boolean; iban_holder: string | null; refund_done_at: string | null; refund_note: string | null; outcome: string | null; settled_at: string | null };
+    has_iban: boolean; by_card?: boolean; iban_holder: string | null; refund_done_at: string | null; refund_note: string | null; outcome: string | null; settled_at: string | null };
   has_differences: boolean | null; opinion: string | null; reported_at: string | null; decision: string | null; decision_at: string | null; decision_by_admin: boolean;
   decision_deadline: string | null; signed_path: string | null;
   differences: { item: string | null; text: string }[]; declaration: { group: string; item: string; state: string; note: string | null }[];
@@ -409,9 +409,12 @@ function ResultPanel({ id, reload, canFin, canIban, canApprove }: { id: string; 
       </div>
       {iban && <Msg kind="ok">IBAN: <b>{iban.iban}</b> · Hesap sahibi: {iban.holder} · İade tutarı: {fmtMoney(iban.amount)}</Msg>}
       {dlg === "refund" && (
-        <ConfirmDialog title="Güvence iadesi yapıldı" confirmLabel="İşaretle" onClose={() => setDlg(null)} reasonLabel="Not (dekont no vb.; isteğe bağlı)" minReason={0}
-          text={<p>Araç sahibine {fmtMoney(g?.amount ?? 0)} havale/EFT ile gönderdin ve kayıt tamam.</p>}
-          onConfirm={async (reason) => { const r = await rpc(sb, "admin_guarantee_refund_done", { p_request: id, p_note: reason || null }); if (r.error) return r.error; await after("Güvence iadesi işaretlendi."); return null; }} />
+        <ConfirmDialog title={g?.by_card ? "Güvence karta iade edildi" : "Güvence iadesi yapıldı"} confirmLabel="İşaretle" onClose={() => setDlg(null)}
+          reasonLabel={g?.by_card ? "Sağlayıcı iade numarası (zorunlu)" : "Not (dekont no vb.; isteğe bağlı)"} minReason={g?.by_card ? 3 : 0}
+          text={g?.by_card ? <p>Güvence bedeli kartla ödendi: {fmtMoney(g?.amount ?? 0)} yalnızca ödeme yapılan karta iade edilir. Sağlayıcı panelinde iadeyi yaptıktan sonra iade numarasını yaz.</p> : <p>Araç sahibine {fmtMoney(g?.amount ?? 0)} havale/EFT ile gönderdin ve kayıt tamam.</p>}
+          onConfirm={async (reason) => { const r = g?.by_card
+              ? await rpc(sb, "admin_guarantee_card_refund_done", { p_request: id, p_ref: reason, p_note: null })
+              : await rpc(sb, "admin_guarantee_refund_done", { p_request: id, p_note: reason || null }); if (r.error) return r.error; await after("Güvence iadesi işaretlendi."); return null; }} />
       )}
       {dlg === "iban" && (
         <ConfirmDialog title="Araç sahibi IBAN'ı" confirmLabel="Göster" reasonLabel="Görüntüleme gerekçesi (kayda geçer)" minReason={5} onClose={() => setDlg(null)}

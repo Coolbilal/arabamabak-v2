@@ -58,6 +58,7 @@ do $$ begin
 end $$;
 reset role;
 update core.settings set value = to_jsonb(true) where key = 'wallet.withdraw_enabled';
+update core.settings set value = to_jsonb(true) where key = 'wallet.withdraw_iban_enabled';   -- 0063: IBAN yolu varsayılan kapalı
 
 -- 4) Doğrulamalar
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');

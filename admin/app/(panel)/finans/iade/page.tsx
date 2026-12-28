@@ -6,10 +6,14 @@ import { Badge, ConfirmDialog, Empty, Loading, Modal, Msg, PageHead, Pager, Tabs
 import { fmtDateTime, type Tone } from "@/lib/admin/format";
 import type { Sb } from "@/lib/supabase/client";
 
+type Line = {
+  id: string; payment_id: string; amount: number; status: "pending" | "done" | "cancelled"; provider_ref: string | null;
+  card_brand: string | null; card_last4: string | null; card_bank: string | null; payment_ref: string | null; paid_at: string | null; provider: string;
+};
 type Item = {
-  id: string; code: string; user_id: string; user_name: string | null; user_phone: string | null;
+  id: string; code: string; user_id: string; user_name: string | null; user_phone: string | null; method: "iban" | "card"; lines: Line[];
   amount: number; fee: number; net: number; status: "requested" | "paid" | "rejected" | "cancelled";
-  iban_last4: string; holder_name: string; name_match: boolean; requested_at: string; decided_at: string | null;
+  iban_last4: string | null; holder_name: string | null; name_match: boolean | null; requested_at: string; decided_at: string | null;
   decision_note: string | null; decided_by: string | null; receipt_name: string | null;
   can_pay: boolean; can_reject: boolean; can_iban: boolean;
 };
@@ -27,6 +31,7 @@ type Dlg =
   | { kind: "iban"; it: Item }
   | { kind: "ibanShow"; it: Item; iban: string; holder: string }
   | { kind: "pay"; it: Item }
+  | { kind: "card"; it: Item }
   | { kind: "reject"; it: Item }
   | null;
 
@@ -61,7 +66,7 @@ export default function WithdrawalsPage() {
   return (
     <>
       <PageHead title="Üye para iadeleri"
-        sub="Üyelerin cüzdan bakiyesini IBAN'a iade talepleri. Sıra: IBAN'ı göster → bankadan havaleyi yap → dekontu yükleyip 'Ödendi' de. Uygun değilse gerekçeyle reddet, tutar üyenin cüzdanına döner." />
+        sub="Üyelerin cüzdan bakiyesini iade talepleri. KARTA İADE (esas yöntem): bakiye yalnızca yüklendiği karta döner; sağlayıcı panelinden her kart için iadeyi yap, iade numarasını girip 'Karta iade yapıldı' de. IBAN iadesi ayrı ayardan açılmadıkça gelmez: IBAN'ı göster → havale → dekontu yükle. Uygun değilse gerekçeyle reddet, tutar cüzdana döner." />
       {err && <Msg kind="err">{err}</Msg>}
       {ok && <Msg kind="ok">{ok}</Msg>}
       <Tabs value={tab} onChange={(v) => { setTab(v); setOffset(0); setOk(null); }} items={[
@@ -72,14 +77,14 @@ export default function WithdrawalsPage() {
         { key: "all", label: "Tümü", count: c.all },
       ]} />
       <form className="toolbar" onSubmit={(e) => { e.preventDefault(); setOffset(0); setQNow(q.trim()); }}>
-        <input type="search" placeholder="Talep kodu (IAD-…), üye adı, IBAN sahibi ya da IBAN son 4 hane" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Ara" />
+        <input type="search" placeholder="Talep kodu (IAD-…), üye adı, IBAN sahibi, IBAN ya da kart son 4 hane" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Ara" />
         <button type="submit" className="btn btn-o">Ara</button>
         {qNow && <button type="button" className="btn btn-o" onClick={() => { setQ(""); setQNow(""); }}>Temizle</button>}
       </form>
 
       {!data ? <Loading /> : data.items.length === 0 ? <Empty>{tab === "requested" ? "Bekleyen iade talebi yok." : "Bu sekmede kayıt yok."}</Empty> : (
         <div className="card" style={{ overflowX: "auto" }}>
-          <table className="ltable ltable-auto"><thead><tr><th>Talep</th><th>Üye</th><th>Tutar</th><th>IBAN sahibi</th><th>Durum</th><th>İşlemler</th></tr></thead><tbody>
+          <table className="ltable ltable-auto"><thead><tr><th>Talep</th><th>Üye</th><th>Tutar</th><th>Hesap / kart</th><th>Durum</th><th>İşlemler</th></tr></thead><tbody>
             {data.items.map((it) => {
               const st = ST[it.status];
               return (
@@ -87,14 +92,25 @@ export default function WithdrawalsPage() {
                   <td><b>{it.code}</b><br /><small className="mute">{fmtDateTime(it.requested_at)}</small></td>
                   <td>{it.user_name ?? "-"}{it.user_phone && <><br /><small className="mute">{it.user_phone}</small></>}</td>
                   <td><b>{money(it.net)}</b>{it.fee > 0 && <><br /><small className="mute">{money(it.amount)} − {money(it.fee)} ücret</small></>}</td>
-                  <td>{it.holder_name}<br /><small className="mute">IBAN …{it.iban_last4}</small>
-                    {it.name_match ? <> <Badge tone="green">Ad uyuyor</Badge></> : <> <Badge tone="red">Ad UYMUYOR</Badge></>}</td>
+                  <td>{it.method === "card" ? (
+                    <>
+                      <Badge tone="blue">Karta iade</Badge>
+                      {it.lines.map((l) => (
+                        <div key={l.id}><small>{l.card_brand ?? "Kart"} ****{l.card_last4 ?? "????"}{l.card_bank ? ` · ${l.card_bank}` : ""}: <b>{money(l.amount)}</b>
+                          {l.status === "done" && <span className="mute"> · iade no {l.provider_ref}</span>}
+                          {l.status === "cancelled" && <span className="mute"> · iptal</span>}</small></div>))}
+                    </>
+                  ) : (
+                    <>{it.holder_name}<br /><small className="mute">IBAN …{it.iban_last4}</small>
+                      {it.name_match ? <> <Badge tone="green">Ad uyuyor</Badge></> : <> <Badge tone="red">Ad UYMUYOR</Badge></>}</>
+                  )}</td>
                   <td><Badge tone={st.tone}>{st.label}</Badge>
                     {it.decided_at && <><br /><small className="mute">{fmtDateTime(it.decided_at)}{it.decided_by ? ` · ${it.decided_by}` : ""}</small></>}
                     {it.decision_note && <><br /><small>{it.decision_note}</small></>}</td>
                   <td><div className="row" style={{ flexWrap: "wrap", gap: 4 }}>
-                    {it.status === "requested" && it.can_iban && <button type="button" className="btn btn-o" onClick={() => setDlg({ kind: "iban", it })}>IBAN'ı göster</button>}
-                    {it.status === "requested" && it.can_pay && <button type="button" className="btn btn-p" onClick={() => setDlg({ kind: "pay", it })}>Ödendi + dekont</button>}
+                    {it.status === "requested" && it.method === "card" && it.can_pay && <button type="button" className="btn btn-p" onClick={() => setDlg({ kind: "card", it })}>Karta iade yapıldı</button>}
+                    {it.status === "requested" && it.method === "iban" && it.can_iban && <button type="button" className="btn btn-o" onClick={() => setDlg({ kind: "iban", it })}>IBAN'ı göster</button>}
+                    {it.status === "requested" && it.method === "iban" && it.can_pay && <button type="button" className="btn btn-p" onClick={() => setDlg({ kind: "pay", it })}>Ödendi + dekont</button>}
                     {it.status === "requested" && it.can_reject && <button type="button" className="btn btn-o" onClick={() => setDlg({ kind: "reject", it })}>Reddet</button>}
                     {it.receipt_name && <button type="button" className="btn btn-o" onClick={() => void openReceipt(it)}>Dekontu aç</button>}
                   </div></td>
@@ -123,6 +139,8 @@ export default function WithdrawalsPage() {
         </Modal>)}
       {dlg?.kind === "pay" && (
         <PayDialog it={dlg.it} sb={sb} onDone={async () => { setOk(`${dlg.it.code}: iade ödendi olarak işaretlendi, üyeye bildirim gitti.`); await reload(); }} onClose={() => setDlg(null)} />)}
+      {dlg?.kind === "card" && (
+        <CardDialog it={dlg.it} sb={sb} onDone={async () => { setOk(`${dlg.it.code}: karta iade yapıldı olarak işaretlendi, üyeye bildirim gitti.`); await reload(); }} onClose={() => setDlg(null)} />)}
       {dlg?.kind === "reject" && (
         <ConfirmDialog title={`İade talebini reddet · ${dlg.it.code}`} danger confirmLabel="Reddet" reasonLabel="Gerekçe (üyeye gösterilir)" minReason={5}
           text={<p>Tutar (<b>{money(dlg.it.amount)}</b>) üyenin cüzdanına geri döner. Gerekçe üyenin cüzdan sayfasında ve bildiriminde görünür.</p>}
@@ -156,9 +174,43 @@ function PayDialog({ it, sb, onDone, onClose }: { it: Item; sb: Sb; onDone: () =
       <><button type="button" className="btn btn-o" disabled={busy} onClick={onClose}>Vazgeç</button>
         <button type="button" className="btn btn-p" disabled={busy || !file} onClick={go}>{busy ? "İşleniyor…" : "Ödendi olarak işaretle"}</button></>}>
       <p><b>{it.user_name ?? "Üye"}</b> için <b>{money(it.net)}</b> havale gönderdiysen banka dekontunu yükle ve işaretle. Bu işlem geri alınamaz; üyeye "iaden gönderildi" bildirimi gider.</p>
-      {!it.name_match && <Msg kind="err">Dikkat: IBAN sahibinin adı üyenin kayıtlı adıyla uyuşmuyor. Göndermeden önce kontrol et; uygun değilse "Reddet" kullan.</Msg>}
+      {it.name_match === false && <Msg kind="err">Dikkat: IBAN sahibinin adı üyenin kayıtlı adıyla uyuşmuyor. Göndermeden önce kontrol et; uygun değilse "Reddet" kullan.</Msg>}
       <label className="fld"><span>Banka dekontu (PDF/JPEG/PNG, en çok 10 MB) — zorunlu</span>
         <input type="file" accept="application/pdf,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+      <label className="fld"><span>Not (isteğe bağlı, yalnızca içeride görünür)</span><input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} /></label>
+      {err && <Msg kind="err">{err}</Msg>}
+    </Modal>
+  );
+}
+
+function CardDialog({ it, sb, onDone, onClose }: { it: Item; sb: Sb; onDone: () => Promise<void>; onClose: () => void }) {
+  const pending = it.lines.filter((l) => l.status === "pending");
+  const [refs, setRefs] = useState<Record<string, string>>({});
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const complete = pending.every((l) => (refs[l.id] ?? "").trim().length >= 3);
+  async function go() {
+    if (!complete) return setErr("Her kart için sağlayıcı iade numarasını (en az 3 karakter) gir.");
+    setBusy(true); setErr(null);
+    const p_refs = pending.map((l) => ({ line_id: l.id, ref: (refs[l.id] ?? "").trim() }));
+    const r = await rpc(sb, "admin_card_refund_done", { p_id: it.id, p_refs, p_note: note.trim() || null });
+    setBusy(false);
+    if (r.error) return setErr(r.error);
+    await onDone(); onClose();
+  }
+  return (
+    <Modal title={`Karta iade yapıldı · ${it.code}`} onClose={busy ? () => {} : onClose} footer={
+      <><button type="button" className="btn btn-o" disabled={busy} onClick={onClose}>Vazgeç</button>
+        <button type="button" className="btn btn-p" disabled={busy || !complete} onClick={go}>{busy ? "İşleniyor…" : "Karta iade yapıldı olarak işaretle"}</button></>}>
+      <p><b>{it.user_name ?? "Üye"}</b> için toplam <b>{money(it.net)}</b>, aşağıdaki kartlara iade edilecek. Her satırı sağlayıcı panelinde (ödeme numarasıyla) iade ettikten sonra sağlayıcının verdiği iade numarasını yaz. Bu işlem geri alınamaz; üyeye bildirim gider. Para yalnızca ödeme yapılan karta döner, başka hesaba gönderilemez.</p>
+      {pending.map((l) => (
+        <div key={l.id} className="card" style={{ padding: 10, marginBottom: 8 }}>
+          <b>{l.card_brand ?? "Kart"} ****{l.card_last4 ?? "????"}</b>{l.card_bank ? ` · ${l.card_bank}` : ""} — <b>{money(l.amount)}</b><br />
+          <small className="mute">Ödeme no: {l.payment_ref ?? l.payment_id.slice(0, 8)}{l.paid_at ? ` · ${fmtDateTime(l.paid_at)}` : ""}{l.provider === "test" ? " · TEST ödemesi" : ""}</small>
+          <label className="fld"><span>Sağlayıcı iade numarası</span>
+            <input value={refs[l.id] ?? ""} maxLength={80} onChange={(e) => setRefs((r) => ({ ...r, [l.id]: e.target.value }))} /></label>
+        </div>))}
       <label className="fld"><span>Not (isteğe bağlı, yalnızca içeride görünür)</span><input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} /></label>
       {err && <Msg kind="err">{err}</Msg>}
     </Modal>

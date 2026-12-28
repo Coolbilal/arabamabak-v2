@@ -21,6 +21,7 @@ end $f$;
 
 select finance.credit_wallet('00000000-0000-0000-0000-0000000000a1', 1000, 'r55-top1', 'test', 'a');
 update core.settings set value = to_jsonb(true) where key = 'wallet.withdraw_enabled';
+update core.settings set value = to_jsonb(true) where key = 'wallet.withdraw_iban_enabled';   -- 0063: IBAN yolu varsayılan kapalı
 create temp table w (n int primary key, id uuid); grant all on w to authenticated;
 
 -- İade 1: ücretsiz 300 TL

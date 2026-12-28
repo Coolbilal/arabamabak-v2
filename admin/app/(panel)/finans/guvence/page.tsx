@@ -11,7 +11,7 @@ type Item = {
   request_id: string; code: string; request_status: string; city_id: number; city: string; owner_name: string | null; owner_phone: string | null;
   requester_name: string | null; requester_phone: string | null; created_at: string; fee: number; amount: number;
   status: "awaiting" | "received" | "refund_due" | "refunded" | "retained" | "closed"; received_at: string | null; received_note: string | null;
-  refund_done_at: string | null; refund_note: string | null; settled_at: string | null; outcome: string | null; disputed: boolean; has_iban: boolean;
+  refund_done_at: string | null; refund_note: string | null; settled_at: string | null; outcome: string | null; disputed: boolean; has_iban: boolean; by_card?: boolean;
   receipt_in: Receipt | null; receipt_refund: Receipt | null; can_mark_received: boolean; can_mark_refund: boolean; can_iban: boolean; can_upload: boolean;
 };
 type Data = { counts: Record<string, number>; total: number; items: Item[] };
@@ -96,7 +96,7 @@ export default function GuaranteePage() {
                 <tr key={it.request_id}>
                   <td><b>{it.code}</b><br /><small className="mute">{it.city} · {fmtDateTime(it.created_at)}</small></td>
                   <td><small>Talep eden: {it.requester_name ?? "-"}<br />Araç sahibi: {it.owner_name ?? "-"}</small></td>
-                  <td><b>{fmtMoney(it.amount)}</b><br /><Badge tone={g.tone}>{g.label}</Badge>{it.disputed && <> <Badge tone="red">İtiraz</Badge></>}
+                  <td><b>{fmtMoney(it.amount)}</b><br /><Badge tone={g.tone}>{g.label}</Badge>{it.by_card && <> <Badge tone="blue">Kartla</Badge></>}{it.disputed && <> <Badge tone="red">İtiraz</Badge></>}
                     {it.outcome && <><br /><small className="mute">{OUTCOME[it.outcome] ?? it.outcome}</small></>}
                     {it.received_at && <><br /><small className="mute">Yatırıldı: {fmtDateTime(it.received_at)}</small></>}
                     {it.refund_done_at && <><br /><small className="mute">İade: {fmtDateTime(it.refund_done_at)}</small></>}</td>
@@ -115,7 +115,7 @@ export default function GuaranteePage() {
                     {it.can_mark_received && it.status === "awaiting" && it.request_status !== "cancelled" && (
                       <button type="button" className="btn btn-p" onClick={() => setDlg({ kind: "received", it })}>☐ Yatırıldı olarak işaretle</button>)}
                     {it.can_mark_refund && it.status === "refund_due" && (
-                      <button type="button" className="btn btn-p" onClick={() => setDlg({ kind: "refund", it })}>İade gönderildi</button>)}
+                      <button type="button" className="btn btn-p" onClick={() => setDlg({ kind: "refund", it })}>{it.by_card ? "Karta iade et" : "İade gönderildi"}</button>)}
                     {it.can_iban && it.status === "refund_due" && it.has_iban && (
                       <button type="button" className="btn btn-o" onClick={() => setDlg({ kind: "iban", it })}>İade IBAN'ını göster</button>)}
                     {it.receipt_in?.status === "uploaded" && <button type="button" className="btn btn-o" onClick={() => void download(it, "guarantee_in")}>Yatırma dekontunu aç</button>}
@@ -188,13 +188,17 @@ function ReceivedDialog({ it, sb, onDone, onClose }: { it: Item; sb: ReturnType<
 function RefundDialog({ it, sb, onDone, onClose }: { it: Item; sb: ReturnType<typeof useAdmin>["sb"]; onDone: () => Promise<void>; onClose: () => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [note, setNote] = useState("");
+  const [ref, setRef] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   async function go() {
+    if (it.by_card && ref.trim().length < 3) return setErr("Sağlayıcı iade numarasını (en az 3 karakter) gir.");
     setBusy(true); setErr(null);
-    const r = await rpc(sb, "admin_guarantee_refund_done", { p_request: it.request_id, p_note: note.trim() || null });
+    const r = it.by_card
+      ? await rpc(sb, "admin_guarantee_card_refund_done", { p_request: it.request_id, p_ref: ref.trim(), p_note: note.trim() || null })
+      : await rpc(sb, "admin_guarantee_refund_done", { p_request: it.request_id, p_note: note.trim() || null });
     if (r.error) { setBusy(false); return setErr(r.error); }
-    if (file) {
+    if (file && !it.by_card) {
       const { uploadReceipt } = await import("@/components/ReceiptTools");
       const e = await uploadReceipt(sb, it.request_id, "guarantee_refund", file, "");
       if (e) { setBusy(false); await onDone(); return setErr(`İade işaretlendi ama dekont yüklenemedi: ${e} "İade dekontu yükle" düğmesiyle yeniden dene.`); }
@@ -205,8 +209,17 @@ function RefundDialog({ it, sb, onDone, onClose }: { it: Item; sb: ReturnType<ty
     <Modal title={`Güvence iadesi gönderildi · ${it.code}`} onClose={busy ? () => {} : onClose} footer={
       <><button type="button" className="btn btn-o" disabled={busy} onClick={onClose}>Vazgeç</button>
         <button type="button" className="btn btn-p" disabled={busy} onClick={go}>{busy ? "İşleniyor…" : "İade gönderildi"}</button></>}>
-      <p>Araç sahibine <b>{fmtMoney(it.amount)}</b> iade gönderdiysen işaretle. İşaret geri alınamaz.</p>
-      <label className="fld"><span>İade dekontu (isteğe bağlı)</span><input type="file" accept="application/pdf,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+      {it.by_card ? (
+        <>
+          <p>Bu güvence bedeli <b>kartla</b> ödendi. <b>{fmtMoney(it.amount)}</b> tutarı yalnızca ödemenin yapıldığı karta iade edilir (IBAN'a gönderilemez). Sağlayıcı panelinde ödemeyi bulup iadeyi yaptıktan sonra sağlayıcının verdiği iade numarasını yaz. İşaret geri alınamaz.</p>
+          <label className="fld"><span>Sağlayıcı iade numarası — zorunlu</span><input value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} /></label>
+        </>
+      ) : (
+        <>
+          <p>Araç sahibine <b>{fmtMoney(it.amount)}</b> iade gönderdiysen işaretle. İşaret geri alınamaz.</p>
+          <label className="fld"><span>İade dekontu (isteğe bağlı)</span><input type="file" accept="application/pdf,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+        </>
+      )}
       <label className="fld"><span>Not (isteğe bağlı)</span><input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} /></label>
       {err && <Msg kind="err">{err}</Msg>}
     </Modal>

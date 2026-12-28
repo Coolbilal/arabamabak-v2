@@ -25,7 +25,8 @@ type Inst = { id: number; label: string; bank: string | null; installments: numb
 type Pay = { id: string; created_at: string; completed_at: string | null; purpose: string; intent: string | null; provider: string | null; status: string;
   amount: number; charge_total: number; customer_fee: number | null; company_fee: number | null; commission_amount: number | null; commission_payer: string | null;
   installments: number | null; bank: string | null; card_last4: string | null; card_brand: string | null; card_bank: string | null;
-  error_code: string | null; error_message: string | null; provider_ref: string | null; user_id: string | null; user_name: string | null; user_email: string | null; request_code: string | null };
+  error_code: string | null; error_message: string | null; provider_ref: string | null; user_id: string | null; user_name: string | null; user_email: string | null; request_code: string | null;
+  chargeback?: string | null; can_open_chargeback?: boolean };
 type PayList = { total: number; counts: { all: number; pending: number; succeeded: number; failed: number }; rows: Pay[] };
 type Ev = { id: number; provider: string; event_key: string | null; event_type: string | null; payment_id: string | null; signature_ok: boolean;
   received_at: string; processed_at: string | null; result: string | null; error: string | null };
@@ -106,6 +107,8 @@ function Payments({ setErr, ov }: { setErr: (s: string | null) => void; ov: Over
   const [offset, setOffset] = useState(0);
   const [data, setData] = useState<PayList | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [cb, setCb] = useState<Pay | null>(null);
+  const [okMsg, setOkMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const r = await rpc<PayList>(sb, "admin_payments", {
@@ -151,7 +154,7 @@ function Payments({ setErr, ov }: { setErr: (s: string | null) => void; ov: Over
                       <td><b>{fmtMoney(p.amount)}</b>{p.charge_total !== p.amount ? <div style={help}>Karttan çekilen: {fmtMoney(p.charge_total)}</div> : null}</td>
                       <td>{p.card_last4 ? <>•••• {p.card_last4}<div style={help}>{[p.card_brand, p.card_bank].filter(Boolean).join(" · ")}{p.installments && p.installments > 1 ? ` · ${p.installments} taksit` : ""}</div></> : "-"}</td>
                       <td>{p.commission_amount != null ? <>{fmtMoney(p.commission_amount)}<div style={help}>{p.commission_payer ? PAYER[p.commission_payer] : ""}</div></> : "-"}</td>
-                      <td><Badge tone={st.tone}>{st.label}</Badge></td>
+                      <td><Badge tone={st.tone}>{st.label}</Badge>{p.chargeback && <> <Badge tone={p.chargeback === "open" ? "red" : "gray"}>İtiraz: {CB_ST[p.chargeback] ?? p.chargeback}</Badge></>}</td>
                     </tr>
                     {isOpen && (
                       <tr className="ldetail"><td colSpan={7} style={{ padding: 12, whiteSpace: "normal" }}>
@@ -164,6 +167,11 @@ function Payments({ setErr, ov }: { setErr: (s: string | null) => void; ov: Over
                           {p.request_code ? <div><b>Ekspertiz talebi</b><br />{p.request_code}</div> : null}
                           {p.error_code || p.error_message ? <div style={{ color: "#B3261E" }}><b>Hata</b><br />{p.error_code} {p.error_message}</div> : null}
                         </div>
+                        {p.status === "succeeded" && p.can_open_chargeback && (
+                          <div style={{ marginTop: 10 }}>
+                            <button type="button" className="btn btn-o" onClick={(e) => { e.stopPropagation(); setCb(p); }}>İtiraz kaydı aç</button>
+                            <span style={{ ...help, marginLeft: 8 }}>Kart sahibi bankasına itiraz ettiyse: ödemenin cüzdanda duran kısmı dondurulur.</span>
+                          </div>)}
                       </td></tr>
                     )}
                   </Fragment>
@@ -174,7 +182,45 @@ function Payments({ setErr, ov }: { setErr: (s: string | null) => void; ov: Over
         </div>
       )}
       {data && <Pager total={data.total} limit={LIMIT} offset={offset} onChange={setOffset} />}
+      {okMsg && <Msg kind="ok">{okMsg}</Msg>}
+      {cb && <ChargebackDialog pay={cb} onClose={() => setCb(null)} onDone={async (m) => { setOkMsg(m); await load(); }} />}
     </>
+  );
+}
+
+const CB_ST: Record<string, string> = { open: "açık", refunded_card: "karta iade", lost: "kaybedildi", won: "kazanıldı" };
+
+function ChargebackDialog({ pay, onClose, onDone }: { pay: Pay; onClose: () => void; onDone: (m: string) => Promise<void> }) {
+  const { sb } = useAdmin();
+  const [amount, setAmount] = useState(String(pay.amount));
+  const [reason, setReason] = useState("");
+  const [ref, setRef] = useState("");
+  const [due, setDue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function go() {
+    const n = Number(amount);
+    if (!(n > 0) || n > pay.amount) return setErr(`İtiraz tutarı 0 ile ${fmtMoney(pay.amount)} arasında olmalı.`);
+    if (reason.trim().length < 5) return setErr("İtiraz nedenini en az 5 karakterle yaz.");
+    setBusy(true); setErr(null);
+    const r = await rpc<{ code: string; held: number; spent: number }>(sb, "admin_open_chargeback", {
+      p_payment: pay.id, p_amount: n, p_reason: reason.trim(), p_provider_ref: ref.trim() || null, p_due: due || null });
+    setBusy(false);
+    if (r.error || !r.data) return setErr(r.error ?? "Kayıt açılamadı");
+    await onDone(`${r.data.code}: itiraz kaydı açıldı. Dondurulan: ${fmtMoney(r.data.held)}, harcanan (gelirde kalan): ${fmtMoney(r.data.spent)}. Sonuçlandırmak için Finans > İtirazlar.`);
+    onClose();
+  }
+  return (
+    <Modal title="İtiraz kaydı aç" onClose={busy ? () => {} : onClose} footer={
+      <><button type="button" className="btn btn-o" disabled={busy} onClick={onClose}>Vazgeç</button>
+        <button type="button" className="btn btn-p" disabled={busy} onClick={go}>{busy ? "İşleniyor…" : "İtiraz kaydını aç"}</button></>}>
+      <p>Ödeme: <b>{fmtMoney(pay.amount)}</b>{pay.card_last4 ? ` · •••• ${pay.card_last4}` : ""} · {pay.user_name ?? "Araç sahibi"}. Üyenin cüzdanında bu ödemeden duran tutar <b>donduruluyor</b>, üye para iadesi isteyemez. Daha önce karta iade edilen kısım itirazdan düşülür. Harcanan kısım ücret olarak gelirde kalır.</p>
+      <label className="fld"><span>İtiraz tutarı (TL)</span><input type="number" min={0.01} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+      <label className="fld"><span>Neden (5-300 karakter)</span><input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} /></label>
+      <label className="fld"><span>Sağlayıcı / banka dosya numarası (isteğe bağlı)</span><input value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} /></label>
+      <label className="fld"><span>Son cevap tarihi (isteğe bağlı)</span><input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>
+      {err && <Msg kind="err">{err}</Msg>}
+    </Modal>
   );
 }
 
@@ -364,9 +410,10 @@ function Installments({ ov, setErr, setOk, reload }: Common & { ov: Overview; re
     if (form.label.trim().length < 2) return setFErr("Ad en az 2 karakter olmalı.");
     const n = Number(form.installments);
     if (!Number.isInteger(n) || n < 2 || n > 12) return setFErr("Taksit sayısı 2 ile 12 arasında olmalı.");
+    if (form.bank.trim().length < 2) return setFErr("Banka adı zorunlu: sitede taksit yalnızca bankanın kendi kart kampanyası olarak tanımlanır.");
     setBusy(true); setFErr(null);
     const r = await rpc(sb, "admin_save_installment_rule", {
-      p_id: form.id, p_label: form.label.trim(), p_bank: form.bank.trim() || null, p_installments: n, p_extra_pct: Number(form.extra_pct || 0), p_payer: form.payer,
+      p_id: form.id, p_label: form.label.trim(), p_bank: form.bank.trim() || null, p_installments: n, p_extra_pct: 0, p_payer: "company",
       p_min_amount: Number(form.min_amount || 0), p_starts_on: form.starts_on || null, p_ends_on: form.ends_on || null,
       p_kinds: form.kinds.length ? form.kinds : null, p_active: form.is_active });
     setBusy(false);
@@ -378,19 +425,18 @@ function Installments({ ov, setErr, setOk, reload }: Common & { ov: Overview; re
   return (
     <>
       {!ov.settings.installments_enabled && <Msg kind="info">Taksit seçenekleri şu an KAPALI: kurallar kayıtlı kalır ama müşteriye gösterilmez. Açmak için "Sağlayıcı ve canlıya geçiş" sekmesindeki taksit kutusunu işaretle.</Msg>}
-      <p style={{ margin: "8px 0" }}>Taksit sayısı, vade farkı ve banka kampanyaları. <b>Banka</b> boşsa kural tüm kartlara uygulanır. <b>Vade farkı</b> anaparaya yüzde olarak eklenir; kimin üstleneceğini seçersin. Tarih aralığı ve ücret türü boş bırakılırsa süresiz ve her tür için geçerlidir.</p>
+      <p style={{ margin: "8px 0" }}>Yalnızca <b>bankanın kendi kart kampanyası</b> kadar taksit tanımlanır: banka adı zorunludur ve sitede <b>vade farkı ya da ek ücret alınmaz</b> (taksit farkını banka kendi kart koşullarına göre yönetir). İade de bankanın kendi kural ve süreleriyle karta döner. Tarih aralığı ve ücret türü boş bırakılırsa süresiz ve her tür için geçerlidir.</p>
       {ov.can_edit && <div style={{ margin: "8px 0" }}><button type="button" className="btn btn-p" onClick={() => { setFErr(null); setForm({ ...emptyInst }); }}>＋ Yeni taksit / kampanya kuralı</button></div>}
       {!rows ? <Loading /> : rows.length === 0 ? <Empty>Henüz kural yok.</Empty> : (
         <div className="ltable ltable-auto" style={{ overflowX: "auto" }}>
           <table>
-            <thead><tr><th>Ad</th><th>Banka</th><th>Taksit</th><th>Vade farkı</th><th>En az tutar</th><th>Tarih</th><th>Ücret türleri</th><th>Durum</th><th></th></tr></thead>
+            <thead><tr><th>Ad</th><th>Banka</th><th>Taksit</th><th>En az tutar</th><th>Tarih</th><th>Ücret türleri</th><th>Durum</th><th></th></tr></thead>
             <tbody>
               {rows.map((x) => (
                 <tr key={x.id}>
                   <td><b>{x.label}</b></td>
-                  <td>{x.bank ?? "Tüm kartlar"}</td>
+                  <td>{x.bank ?? "-"}</td>
                   <td>{x.installments}</td>
-                  <td>%{x.extra_pct}<div style={help}>{PAYER[x.payer]}</div></td>
                   <td>{x.min_amount > 0 ? fmtMoney(x.min_amount) : "-"}</td>
                   <td>{x.starts_on || x.ends_on ? `${x.starts_on ?? "…"} → ${x.ends_on ?? "…"}` : "Süresiz"}</td>
                   <td>{x.kinds && x.kinds.length ? x.kinds.map((k) => KIND_LABEL[k] ?? k).join(", ") : "Hepsi"}</td>
@@ -411,15 +457,11 @@ function Installments({ ov, setErr, setOk, reload }: Common & { ov: Overview; re
             <button type="button" className="btn btn-p" disabled={busy} onClick={save}>{busy ? "Kaydediliyor…" : "Kaydet"}</button></>}>
           <div className="stack">
             <label className="fld"><span>Ad (müşteri görebilir)</span><input value={form.label} maxLength={80} placeholder="Örn. 3 taksit, Bankaya özel 6 taksit" onChange={(e) => setForm({ ...form, label: e.target.value })} /></label>
-            <label className="fld"><span>Banka (boş = tüm kartlar)</span><input value={form.bank} maxLength={60} placeholder="Örn. Garanti BBVA" onChange={(e) => setForm({ ...form, bank: e.target.value })} /></label>
+            <label className="fld"><span>Banka (zorunlu)</span><input value={form.bank} maxLength={60} placeholder="Örn. Garanti BBVA" onChange={(e) => setForm({ ...form, bank: e.target.value })} /></label>
             <div className="row">
               <label className="fld"><span>Taksit sayısı (2-12)</span><input type="number" min={2} max={12} style={{ width: 110 }} value={form.installments} onChange={(e) => setForm({ ...form, installments: e.target.value })} /></label>
-              <label className="fld"><span>Vade farkı (%)</span><input type="number" min={0} max={50} step="0.01" style={{ width: 110 }} value={form.extra_pct} onChange={(e) => setForm({ ...form, extra_pct: e.target.value })} /></label>
               <label className="fld"><span>En az tutar (TL)</span><input type="number" min={0} step="0.01" style={{ width: 130 }} value={form.min_amount} onChange={(e) => setForm({ ...form, min_amount: e.target.value })} /></label>
             </div>
-            <label className="fld"><span>Vade farkını kim üstlenir</span>
-              <select value={form.payer} onChange={(e) => setForm({ ...form, payer: e.target.value as "customer" | "company" })}>
-                <option value="customer">{PAYER.customer}</option><option value="company">{PAYER.company}</option></select></label>
             <div className="row">
               <label className="fld"><span>Başlangıç tarihi</span><input type="date" value={form.starts_on} onChange={(e) => setForm({ ...form, starts_on: e.target.value })} /></label>
               <label className="fld"><span>Bitiş tarihi</span><input type="date" value={form.ends_on} onChange={(e) => setForm({ ...form, ends_on: e.target.value })} /></label>
