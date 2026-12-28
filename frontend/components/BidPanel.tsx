@@ -8,6 +8,7 @@ import { useNow } from "./ticker";
 import { LegalChecks, useLegal } from "./LegalConsent";
 
 const PRE_MS = 60_000;
+const FEE_HINT = "Açık artırmada son teklifi veren, yani kazanan kişi, modül ücretini ödemeyi kabul eder. Son teklifi veren siz değilseniz blokeniz çözülür, paranız cüzdanınızda kalır.";
 
 // Başlamadan önceki son 60 saniye: halka şeklinde geri sayım (salise dahil).
 function PreStartRing({ startsAt, now }: { startsAt: number; now: number }) {
@@ -37,6 +38,14 @@ export default function BidPanel(props: {
   blockAmount: number; moduleFee: number; startsAt: string; endsAt: string;
 }) {
   const { auctionId, nextMin, increment, blockAmount, moduleFee, startsAt, endsAt } = props;
+  // Modül ücreti balonunun yazısı admin panelinden düzenlenir (text.module_fee_hint); ayar yoksa bu yazı kullanılır
+  const [feeHint, setFeeHint] = useState(FEE_HINT);
+  useEffect(() => {
+    createBrowserSupabase().rpc("get_public_settings").then((r) => {
+      const v = !r.error && r.data ? (r.data as Record<string, unknown>)["text.module_fee_hint"] : null;
+      if (typeof v === "string" && v.trim()) setFeeHint(v);
+    });
+  }, []);
   const router = useRouter();
   const path = usePathname();
   const now = useNow();
@@ -232,10 +241,7 @@ export default function BidPanel(props: {
             Modül ücreti: <strong>{formatPrice(moduleFee)}</strong>
             <span className="tip" tabIndex={0} role="note" aria-label="Modül ücreti nedir?">
               <span className="tip-i" aria-hidden="true">i</span>
-              <span className="tip-b">
-                <strong>Modül ücreti nedir?</strong> Açık artırmada son teklifi veren, yani kazanan kişi, modül ücretini ödemeyi kabul eder.
-                Son teklifi veren siz değilseniz blokeniz çözülür, paranız cüzdanınızda kalır.
-              </span>
+              <span className="tip-b">{feeHint}</span>
             </span>.
           </p>
           <label className="chk">

@@ -5,7 +5,7 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 
 type Info = { enabled: boolean; votes: number; threshold: number; my_vote: boolean; can_vote: boolean; reason: string | null };
 
-const HINT = 'İlan {esik} oya ulaşırsa sahibine "açık artırmaya çıkarmak ister misin?" önerisi gider. Karar ilan sahibinindir. Her üye bir ilana bir oy verebilir.';
+const HINT = 'Fiyatı piyasaya göre yüksek buluyorsan oy ver. İlan {esik} oya ulaşırsa sahibine "açık artırmaya çıkarmak ister misin?" önerisi gider; açık artırmada fiyat teklifler ile belirlenir. Karar ilan sahibinindir. Her üye bir ilana bir oy verebilir.';
 
 const WHY: Record<string, string> = {
   login: "Oy vermek için üye girişi gerekir.",
@@ -54,7 +54,7 @@ export default function VoteButton({ listingId }: { listingId: string }) {
           🗳️ Açık artırmaya çıkar, oy ver
         </button>
         <span className="vote-tip" tabIndex={0} aria-label="Oy nedir?">ⓘ
-          <span className="vote-bal" role="tooltip">Bu ilanı beğeniyorsan oy ver. {hintTpl.replace(/\{esik\}/g, String(info.threshold))}</span>
+          <span className="vote-bal" role="tooltip">{hintTpl.replace(/\{esik\}/g, String(info.threshold))}</span>
         </span>
       </div>
       <div className="vote-bar" role="progressbar" aria-valuenow={info.votes} aria-valuemax={info.threshold}><span style={{ width: pct + "%" }} /></div>
