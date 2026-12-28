@@ -126,6 +126,13 @@ export async function getOptionLabels(vehicleType: string | null): Promise<Optio
   return out;
 }
 
+// Premium vitrin kayma süresi, saniye (core.settings > premium.showcase_seconds). Ayar yoksa ya da geçersizse 4.
+export async function getShowcaseSeconds(): Promise<number> {
+  const s = await rpcJson<Record<string, unknown>>("get_public_settings");
+  const v = Number(s?.["premium.showcase_seconds"]);
+  return Number.isInteger(v) && v >= 2 && v <= 30 ? v : 4;
+}
+
 // Sosyal medya hesap adresleri (core.settings > social.*). Boş ya da https olmayanlar atılır.
 export type SocialKey = "facebook" | "instagram" | "x" | "youtube" | "tiktok" | "linkedin" | "telegram" | "whatsapp";
 export const SOCIAL_ORDER: SocialKey[] = ["facebook", "instagram", "x", "youtube", "tiktok", "linkedin", "telegram", "whatsapp"];

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getAuctions, getFreeListings, getPremium, getTheme } from "@/lib/api/public";
+import { getAuctions, getFreeListings, getPremium, getShowcaseSeconds, getTheme } from "@/lib/api/public";
 import type { AuctionRow, ListingRow } from "@/lib/api/types";
 import { carName, formatPrice, startLabel, yearKm } from "@/lib/format";
 import SiteHeader from "@/components/SiteHeader";
@@ -131,7 +131,7 @@ function FreeSection({ rows }: { rows: ListingRow[] }) {
   return <ViewSection title="Ücretsiz ilanlar" table={table} list={list} empty={rows.length === 0} />;
 }
 
-function Premium({ rows }: { rows: ListingRow[] }) {
+function Premium({ rows, seconds }: { rows: ListingRow[]; seconds: number }) {
   if (rows.length === 0) return null;
   return (
     <section className="hero">
@@ -141,6 +141,7 @@ function Premium({ rows }: { rows: ListingRow[] }) {
           <span className="muted" style={{ fontSize: 13 }}>İlanlar sırayla kayar</span>
         </div>
         <PremiumShowcase
+          seconds={seconds}
           items={rows.map((r) => ({
             id: r.id,
             href: `/ilan/${r.id}`,
@@ -156,8 +157,8 @@ function Premium({ rows }: { rows: ListingRow[] }) {
 }
 
 export default async function HomePage() {
-  const [theme, { live, upcoming }, premium, free] = await Promise.all([
-    getTheme(), getAuctions(), getPremium(12), getFreeListings(12),
+  const [theme, { live, upcoming }, premium, free, showcaseSeconds] = await Promise.all([
+    getTheme(), getAuctions(), getPremium(12), getFreeListings(12), getShowcaseSeconds(),
   ]);
   const now = new Date();
   return (
@@ -165,7 +166,7 @@ export default async function HomePage() {
       <ServerClock />
       <AutoRefresh seconds={1} />
       <SiteHeader theme={theme} topAd />
-      <Premium rows={premium} />
+      <Premium rows={premium} seconds={showcaseSeconds} />
       <main className="wrap">
         <AdSlot code="home_mid" />
         <LiveSection rows={live} />

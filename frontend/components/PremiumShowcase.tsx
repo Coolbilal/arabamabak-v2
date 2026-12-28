@@ -11,7 +11,6 @@ export type ShowcaseItem = {
   price: string;
 };
 
-const STEP_MS = 4000; // her kaç ms'de bir bir adım kayar
 const ANIM_MS = 600;
 
 function Card({ it }: { it: ShowcaseItem }) {
@@ -34,7 +33,8 @@ function Card({ it }: { it: ShowcaseItem }) {
 // Premium vitrin: masaüstünde yan yana 2, telefonda 1 ilan görünür.
 // İlan sayısı bundan fazlaysa vitrin kendiliğinden bir adım kayar; en sona gelince başa döner.
 // Vitrinin ebadı ilan sayısına göre DEĞİŞMEZ.
-export default function PremiumShowcase({ items }: { items: ShowcaseItem[] }) {
+export default function PremiumShowcase({ items, seconds = 4 }: { items: ShowcaseItem[]; seconds?: number }) {
+  const stepMs = Math.min(30, Math.max(2, seconds)) * 1000; // adminden: premium.showcase_seconds
   const [pv, setPv] = useState(2);
   const [index, setIndex] = useState(0);
   const [anim, setAnim] = useState(true);
@@ -57,9 +57,9 @@ export default function PremiumShowcase({ items }: { items: ShowcaseItem[] }) {
       if (paused.current || document.visibilityState !== "visible") return;
       setAnim(true);
       setIndex((i) => i + 1);
-    }, STEP_MS);
+    }, stepMs);
     return () => clearInterval(id);
-  }, [rotate, n]);
+  }, [rotate, n, stepMs]);
 
   // Sona (kopya kartlara) ulaşınca animasyonsuz başa dön.
   useEffect(() => {
