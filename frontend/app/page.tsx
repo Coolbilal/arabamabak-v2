@@ -9,6 +9,7 @@ import ViewSection from "@/components/ViewSection";
 import Thumb from "@/components/Thumb";
 import Countdown from "@/components/Countdown";
 import LiveBid from "@/components/LiveBid";
+import PremiumShowcase from "@/components/PremiumShowcase";
 import AutoRefresh from "@/components/AutoRefresh";
 import ServerClock from "@/components/ServerClock";
 import { photoUrl } from "@/lib/format";
@@ -137,27 +138,18 @@ function Premium({ rows }: { rows: ListingRow[] }) {
       <div className="wrap">
         <div className="hero-h">
           <h2>Premium Vitrin</h2>
-          <span className="muted" style={{ fontSize: 13 }}>İlanlar birkaç saniyede bir değişir</span>
+          <span className="muted" style={{ fontSize: 13 }}>İlanlar sırayla kayar</span>
         </div>
-        <div className="hero-grid">
-          {rows.map((r) => {
-            const src = photoUrl(r.cover_photo);
-            return (
-              <Link key={r.id} href={`/ilan/${r.id}`} className="pc">
-                <div className="pc-img">
-                  <span className="pc-badge">PREMİUM</span>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {src && <img src={src} alt="" loading="lazy" />}
-                </div>
-                <div className="pc-body">
-                  <strong>{carName(r.title, r.brand, r.model)}</strong>
-                  <span className="muted">{yearKm(r.model_year, r.km)} · {r.city ?? dash}</span>
-                  <span className="pc-price num">{formatPrice(r.price)}</span>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+        <PremiumShowcase
+          items={rows.map((r) => ({
+            id: r.id,
+            href: `/ilan/${r.id}`,
+            src: photoUrl(r.cover_photo) ?? null,
+            name: carName(r.title, r.brand, r.model),
+            meta: `${yearKm(r.model_year, r.km)} · ${r.city ?? dash}`,
+            price: formatPrice(r.price),
+          }))}
+        />
       </div>
     </section>
   );
@@ -165,7 +157,7 @@ function Premium({ rows }: { rows: ListingRow[] }) {
 
 export default async function HomePage() {
   const [theme, { live, upcoming }, premium, free] = await Promise.all([
-    getTheme(), getAuctions(), getPremium(4), getFreeListings(12),
+    getTheme(), getAuctions(), getPremium(12), getFreeListings(12),
   ]);
   const now = new Date();
   return (
