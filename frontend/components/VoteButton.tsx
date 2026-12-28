@@ -5,6 +5,8 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 
 type Info = { enabled: boolean; votes: number; threshold: number; my_vote: boolean; can_vote: boolean; reason: string | null };
 
+const HINT = 'İlan {esik} oya ulaşırsa sahibine "açık artırmaya çıkarmak ister misin?" önerisi gider. Karar ilan sahibinindir. Her üye bir ilana bir oy verebilir.';
+
 const WHY: Record<string, string> = {
   login: "Oy vermek için üye girişi gerekir.",
   own: "Kendi ilanına oy veremezsin.",
@@ -20,10 +22,16 @@ export default function VoteButton({ listingId }: { listingId: string }) {
   const [info, setInfo] = useState<Info | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [hintTpl, setHintTpl] = useState(HINT);
 
   useEffect(() => {
     createBrowserSupabase().rpc("get_vote_info", { p_listing: listingId }).then((r) => {
       if (!r.error && r.data) setInfo(r.data as Info);
+    });
+    // Açıklama yazısı admin panelinden düzenlenir (text.vote_hint); ayar yoksa eski sabit cümle kullanılır
+    createBrowserSupabase().rpc("get_public_settings").then((r) => {
+      const v = !r.error && r.data ? (r.data as Record<string, unknown>)["text.vote_hint"] : null;
+      if (typeof v === "string" && v.trim()) setHintTpl(v);
     });
   }, [listingId]);
 
@@ -46,7 +54,7 @@ export default function VoteButton({ listingId }: { listingId: string }) {
           🗳️ Açık artırmaya çıkar, oy ver
         </button>
         <span className="vote-tip" tabIndex={0} aria-label="Oy nedir?">ⓘ
-          <span className="vote-bal" role="tooltip">Bu ilanı beğeniyorsan oy ver. İlan {info.threshold} oya ulaşırsa sahibine "açık artırmaya çıkarmak ister misin?" önerisi gider. Karar ilan sahibinindir. Her üye bir ilana bir oy verebilir.</span>
+          <span className="vote-bal" role="tooltip">Bu ilanı beğeniyorsan oy ver. {hintTpl.replace(/\{esik\}/g, String(info.threshold))}</span>
         </span>
       </div>
       <div className="vote-bar" role="progressbar" aria-valuenow={info.votes} aria-valuemax={info.threshold}><span style={{ width: pct + "%" }} /></div>
