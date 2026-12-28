@@ -29,7 +29,7 @@ export type ListingRow = {
 export type ListingDetailData = {
   id: string; listing_no: number; public_code: string | null; kind: "free" | "auction"; status: string;
   title: string; description: string | null; price: number | null;
-  city: string | null; district: string | null; published_at: string | null; expires_at: string | null;
+  city: string | null; district: string | null; location?: { lat: number; lng: number } | null; published_at: string | null; expires_at: string | null;
   is_premium: boolean; is_owner?: boolean;
   vehicle: {
     vehicle_type: string; brand: string | null; model: string | null; sub_model_name: string | null;

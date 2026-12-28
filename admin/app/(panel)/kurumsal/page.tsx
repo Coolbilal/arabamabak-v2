@@ -9,7 +9,7 @@ type Link = { user_id: string; company_name: string; status: string };
 type Item = {
   user_id: string; company_name: string; short_name: string; tax_office: string; tax_no: string; rep_name: string; status: string;
   decision_note: string | null; decided_at: string | null; created_at: string; email: string | null; phone: string | null; phone_verified: boolean;
-  account_name: string | null; account_status: string; same_tax: Link[]; same_rep: Link[];
+  account_name: string | null; account_status: string; city?: string | null; district?: string | null; address?: string | null; same_tax: Link[]; same_rep: Link[];
 };
 type Res = { counts: Record<string, number>; total: number; items: Item[] };
 
@@ -163,6 +163,7 @@ function Detail({ a, canTc, canFiles, onTc }: { a: Item; canTc: boolean; canFile
       <p style={{ margin: 0 }}>
         <b>Firma:</b> {a.company_name} ({a.short_name})<br />
         <b>Vergi dairesi / no:</b> {a.tax_office} / {a.tax_no}<br />
+        <b>Firma adresi:</b> {[a.city, a.district].filter(Boolean).join(" / ") || "-"}{a.address ? ` · ${a.address}` : ""}<br />
         <b>Yetkili:</b> {a.rep_name} <small className="mute">(T.C. şifreli)</small> {canTc && <button type="button" className="qb qb-o" onClick={onTc}>T.C. göster</button>}<br />
         <b>Hesap sahibi:</b> {a.account_name || "-"} · {a.email ?? "-"} · {a.phone ?? "-"}{a.phone && (a.phone_verified ? " (telefon doğrulandı)" : " (telefon doğrulanmadı)")}<br />
         {a.decided_at && <><b>Karar:</b> {fmtDateTime(a.decided_at)}<br /></>}

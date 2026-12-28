@@ -48,7 +48,7 @@ end $$;
 set local role anon;
 select set_config('request.jwt.claims', '', true);
 do $$ begin
-  begin perform api.submit_valet_application('Ali Vale Test', '05321112233', null, 34::smallint, null, 'B', 'Beş yıl deneyim', null, 'a/foto.jpg', 'a/sicil.pdf', 'a/ikamet.pdf', 'a/cv.pdf');
+  begin perform api.submit_valet_application('Ali Vale Test', '05321112233', null, 34::smallint, null, 'B', 'Beş yıl deneyim', null, 'a/foto.jpg', 'a/sicil.pdf', 'a/ikamet.pdf', 'a/cv.pdf', 'Test Mah. Test Sok. No:1');
     raise exception 'kapalı modülde vale başvurusu alındı';
   exception when insufficient_privilege then null; end;
 end $$;
@@ -58,19 +58,19 @@ update core.module_flags set enabled = true where module in ('expertise', 'valet
 set local role anon;
 select set_config('request.jwt.claims', '', true);
 do $$ declare a uuid; begin
-  begin perform api.submit_valet_application('Ali', '05321112233', null, 34::smallint, null, 'B', 'Beş yıl deneyim', null, 'a/foto.jpg', 'a/sicil.pdf', 'a/ikamet.pdf', 'a/cv.pdf');
+  begin perform api.submit_valet_application('Ali', '05321112233', null, 34::smallint, null, 'B', 'Beş yıl deneyim', null, 'a/foto.jpg', 'a/sicil.pdf', 'a/ikamet.pdf', 'a/cv.pdf', 'Test Mah. Test Sok. No:1');
     raise exception 'kısa ad kabul edildi';
   exception when invalid_parameter_value then null; end;
-  begin perform api.submit_valet_application('Ali Vale Test', '05321112233', null, 34::smallint, null, 'B', 'Beş yıl deneyim', null, null, 'a/sicil.pdf', 'a/ikamet.pdf', 'a/cv.pdf');
+  begin perform api.submit_valet_application('Ali Vale Test', '05321112233', null, 34::smallint, null, 'B', 'Beş yıl deneyim', null, null, 'a/sicil.pdf', 'a/ikamet.pdf', 'a/cv.pdf', 'Test Mah. Test Sok. No:1');
     raise exception 'belgesiz başvuru kabul edildi';
   exception when invalid_parameter_value then null; end;
-  a := api.submit_valet_application('Ali Vale Test', '05321112233', null, 34::smallint, null, 'B', 'Beş yıl deneyim', 'Son işler', 'a/foto.jpg', 'a/sicil.pdf', 'a/ikamet.pdf', 'a/cv.pdf');
+  a := api.submit_valet_application('Ali Vale Test', '05321112233', null, 34::smallint, null, 'B', 'Beş yıl deneyim', 'Son işler', 'a/foto.jpg', 'a/sicil.pdf', 'a/ikamet.pdf', 'a/cv.pdf', 'Test Mah. Test Sok. No:1');
   insert into ids values ('va1', a);
-  begin perform api.submit_valet_application('Ali Vale Test', '05321112233', null, 34::smallint, null, 'B', 'Beş yıl deneyim', null, 'a/foto.jpg', 'a/sicil.pdf', 'a/ikamet.pdf', 'a/cv.pdf');
+  begin perform api.submit_valet_application('Ali Vale Test', '05321112233', null, 34::smallint, null, 'B', 'Beş yıl deneyim', null, 'a/foto.jpg', 'a/sicil.pdf', 'a/ikamet.pdf', 'a/cv.pdf', 'Test Mah. Test Sok. No:1');
     raise exception 'aynı telefonla ikinci başvuru kabul edildi';
   exception when invalid_parameter_value then null; end;
-  insert into ids values ('va2', api.submit_valet_application('Veli Reddedilecek', '05329998877', null, 34::smallint, null, 'B', 'Üç yıl deneyim', 'x', 'r/foto.jpg', 'r/sicil.pdf', 'r/ikamet.pdf', 'r/cv.pdf'));
-  insert into ids values ('va3', api.submit_valet_application('Ayşe Ankara Vale', '05324445566', null, 6::smallint, null, 'B', 'İki yıl deneyim', null, 'k/foto.jpg', 'k/sicil.pdf', 'k/ikamet.pdf', 'k/cv.pdf'));
+  insert into ids values ('va2', api.submit_valet_application('Veli Reddedilecek', '05329998877', null, 34::smallint, null, 'B', 'Üç yıl deneyim', 'x', 'r/foto.jpg', 'r/sicil.pdf', 'r/ikamet.pdf', 'r/cv.pdf', 'Test Mah. Test Sok. No:1'));
+  insert into ids values ('va3', api.submit_valet_application('Ayşe Ankara Vale', '05324445566', null, 6::smallint, null, 'B', 'İki yıl deneyim', null, 'k/foto.jpg', 'k/sicil.pdf', 'k/ikamet.pdf', 'k/cv.pdf', 'Test Mah. Test Sok. No:1'));
   insert into ids values ('da1', api.submit_dealer_application('Test Oto Ekspertiz Ltd', 'Kadıköy', '1112223334', 'Mehmet Bayi', '02161234567', null, 34::smallint, null, 'Moda Cad. No:5 Kadıköy', 'On yıl ekspertiz', array['b/vergi.pdf']));
   begin perform api.submit_dealer_application('Test Oto Ekspertiz Ltd', 'Kadıköy', '1112223334', 'Mehmet Bayi', '02161234567', null, 34::smallint, null, 'Moda Cad. No:5 Kadıköy', 'On yıl ekspertiz', array['b/vergi.pdf']);
     raise exception 'aynı vergi numarası ikinci kez alındı';

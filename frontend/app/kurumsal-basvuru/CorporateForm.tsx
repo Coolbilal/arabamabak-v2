@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { validTc } from "@/lib/auth/validate";
+import { rpc, type Named } from "@/lib/listing/api";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const EXT: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
@@ -25,6 +26,11 @@ export default function CorporateForm() {
   const [taxNo, setTaxNo] = useState("");
   const [repName, setRepName] = useState("");
   const [repTc, setRepTc] = useState("");
+  const [cities, setCities] = useState<Named[]>([]);
+  const [districts, setDistricts] = useState<Named[]>([]);
+  const [city, setCity] = useState("");
+  const [district, setDistrict] = useState("");
+  const [address, setAddress] = useState("");
   const [taxFile, setTaxFile] = useState<File | null>(null);
   const [eidsFile, setEidsFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -44,6 +50,12 @@ export default function CorporateForm() {
     })();
   }, []);
 
+  useEffect(() => { rpc<Named[]>(createBrowserSupabase(), "list_cities").then((r) => setCities(r.data ?? [])); }, []);
+  useEffect(() => {
+    setDistricts([]);
+    if (city) rpc<Named[]>(createBrowserSupabase(), "list_districts", { p_city: Number(city) }).then((r) => setDistricts(r.data ?? []));
+  }, [city]);
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setErr(null);
@@ -51,6 +63,8 @@ export default function CorporateForm() {
     if (short.trim().length < 2 || short.trim().length > 30) return setErr("Kısa ad 2-30 karakter olmalı. Teklif listesinde bu ad görünür.");
     if (taxOffice.trim().length < 2) return setErr("Vergi dairesini yaz.");
     if (!/^[0-9]{10}$/.test(taxNo)) return setErr("Vergi numarası 10 haneli olmalı.");
+    if (!city || !district) return setErr("Firmanın ilini ve ilçesini seç.");
+    if (address.trim().length < 10) return setErr("Firmanın açık adresini yaz (mahalle, sokak, bina no; en az 10 karakter).");
     if (repName.trim().length < 3) return setErr("Yetkili ad soyadını yaz.");
     if (!validTc(repTc)) return setErr("Yetkilinin T.C. kimlik numarası geçersiz.");
     const p1 = fileProblem(taxFile, "Vergi levhası");
@@ -75,6 +89,7 @@ export default function CorporateForm() {
     const { error } = await sb.rpc("apply_corporate", {
       p_company: company.trim(), p_short: short.trim(), p_tax_office: taxOffice.trim(), p_tax_no: taxNo,
       p_rep_name: repName.trim(), p_rep_tc: repTc, p_tax_cert_path: taxPath, p_eids_path: eidsPath,
+      p_city: Number(city), p_district: Number(district), p_address: address.trim(),
     });
     setBusy(false);
     if (error) return setErr(error.message);
@@ -129,6 +144,18 @@ export default function CorporateForm() {
             <input id="taxNo" inputMode="numeric" maxLength={10} value={taxNo} onChange={(e) => setTaxNo(e.target.value.replace(/\D/g, ""))} />
           </div>
           <div className="fld">
+            <label htmlFor="firmCity">Firma ili</label>
+            <select id="firmCity" value={city} onChange={(e) => { setCity(e.target.value); setDistrict(""); }}>
+              <option value="">Seç</option>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+          <div className="fld">
+            <label htmlFor="firmDistrict">Firma ilçesi</label>
+            <select id="firmDistrict" value={district} onChange={(e) => setDistrict(e.target.value)} disabled={!city}>
+              <option value="">Seç</option>{districts.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </div>
+          <div className="fld">
             <label htmlFor="repName">Yetkili ad soyad</label>
             <input id="repName" autoComplete="off" value={repName} onChange={(e) => setRepName(e.target.value)} />
           </div>
@@ -147,6 +174,11 @@ export default function CorporateForm() {
             <input id="eidsFile" type="file" accept="application/pdf,image/jpeg,image/png" onChange={(e) => setEidsFile(e.target.files?.[0] ?? null)} />
             <small>PDF, JPG veya PNG, en çok 10 MB.</small>
           </div>
+        </div>
+        <div className="fld">
+          <label htmlFor="firmAddress">Firma açık adresi</label>
+          <textarea id="firmAddress" rows={3} maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Mahalle, cadde/sokak, bina no" />
+          <small>Başvuru incelemesi için gereklidir; ilanlarda yayınlanmaz.</small>
         </div>
         {err && <p className="alert alert-err" role="alert">{err}</p>}
         <button type="submit" className="btn btn-p" disabled={busy}>{busy ? "Gönderiliyor…" : "Başvuruyu gönder"}</button>

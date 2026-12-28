@@ -22,8 +22,8 @@ type Dlg =
   | { t: "suspend" | "release" | "note"; m: { id: string; name: string; note?: string | null } }
   | { t: "cancel" | "approve" | "reject"; auction: string; code: string };
 type Detail = {
-  profile: { id: string; full_name: string | null; email: string | null; phone: string | null; phone_verified_at: string | null; account_type: string; status: string; created_at: string; city: string | null; district: string | null };
-  corporate: { status: string; company_name: string; short_name: string; tax_office: string; tax_no: string; rep_name: string; decision_note: string | null; decided_at: string | null } | null;
+  profile: { id: string; full_name: string | null; email: string | null; phone: string | null; phone_verified_at: string | null; account_type: string; status: string; created_at: string; city: string | null; district: string | null; address?: string | null };
+  corporate: { status: string; company_name: string; short_name: string; tax_office: string; tax_no: string; rep_name: string; decision_note: string | null; decided_at: string | null; city?: string | null; district?: string | null; address?: string | null } | null;
   wallet: { total: number; held: number; available: number } | null; wallet_visible: boolean;
   counts: { free_listings: number; auction_listings: number; expertise: number; seats: number };
   recent_listings: { code: string; title: string | null; kind: string; status: string; created_at: string }[];
@@ -238,6 +238,7 @@ function MemberDetail({ id, onDialog }: { id: string; onDialog: (d: Dlg) => void
         <b>E-posta:</b> {p.email ?? "-"}<br />
         <b>Telefon:</b> {p.phone ?? "-"} {p.phone && <small className="mute">({p.phone_verified_at ? `doğrulandı ${fmtDateTime(p.phone_verified_at)}` : "doğrulanmadı"})</small>}<br />
         <b>Konum:</b> {p.city ? `${p.city}${p.district ? ` / ${p.district}` : ""}` : "-"}<br />
+        <b>Açık adres:</b> {p.address || "-"}<br />
         <b>Kayıt:</b> {fmtDateTime(p.created_at)}<br />
         <b>Hesap:</b> {ACCOUNT_TYPE[p.account_type] ?? p.account_type} · {STATUS[p.status]?.label ?? p.status}
       </p>
@@ -249,6 +250,7 @@ function MemberDetail({ id, onDialog }: { id: string; onDialog: (d: Dlg) => void
           : <span className="mute">Cüzdan bakiyesi yalnızca finans raporu yetkisi olanlara görünür.</span>}
         {d.corporate && <><br /><br /><b>Kurumsal:</b> {d.corporate.company_name} ({d.corporate.short_name}) · {CORP[d.corporate.status]?.label ?? d.corporate.status}<br />
           <b>Vergi:</b> {d.corporate.tax_office} / {d.corporate.tax_no} · <b>Yetkili:</b> {d.corporate.rep_name}<br />
+          <b>Firma adresi:</b> {[d.corporate.city, d.corporate.district].filter(Boolean).join(" / ") || "-"}{d.corporate.address ? ` · ${d.corporate.address}` : ""}<br />
           {d.corporate.decision_note && <><b>Karar notu:</b> {d.corporate.decision_note}<br /></>}
           <Link href="/kurumsal" className="mute">Kurumsal başvurular ekranına git</Link></>}
       </p>

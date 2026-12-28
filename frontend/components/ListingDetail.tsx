@@ -150,6 +150,7 @@ export default async function ListingDetail({ id }: { id: string }) {
     price: l.price,
     city: l.city,
     district: l.district,
+    location: l.location ?? null,
     photos: l.photos,
     facts: [
       { label: "Marka", value: v.brand },

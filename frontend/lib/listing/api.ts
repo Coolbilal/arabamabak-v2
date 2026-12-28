@@ -37,6 +37,8 @@ export type Draft = {
   price: string;
   cityId: number | null;
   districtId: number | null;
+  address: string;                       // açık adres (yalnızca ilan sahibi ve yetkili görür)
+  lat: number | null; lng: number | null; // harita pini
   brandId: number | null;
   modelId: number | null;
   brand: string | null;
@@ -57,6 +59,7 @@ export type Draft = {
 type RawListing = {
   id: string; kind: Kind; title: string | null; description: string | null; price: number | null;
   city_id?: number | null; district_id?: number | null;
+  address?: string | null; location?: { lat: number; lng: number } | null;
   vehicle: Record<string, unknown> & { brand?: string | null; model?: string | null };
   paint_parts: Record<string, string>; photos: string[]; features?: { id: number }[];
 };
@@ -68,6 +71,7 @@ export function draftFromListing(l: RawListing, cityId: number | null, districtI
     id: l.id, kind: l.kind, vehicleType: s(v.vehicle_type),
     title: s(l.title), description: s(l.description), price: l.price == null ? "" : String(l.price),
     cityId, districtId,
+    address: s(l.address), lat: l.location?.lat ?? null, lng: l.location?.lng ?? null,
     brandId: (v.brand_id as number) ?? null, modelId: (v.model_id as number) ?? null,
     brand: v.brand ?? null, model: v.model ?? null, modelYear: (v.model_year as number) ?? null,
     plateVerified: v.plate_verified === true,

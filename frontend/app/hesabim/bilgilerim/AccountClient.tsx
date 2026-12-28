@@ -4,11 +4,12 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { normalizePhone } from "@/lib/auth/validate";
 import { DocLink, LegalCheckbox } from "@/components/LegalModal";
+import { rpc, type Named } from "@/lib/listing/api";
 
 type Profile = {
   id: string; email: string; full_name: string | null; phone: string | null; phone_verified: boolean;
   account_type: "individual" | "corporate"; status: string; city_id: number | null; district_id: number | null;
-  marketing: boolean; consents_ok: boolean;
+  marketing: boolean; consents_ok: boolean; address?: string | null;
 };
 type Corporate = { status: string; company_name?: string; short_name?: string; decision_note?: string | null };
 
@@ -25,6 +26,11 @@ export default function AccountClient() {
   const [corp, setCorp] = useState<Corporate>({ status: "none" });
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [cities, setCities] = useState<Named[]>([]);
+  const [districts, setDistricts] = useState<Named[]>([]);
+  const [city, setCity] = useState("");
+  const [district, setDistrict] = useState("");
+  const [address, setAddress] = useState("");
   const [terms, setTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -42,6 +48,9 @@ export default function AccountClient() {
     setProfile(pr);
     setFullName(pr.full_name ?? "");
     setPhone(pr.phone ?? "");
+    setCity(pr.city_id ? String(pr.city_id) : "");
+    setDistrict(pr.district_id ? String(pr.district_id) : "");
+    setAddress(pr.address ?? "");
     if (!c.error && c.data) setCorp(c.data as Corporate);
     setState("ready");
   }, []);
@@ -49,6 +58,11 @@ export default function AccountClient() {
   useEffect(() => {
     void load();
   }, [load]);
+  useEffect(() => { rpc<Named[]>(createBrowserSupabase(), "list_cities").then((r) => setCities(r.data ?? [])); }, []);
+  useEffect(() => {
+    setDistricts([]);
+    if (city) rpc<Named[]>(createBrowserSupabase(), "list_districts", { p_city: Number(city) }).then((r) => setDistricts(r.data ?? []));
+  }, [city]);
 
   async function saveProfile(e: FormEvent) {
     e.preventDefault();
@@ -56,9 +70,12 @@ export default function AccountClient() {
     if (!profile) return;
     if (fullName.trim().length < 3) return setMsg({ kind: "err", text: "Ad soyadını yaz." });
     if (!normalizePhone(phone)) return setMsg({ kind: "err", text: "Telefon numarası geçersiz. Örnek: 05XX XXX XX XX" });
+    if (district && !city) return setMsg({ kind: "err", text: "Önce ili seç." });
+    if (address.trim() && address.trim().length < 10) return setMsg({ kind: "err", text: "Açık adres en az 10 karakter olmalı (mahalle, sokak, bina no)." });
     setBusy(true);
     const { error } = await createBrowserSupabase().rpc("update_my_profile", {
-      p_full_name: fullName.trim(), p_phone: phone, p_city_id: profile.city_id, p_district_id: profile.district_id,
+      p_full_name: fullName.trim(), p_phone: phone,
+      p_city_id: city ? Number(city) : null, p_district_id: district ? Number(district) : null, p_address: address.trim(),
     });
     setBusy(false);
     if (error) return setMsg({ kind: "err", text: error.message });
@@ -113,6 +130,25 @@ export default function AccountClient() {
               {profile.phone_verified ? "Doğrulandı." : "Henüz doğrulanmadı. Doğrulama, ilan verirken ve masaya oturmadan önce istenecek."}
               {" "}Numarayı değiştirirsen doğrulama yeniden gerekir.
             </small>
+          </div>
+          <div className="grid2">
+            <div className="fld">
+              <label htmlFor="accCity">İl</label>
+              <select id="accCity" value={city} onChange={(e) => { setCity(e.target.value); setDistrict(""); }}>
+                <option value="">Seç</option>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+            <div className="fld">
+              <label htmlFor="accDistrict">İlçe</label>
+              <select id="accDistrict" value={district} onChange={(e) => setDistrict(e.target.value)} disabled={!city}>
+                <option value="">Seç</option>{districts.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="fld">
+            <label htmlFor="accAddress">Açık adres</label>
+            <textarea id="accAddress" rows={3} maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Mahalle, cadde/sokak, bina no, daire" />
+            <small>İsteğe bağlı. İlan verirken ve ekspertiz talebinde hazır gelir; başkalarına gösterilmez. Teklif listesinde yalnızca adın ve ilin görünür.</small>
           </div>
           {msg && <p className={msg.kind === "ok" ? "alert alert-ok" : "alert alert-err"} role={msg.kind === "ok" ? "status" : "alert"}>{msg.text}</p>}
           <button type="submit" className="btn btn-p" disabled={busy}>{busy ? "Kaydediliyor…" : "Kaydet"}</button>

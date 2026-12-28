@@ -40,17 +40,17 @@ do $$ declare v_city smallint; v_id uuid; begin
   select id into v_city from core.cities order by id limit 1;
   begin
     perform api.submit_valet_application('Ali Veli Yılmaz', '05321112233', null, v_city, null, 'B', 'On yıl deneyim', null,
-      'foto.jpg', '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/s.pdf', '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/i.pdf', '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/cv.pdf');
+      'foto.jpg', '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/s.pdf', '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/i.pdf', '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/cv.pdf', 'Test Mah. Test Sok. No:1');
     assert false, 'düz dosya adı reddedilmeli';
   exception when invalid_parameter_value then null; end;
   begin
     perform api.submit_valet_application('Ali Veli Yılmaz', '05321112233', null, v_city, null, 'B', 'On yıl deneyim', null,
-      '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/f.jpg', '4f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/s.pdf', '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/i.pdf', '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/cv.pdf');
+      '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/f.jpg', '4f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/s.pdf', '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/i.pdf', '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/cv.pdf', 'Test Mah. Test Sok. No:1');
     assert false, 'farklı klasörler reddedilmeli';
   exception when invalid_parameter_value then null; end;
   v_id := api.submit_valet_application('Ali Veli Yılmaz', '05321112233', null, v_city, null, 'B', 'On yıl deneyim', null,
       '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/f.jpg', '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/s.pdf',
-      '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/i.pdf', '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/cv.pdf');
+      '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/i.pdf', '3f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/cv.pdf', 'Test Mah. Test Sok. No:1');
   assert v_id is not null;
   v_id := api.submit_dealer_application('Test Oto Ltd', 'Kadıköy', '1234567890', 'Ayşe Kaya', '02161234567', null, v_city, null,
       'Örnek mah. örnek cad. no 1', 'Beş yıllık bayi', array['5f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/vergi.pdf', '5f2b8c1e-0a4d-4c8e-9b1a-5d6e7f8a9b0c/yetki.pdf']);

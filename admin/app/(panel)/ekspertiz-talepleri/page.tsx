@@ -3,7 +3,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useAdmin } from "@/components/AdminShell";
 import { rpc } from "@/lib/admin/api";
 import { ReceiptRequestDialog } from "@/components/ReceiptRequest";
-import { fmtDateTime, fmtMoney, type Tone } from "@/lib/admin/format";
+import { fmtDateTime, fmtMoney, type Tone, mapLink } from "@/lib/admin/format";
 import { Badge, ConfirmDialog, Empty, Loading, Modal, Msg, PageHead, Pager, Tabs } from "@/components/ui";
 
 type Row = {
@@ -25,7 +25,7 @@ type Valet = { user_id: string; full_name: string; phone: string; same_district:
 type Dealer = { id: string; name: string; kind: string; city: string; phone: string | null; same_city: boolean; current: boolean; open_jobs: number };
 type Ev = { at: string; status: string; note: string | null; actor: string; actor_role: string; lat: number | null; lng: number | null };
 type Timeline = { events: Ev[]; photo_count: number; report_count: number; message_count: number; complaints: { id: string; target: string; body: string; status: string; created_at: string }[] };
-type Detail = { owner: { name: string | null; phone: string | null }; contact: { name: string | null; phone: string | null; email: string | null }; car: { address: string | null; km: number | null; plate: string | null }; note: string | null };
+type Detail = { owner: { name: string | null; phone: string | null }; contact: { name: string | null; phone: string | null; email: string | null }; car: { address: string | null; lat?: number | null; lng?: number | null; km: number | null; plate: string | null }; note: string | null };
 
 const ST: Record<string, { label: string; tone: Tone }> = {
   pending_approval: { label: "Onay bekliyor", tone: "orange" }, approved: { label: "Atama bekliyor", tone: "yellow" },
@@ -224,7 +224,7 @@ function RequestDetail({ id, reload, canFin, canIban, canApprove }: { id: string
           <p style={{ margin: 0 }}>
             <b>Araç sahibi:</b> {d.owner.name ?? "-"} · {d.owner.phone ?? "-"}<br />
             <b>Talep eden:</b> {d.contact.name ?? "-"} · {d.contact.phone ?? "-"}{d.contact.email ? ` · ${d.contact.email}` : ""}<br />
-            <b>Adres:</b> {d.car.address ?? "-"}<br />
+            <b>Adres:</b> {d.car.address ?? "-"}{(() => { const u = mapLink(d.car.lat, d.car.lng, d.car.address); return u ? <> · <a href={u} target="_blank" rel="noopener noreferrer">Haritada aç</a></> : null; })()}<br />
             <b>Plaka:</b> {d.car.plate ?? "-"} · <b>Km:</b> {d.car.km ?? "-"}<br />
             {d.note && <><b>Not:</b> {d.note}<br /></>}
           </p>

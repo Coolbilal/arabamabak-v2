@@ -31,9 +31,9 @@ update core.city_service_flags set enabled = true where service = 'expertise' an
 set local role anon;
 select set_config('request.jwt.claims', '', true);
 do $$ declare a uuid; begin
-  a := api.submit_valet_application('Ali Vale Test', '05321112233', null, 34::smallint, null, 'B', 'Beş yıl deneyim', null, 'a/foto.jpg', 'a/sicil.pdf', 'a/ikamet.pdf', 'a/cv.pdf');
+  a := api.submit_valet_application('Ali Vale Test', '05321112233', null, 34::smallint, null, 'B', 'Beş yıl deneyim', null, 'a/foto.jpg', 'a/sicil.pdf', 'a/ikamet.pdf', 'a/cv.pdf', 'Test Mah. Test Sok. No:1');
   insert into ids values ('va1', a);
-  a := api.submit_valet_application('Veli Ankara Vale', '05329998877', null, 6::smallint, null, 'B', 'Üç yıl deneyim', null, 'b/foto.jpg', 'b/sicil.pdf', 'b/ikamet.pdf', 'b/cv.pdf');
+  a := api.submit_valet_application('Veli Ankara Vale', '05329998877', null, 6::smallint, null, 'B', 'Üç yıl deneyim', null, 'b/foto.jpg', 'b/sicil.pdf', 'b/ikamet.pdf', 'b/cv.pdf', 'Test Mah. Test Sok. No:1');
   insert into ids values ('va2', a);
   a := api.submit_dealer_application('Test Oto Ekspertiz', 'Kadıköy', '1234567890', 'Kemal Bayi', '02161112233', null, 34::smallint, null,
                                       'Bağdat Cad. No:10 Kadıköy', 'On yıl ekspertiz deneyimi', array['d/vergi.pdf']);

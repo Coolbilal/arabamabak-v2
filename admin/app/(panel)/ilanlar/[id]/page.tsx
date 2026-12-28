@@ -6,8 +6,7 @@ import { useAdmin } from "@/components/AdminShell";
 import { rpc } from "@/lib/admin/api";
 import {
   ACCOUNT_TYPE, AUCTION_STATUS, KIND, LISTING_STATUS, PAINT_PARTS, PAINT_STATUS, TRAMER,
-  fmtDateTime, fmtDay, fmtMoney, fmtNum, fmtTime, photoUrl, yesNo,
-} from "@/lib/admin/format";
+  fmtDateTime, fmtDay, fmtMoney, fmtNum, fmtTime, photoUrl, yesNo, mapLink } from "@/lib/admin/format";
 import { Badge, Empty, Loading, Msg, PageHead } from "@/components/ui";
 import { Checklist, ListingDialogs, buildChecks, listingAct, type Detail } from "@/components/listing-shared";
 
@@ -86,6 +85,7 @@ export default function ListingDetailPage() {
               <div><dt>Takas</dt><dd>{yesNo(v.swap_ok as boolean | null)}</dd></div>
               <div><dt>İlk sahibinden</dt><dd>{yesNo(v.first_owner as boolean | null)}</dd></div>
               <div><dt>Konum</dt><dd>{[d.city, d.district].filter(Boolean).join(" / ") || "-"}</dd></div>
+              <div><dt>Açık adres</dt><dd>{d.address || "-"}{(() => { const u = mapLink(d.location?.lat, d.location?.lng, d.address); return u ? <> · <a href={u} target="_blank" rel="noopener noreferrer">Haritada aç</a></> : null; })()}</dd></div>
               <div><dt>Plaka (yalnızca yönetim)</dt><dd>{d.plate ? <code>{d.plate}</code> : hasAct(listingAct(d.kind, "view_plate")) ? "-" : <span className="mute">Plakayı görme yetkin yok</span>}</dd></div>
             </dl>
           </section>

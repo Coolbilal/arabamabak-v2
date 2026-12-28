@@ -116,19 +116,19 @@ update core.module_flags set enabled = true where module = 'corporate';
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 do $$ begin
   begin perform api.apply_corporate('Galeri A Otomotiv Ltd', 'Galeri A', 'Kadıköy', '1234567890', 'Ali Veli', '10000000146',
-          '00000000-0000-0000-0000-0000000000a2/v.pdf', '00000000-0000-0000-0000-0000000000a1/e.pdf');
+          '00000000-0000-0000-0000-0000000000a2/v.pdf', '00000000-0000-0000-0000-0000000000a1/e.pdf', 34::smallint, (select id from core.districts where city_id = 34 order by id limit 1), 'Test Mah. Test Sok. No:1');
     raise exception 'başkasının klasörü kabul edildi';
   exception when invalid_parameter_value then null; end;
   begin perform api.apply_corporate('Galeri A Otomotiv Ltd', 'Galeri A', 'Kadıköy', '1234567890', 'Ali Veli', '10000000146',
-          'docs/v.pdf', 'docs/e.pdf');
+          'docs/v.pdf', 'docs/e.pdf', 34::smallint, (select id from core.districts where city_id = 34 order by id limit 1), 'Test Mah. Test Sok. No:1');
     raise exception 'klasörsüz yol kabul edildi';
   exception when invalid_parameter_value then null; end;
   begin perform api.apply_corporate('Galeri A Otomotiv Ltd', 'Galeri A', 'Kadıköy', '1234567890', 'Ali Veli', '10000000146',
-          '00000000-0000-0000-0000-0000000000a1/../a2/v.pdf', '00000000-0000-0000-0000-0000000000a1/e.pdf');
+          '00000000-0000-0000-0000-0000000000a1/../a2/v.pdf', '00000000-0000-0000-0000-0000000000a1/e.pdf', 34::smallint, (select id from core.districts where city_id = 34 order by id limit 1), 'Test Mah. Test Sok. No:1');
     raise exception 'üst klasöre çıkış kabul edildi';
   exception when invalid_parameter_value then null; end;
   perform api.apply_corporate('Galeri A Otomotiv Ltd', 'Galeri A', 'Kadıköy', '1234567890', 'Ali Veli', '10000000146',
-          '00000000-0000-0000-0000-0000000000a1/v.pdf', '00000000-0000-0000-0000-0000000000a1/e.pdf');
+          '00000000-0000-0000-0000-0000000000a1/v.pdf', '00000000-0000-0000-0000-0000000000a1/e.pdf', 34::smallint, (select id from core.districts where city_id = 34 order by id limit 1), 'Test Mah. Test Sok. No:1');
   assert api.my_corporate() ->> 'status' = 'pending';
 end $$;
 reset role;

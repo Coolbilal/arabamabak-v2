@@ -134,7 +134,7 @@ function StepStart({ sb, settings, onCreated }: { sb: ReturnType<typeof createBr
     if (error || !data) { setBusy(false); return setErr(error ?? "İlan başlatılamadı."); }
     await rpc(sb, "accept_listing_contact", { p_id: data });   // başarısız olursa önizleme adımında yeniden istenir
     onCreated({
-      id: data, kind, vehicleType: vt, title: "", description: "", price: "", cityId: null, districtId: null,
+      id: data, kind, vehicleType: vt, title: "", description: "", price: "", cityId: null, districtId: null, address: "", lat: null, lng: null,
       brandId: null, modelId: null, brand: null, model: null, modelYear: null, plateVerified: false,
       subModelName: "", engine: "", fuel: "", gear: "", body: "", drive: "", color: "", km: "",
       tramerStatus: "", tramerAmount: "", warranty: false, swapOk: false, firstOwner: false, paintSaved: false, featureIds: [], photos: [],

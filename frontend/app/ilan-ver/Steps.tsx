@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import PaintSchema from "@/components/PaintSchema";
+import { inTurkey, PlacePicker } from "@/components/PlacePicker";
 import { emptyParts, PART_IDS, type PartId, type PartStatus } from "@/lib/paint/schema";
 import { rpc, type Named, type Opt } from "@/lib/listing/api";
 import type { Ctx } from "./types";
@@ -163,8 +164,12 @@ export function StepLocation({ sb, d, patch, next, back }: Ctx) {
   const [districts, setDistricts] = useState<Named[]>([]);
   const [city, setCity] = useState(d.cityId ? String(d.cityId) : "");
   const [district, setDistrict] = useState(d.districtId ? String(d.districtId) : "");
+  const [address, setAddress] = useState(d.address);
+  const [lat, setLat] = useState<number | null>(d.lat);
+  const [lng, setLng] = useState<number | null>(d.lng);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [fromProfile, setFromProfile] = useState(false);
 
   useEffect(() => { rpc<Named[]>(sb, "list_cities").then((r) => setCities(r.data ?? [])); }, [sb]);
   useEffect(() => {
@@ -172,26 +177,49 @@ export function StepLocation({ sb, d, patch, next, back }: Ctx) {
     if (city) rpc<Named[]>(sb, "list_districts", { p_city: Number(city) }).then((r) => setDistricts(r.data ?? []));
   }, [sb, city]);
 
+  // Taslakta konum yoksa üyenin profildeki il, ilçe ve adresi hazır gelir (değiştirilebilir)
+  useEffect(() => {
+    if (d.cityId || d.address) return;
+    rpc<{ city_id: number | null; district_id: number | null; address: string | null }>(sb, "my_profile").then((r) => {
+      const p = r.data;
+      if (!p || (!p.city_id && !p.address)) return;
+      if (p.city_id) setCity(String(p.city_id));
+      if (p.district_id) setDistrict(String(p.district_id));
+      if (p.address) setAddress(p.address);
+      setFromProfile(true);
+    });
+  }, [sb, d.cityId, d.address]);
+
+  const hint = [districts.find((x) => String(x.id) === district)?.name, cities.find((c) => String(c.id) === city)?.name].filter(Boolean).join(", ");
+
   async function save(e: FormEvent) {
     e.preventDefault(); setErr(null);
     if (!city || !district) return setErr("İl ve ilçeyi seç.");
+    if (address.trim().length < 10) return setErr("Açık adresi yaz (mahalle, sokak, bina no; en az 10 karakter).");
+    if (lat == null || lng == null) return setErr("Haritada konumu işaretle: \"Adresi haritada bul\" düğmesine bas ya da haritaya dokun.");
+    if (!inTurkey(lat, lng)) return setErr("İşaretlenen nokta Türkiye dışında görünüyor. Pini düzelt.");
     setBusy(true);
-    const { error } = await rpc(sb, "update_listing_draft", { p_id: d.id, p_data: { city_id: Number(city), district_id: Number(district) } });
+    const r1 = await rpc(sb, "update_listing_draft", { p_id: d.id, p_data: { city_id: Number(city), district_id: Number(district) } });
+    if (r1.error) { setBusy(false); return setErr(r1.error); }
+    const r2 = await rpc(sb, "set_listing_place", { p_id: d.id, p_address: address.trim(), p_lat: lat, p_lng: lng });
     setBusy(false);
-    if (error) return setErr(error);
-    patch({ cityId: Number(city), districtId: Number(district) });
+    if (r2.error) return setErr(r2.error);
+    patch({ cityId: Number(city), districtId: Number(district), address: address.trim(), lat, lng });
     next();
   }
   return (
     <form onSubmit={save} noValidate>
       <h2>Aracın bulunduğu yer</h2>
       <Err m={err} />
+      {fromProfile && <p className="alert alert-info">Profilindeki adres hazır geldi. Aracın başka yerdeyse değiştir.</p>}
       <div className="grid2">
         <div className="fld"><label htmlFor="il">İl</label>
           <select id="il" value={city} onChange={(e) => { setCity(e.target.value); setDistrict(""); }}><option value="">Seç</option>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
         <div className="fld"><label htmlFor="ilce">İlçe</label>
           <select id="ilce" value={district} onChange={(e) => setDistrict(e.target.value)} disabled={!city}><option value="">Seç</option>{districts.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
       </div>
+      <PlacePicker address={address} onAddress={setAddress} lat={lat} lng={lng} onPoint={(a, b) => { setLat(a); setLng(b); }} hint={hint}
+        addressHelp="İlan sayfasında il, ilçe ve harita görünür. Açık adres yazısını yalnızca sen ve yetkili yönetici görür." />
       <Nav busy={busy} back={back} />
     </form>
   );

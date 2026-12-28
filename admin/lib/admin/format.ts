@@ -67,3 +67,9 @@ export const PAINT_STATUS: Record<string, { label: string; tone: Tone }> = {
 };
 export const TRAMER: Record<string, string> = { none: "Yok", yes: "Var", unknown: "Bilinmiyor" };
 export const yesNo = (b: boolean | null | undefined) => (b == null ? "-" : b ? "Evet" : "Hayır");
+
+// OpenStreetMap bağlantısı (pin varsa pin, yoksa adres araması)
+export const mapLink = (lat?: number | null, lng?: number | null, q?: string | null) =>
+  lat != null && lng != null
+    ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`
+    : q ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(q)}` : null;

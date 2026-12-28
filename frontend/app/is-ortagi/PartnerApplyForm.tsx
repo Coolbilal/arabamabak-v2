@@ -82,6 +82,7 @@ export default function PartnerApplyForm({ kind }: { kind: Kind }) {
     setErr(null);
     if (isValet) {
       if (name.trim().length < 5) return setErr("Ad ve soyadını yaz.");
+      if (address.trim().length < 10) return setErr("Açık adresini yaz (en az 10 karakter).");
     } else {
       if (company.trim().length < 3) return setErr("Firma ünvanını yaz.");
       if (taxOffice.trim().length < 2) return setErr("Vergi dairesini yaz.");
@@ -117,6 +118,7 @@ export default function PartnerApplyForm({ kind }: { kind: Kind }) {
         p_full_name: name.trim(), p_phone: phone, p_email: email.trim() || null, p_city: Number(city),
         p_district: district ? Number(district) : null, p_license: license, p_experience: experience.trim(),
         p_recent_jobs: recent.trim() || null, p_photo: paths[0], p_record: paths[1], p_residence: paths[2], p_cv: paths[3],
+        p_address: address.trim(),
       });
     } else {
       const docs: (string | null)[] = [await up(taxFile!, "vergi-levhasi")];
@@ -190,9 +192,7 @@ export default function PartnerApplyForm({ kind }: { kind: Kind }) {
             </div>
           )}
         </div>
-        {!isValet && (
-          <div className="fld"><label htmlFor="address">Açık adres</label><textarea id="address" rows={2} value={address} onChange={(e) => setAddress(e.target.value)} /></div>
-        )}
+        <div className="fld"><label htmlFor="address">Açık adres</label><textarea id="address" rows={2} maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} /></div>
         <div className="fld">
           <label htmlFor="exp">{isValet ? "Deneyimin" : "Sektör deneyiminiz"}</label>
           <textarea id="exp" rows={3} value={experience} onChange={(e) => setExperience(e.target.value)} />

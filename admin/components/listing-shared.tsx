@@ -14,7 +14,7 @@ export type Auc = {
 };
 export type Detail = {
   id: string; listing_no: number; public_code: string; kind: string; status: string; title: string | null; description: string | null;
-  price: number | null; city: string | null; district: string | null; published_at: string | null; expires_at: string | null;
+  price: number | null; city: string | null; district: string | null; address?: string | null; location?: { lat: number; lng: number } | null; published_at: string | null; expires_at: string | null;
   is_premium: boolean; premium_until: string | null;
   vehicle: Record<string, string | number | boolean | null>;
   paint_parts: Record<string, string>; photos: string[]; documents: { kind: string; source: string; file_path: string }[];

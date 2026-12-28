@@ -1,6 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import PaintSchema from "@/components/PaintSchema";
+import { PlaceMap } from "@/components/PlacePicker";
 import { formatPrice, photoUrl } from "@/lib/format";
 import { PART_IDS, PART_LABEL, STATUS_LABEL, type PartId, type PartStatus } from "@/lib/paint/schema";
 
@@ -10,6 +11,7 @@ export type PreviewData = {
   price: number | null;
   city: string | null;
   district: string | null;
+  location?: { lat: number; lng: number } | null;   // harita pini (herkese görünür)
   photos: string[];                       // Storage yolları
   facts: { label: string; value: string | null; edit?: number }[];  // araç bilgileri
   paint: Record<PartId, PartStatus>;
@@ -116,6 +118,14 @@ export default function ListingPreview({ data, onEdit, publicView, extra }: Prop
           ? <p className="pv-desc">{data.description}</p>
           : <p><Miss>Açıklama eksik ya da çok kısa (en az 20 karakter).</Miss></p>}
       </details>
+      {(data.location || !publicView) && (
+        <details className="pv-sec pv-fold" open>
+          <summary><h2>Konum {edit(3)}</h2></summary>
+          {data.location
+            ? <><p className="pv-where">{where}</p><PlaceMap lat={data.location.lat} lng={data.location.lng} /></>
+            : <p><Miss>Açık adres ve harita konumu eksik.</Miss> {edit(3, "Tamamla")}</p>}
+        </details>
+      )}
       <p className="pv-note">Plaka güvenliğiniz için ilan sayfasında yazı olarak gösterilmez.</p>
     </article>
   );

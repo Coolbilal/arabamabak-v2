@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { rpc, type Named } from "@/lib/listing/api";
 import { formatPrice } from "@/lib/format";
+import { inTurkey, PlacePicker } from "@/components/PlacePicker";
 
 type Pkg = { id: string; name: string; description: string; price: number; is_default: boolean; items?: { group: string; name: string }[] };
 type Dealer = { id: string; kind: string; name: string; city_id: number; city: string; district: string | null; address: string | null; phone: string | null };
@@ -37,6 +38,7 @@ export default function ExpertiseForm() {
   const [year, setYear] = useState(""); const [km, setKm] = useState(""); const [plate, setPlate] = useState("");
   const [ownerName, setOwnerName] = useState(""); const [ownerPhone, setOwnerPhone] = useState("");
   const [city, setCity] = useState(""); const [district, setDistrict] = useState(""); const [address, setAddress] = useState("");
+  const [lat, setLat] = useState<number | null>(null); const [lng, setLng] = useState<number | null>(null);
   const [dealer, setDealer] = useState(""); const [pkg, setPkg] = useState("");
   const [rName, setRName] = useState(""); const [rPhone, setRPhone] = useState(""); const [note, setNote] = useState("");
   const [sameAsMe, setSameAsMe] = useState(false);
@@ -145,6 +147,8 @@ export default function ExpertiseForm() {
     if (!city) return setErr("Aracın bulunduğu ili seç.");
     if (mode === "valet" && !district) return setErr("Aracın bulunduğu ilçeyi seç.");
     if (mode === "valet" && address.trim().length < 10) return setErr("Aracın bulunduğu açık adresi yaz (en az 10 karakter).");
+    if (mode === "valet" && (lat == null || lng == null)) return setErr("Aracın bulunduğu yeri haritada işaretle.");
+    if (mode === "valet" && lat != null && lng != null && !inTurkey(lat, lng)) return setErr("İşaretlenen nokta Türkiye dışında görünüyor. Pini düzelt.");
     if (!dealer) return setErr("Ekspertiz bayisini seç.");
     if (mode === "self" && !slot) return setErr("Randevu gününü ve saatini seç.");
     if (!ack) return setErr(mode === "self" ? "Aracı randevu saatinde araç sahibinin kendisinin getireceğini onaylamalısın." : "Vale ile taşıma koşullarını kabul etmelisin.");
@@ -165,6 +169,10 @@ export default function ExpertiseForm() {
     });
     setBusy(false);
     if (error || !data) return setErr(error ?? "Talep oluşturulamadı.");
+    if (mode === "valet" && lat != null && lng != null) {
+      // Talep açıldı; konum ayrı kaydedilir. Başarısız olursa talep yine de geçerlidir, yönetim adresi görür.
+      await rpc(sb, "set_expertise_place", { p_request: data, p_lat: lat, p_lng: lng });
+    }
     window.location.assign(`/hesabim/ekspertiz?id=${encodeURIComponent(data)}&yeni=1`);
   }
 
@@ -221,8 +229,9 @@ export default function ExpertiseForm() {
           )}
         </div>
         {mode === "valet" ? (
-          <div className="fld"><label htmlFor="ad">Açık adres</label>
-            <textarea id="ad" rows={3} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Mahalle, cadde/sokak, bina no, tarif" /></div>
+          <PlacePicker id="ad" address={address} onAddress={setAddress} lat={lat} lng={lng} onPoint={(a, b) => { setLat(a); setLng(b); }}
+            hint={[districts.find((x) => String(x.id) === district)?.name, cities.find((c) => String(c.id) === city)?.name].filter(Boolean).join(", ")}
+            addressLabel="Açık adres" addressHelp="Vale aracı bu adresten alır. Adres ve pin yalnızca ekspertiz sürecindeki yetkililere görünür." />
         ) : <p className="sub" style={{ margin: 0 }}>Araç sahibi aracı seçtiğin bayiye getireceği için araç adresi gerekmez.</p>}
       </section>
 

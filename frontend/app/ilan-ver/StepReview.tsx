@@ -63,6 +63,7 @@ export function StepReview({ sb, d, settings, goto, back }: Ctx) {
     return {
       kind: d.kind, title: d.title, price: d.price ? Number(d.price) : null,
       city: loaded.city, district: loaded.district,
+      location: d.lat != null && d.lng != null ? { lat: d.lat, lng: d.lng } : null,
       photos: d.photos.map((p) => p.path),
       facts: [
         { label: "Marka", value: d.brand, edit: 1 },
@@ -90,6 +91,7 @@ export function StepReview({ sb, d, settings, goto, back }: Ctx) {
   if (!d.price) missing.push("Fiyat");
   if (d.description.trim().length < 20) missing.push("Açıklama");
   if (!d.cityId || !d.districtId) missing.push("İl ve ilçe");
+  if (d.address.trim().length < 10 || d.lat == null || d.lng == null) missing.push("Açık adres ve harita konumu");
   if (!d.km || !d.fuel || !d.gear || !d.body || !d.color) missing.push("Araç bilgileri");
   if (!d.tramerStatus || (d.tramerStatus === "yes" && !d.tramerAmount)) missing.push("Tramer");
   if (!d.paintSaved) missing.push("Boya ve değişen durumu");

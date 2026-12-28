@@ -2,6 +2,7 @@
 \set ON_ERROR_STOP on
 begin;
 
+update core.settings set value = 'false'::jsonb where key = 'listing.location_required';
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000d1','satici@test'),
   ('00000000-0000-0000-0000-0000000000d2','alici1@test'),

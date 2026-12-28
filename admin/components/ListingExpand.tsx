@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useAdmin } from "@/components/AdminShell";
 import { rpc } from "@/lib/admin/api";
-import { ACCOUNT_TYPE, AUCTION_STATUS, PAINT_PARTS, PAINT_STATUS, TRAMER, fmtDateTime, fmtMoney, fmtNum, photoUrl, yesNo } from "@/lib/admin/format";
+import { ACCOUNT_TYPE, AUCTION_STATUS, PAINT_PARTS, PAINT_STATUS, TRAMER, fmtDateTime, fmtMoney, fmtNum, photoUrl, yesNo, mapLink } from "@/lib/admin/format";
 import { Badge, Loading, Msg } from "@/components/ui";
 import { Checklist, RowActions, buildChecks, type ActItem, type Detail, type DlgKind } from "@/components/listing-shared";
 
@@ -58,6 +58,7 @@ export default function ListingExpand({ id, ver, item, onAct }: { id: string; ve
           <div><dt>Alt model</dt><dd>{(v.sub_model_name as string) || "-"}</dd></div>
           <div><dt>Yıl · Km</dt><dd>{v.model_year ?? "-"} · {v.km != null ? `${fmtNum(v.km as number)} km` : "-"}</dd></div>
           <div><dt>Konum</dt><dd>{[d.city, d.district].filter(Boolean).join(" / ") || "-"}</dd></div>
+          <div><dt>Açık adres</dt><dd>{d.address || "-"}{(() => { const u = mapLink(d.location?.lat, d.location?.lng, d.address); return u ? <> · <a href={u} target="_blank" rel="noopener noreferrer">Haritada aç</a></> : null; })()}</dd></div>
           <div><dt>Yakıt · Vites</dt><dd>{(v.fuel as string) || "-"} · {(v.gear as string) || "-"}</dd></div>
           <div><dt>Kasa · Çekiş</dt><dd>{(v.body as string) || "-"} · {(v.drive as string) || "-"}</dd></div>
           <div><dt>Renk · Motor</dt><dd>{(v.color as string) || "-"} · {(v.engine as string) || "-"}</dd></div>

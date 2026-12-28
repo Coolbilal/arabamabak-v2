@@ -261,7 +261,7 @@ function AppDetail({ a, isV }: { a: App; isV: boolean }) {
     <div className="grid2" style={{ margin: "8px 0" }}>
       <AppFiles a={a} isV={isV} />
       <p style={{ margin: 0 }}>
-        {isV ? <><b>Ehliyet sınıfı:</b> {a.license_class}<br /></> : <><b>Vergi dairesi / no:</b> {a.tax_office} / {a.tax_no}<br /><b>Adres:</b> {a.address}<br /></>}
+        {isV ? <><b>Ehliyet sınıfı:</b> {a.license_class}<br /><b>Adres:</b> {a.address ?? "-"}<br /></> : <><b>Vergi dairesi / no:</b> {a.tax_office} / {a.tax_no}<br /><b>Adres:</b> {a.address}<br /></>}
         <b>Deneyim:</b> {a.experience}<br />
         {isV && a.recent_jobs && <><b>Son işler:</b> {a.recent_jobs}<br /></>}
         {isV ? <><b>Belgeler:</b> {a.has_files ? "Fotoğraf, sicil, ikametgah ve CV yüklü" : "Yüklenen belge yok"}</> : <><b>Belge sayısı:</b> {a.doc_count}</>}
