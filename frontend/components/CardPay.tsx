@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { rpc } from "@/lib/listing/api";
+import { rpc, type Sb } from "@/lib/listing/api";
 import { formatPrice } from "@/lib/format";
 
 type Option = {
@@ -12,7 +11,7 @@ type Started = { id: string; test_mode: boolean; amount: number; charge_total: n
 type Status = { id?: string; status: string; test_mode?: boolean; redirect_url?: string | null; error_message?: string | null };
 
 type Props = {
-  sb: SupabaseClient;
+  sb: Sb;
   /** wallet: cüzdana kartla yükleme (giriş şart). guarantee: güvence bedeli (gizli bağlantı anahtarı ile). */
   mode: "wallet" | "guarantee";
   amount: number;
