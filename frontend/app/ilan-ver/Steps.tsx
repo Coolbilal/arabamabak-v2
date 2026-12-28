@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import PaintSchema from "@/components/PaintSchema";
 import { inTurkey, PlacePicker } from "@/components/PlacePicker";
 import { emptyParts, PART_IDS, type PartId, type PartStatus } from "@/lib/paint/schema";
@@ -169,26 +169,38 @@ export function StepLocation({ sb, d, patch, next, back }: Ctx) {
   const [lng, setLng] = useState<number | null>(d.lng);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [fromProfile, setFromProfile] = useState(false);
+  // Üyenin kayıtlı adresi: ilan "kayıtlı adresim" ya da "araç başka adreste" diye seçilir
+  type Prof = { city_id: number | null; district_id: number | null; address: string | null };
+  const [prof, setProf] = useState<Prof | null | undefined>(undefined);
+  const [mode, setMode] = useState<"saved" | "other">("other");
+  const decided = useRef(false);
+  const hasSaved = !!(prof && prof.city_id && prof.district_id && (prof.address ?? "").trim().length >= 10);
 
   useEffect(() => { rpc<Named[]>(sb, "list_cities").then((r) => setCities(r.data ?? [])); }, [sb]);
   useEffect(() => {
     setDistricts([]);
     if (city) rpc<Named[]>(sb, "list_districts", { p_city: Number(city) }).then((r) => setDistricts(r.data ?? []));
   }, [sb, city]);
+  useEffect(() => { rpc<Prof>(sb, "my_profile").then((r) => setProf(r.data ?? null)); }, [sb]);
 
-  // Taslakta konum yoksa üyenin profildeki il, ilçe ve adresi hazır gelir (değiştirilebilir)
+  // Profil yüklenince başlangıç seçimi bir kez belirlenir: taslak adresi profildekiyle aynıysa (ya da taslak boşsa) "kayıtlı adresim"
   useEffect(() => {
-    if (d.cityId || d.address) return;
-    rpc<{ city_id: number | null; district_id: number | null; address: string | null }>(sb, "my_profile").then((r) => {
-      const p = r.data;
-      if (!p || (!p.city_id && !p.address)) return;
-      if (p.city_id) setCity(String(p.city_id));
-      if (p.district_id) setDistrict(String(p.district_id));
-      if (p.address) setAddress(p.address);
-      setFromProfile(true);
-    });
-  }, [sb, d.cityId, d.address]);
+    if (prof === undefined || decided.current) return;
+    decided.current = true;
+    if (!prof || !hasSaved) { setMode("other"); return; }
+    const same = d.address ? d.address.trim() === (prof.address ?? "").trim() && d.cityId === prof.city_id : true;
+    if (!same) { setMode("other"); return; }
+    setMode("saved");
+    setCity(String(prof.city_id)); setDistrict(String(prof.district_id)); setAddress((prof.address ?? "").trim());
+  }, [prof, hasSaved, d.address, d.cityId]);
+
+  function choose(m: "saved" | "other") {
+    if (m === mode) return;
+    setMode(m); setErr(null);
+    setLat(null); setLng(null); // adres değiştiği için pin yeniden işaretlenir
+    if (m === "saved" && prof) { setCity(String(prof.city_id)); setDistrict(String(prof.district_id)); setAddress((prof.address ?? "").trim()); }
+    else { setCity(""); setDistrict(""); setAddress(""); }
+  }
 
   const hint = [districts.find((x) => String(x.id) === district)?.name, cities.find((c) => String(c.id) === city)?.name].filter(Boolean).join(", ");
 
@@ -211,14 +223,21 @@ export function StepLocation({ sb, d, patch, next, back }: Ctx) {
     <form onSubmit={save} noValidate>
       <h2>Aracın bulunduğu yer</h2>
       <Err m={err} />
-      {fromProfile && <p className="alert alert-info">Profilindeki adres hazır geldi. Aracın başka yerdeyse değiştir.</p>}
+      {hasSaved && (
+        <fieldset className="fld addr-mode">
+          <legend>Aracın adresi</legend>
+          <label className="chk"><input type="radio" name="addr-mode" checked={mode === "saved"} onChange={() => choose("saved")} /> Kayıtlı adresim</label>
+          <label className="chk"><input type="radio" name="addr-mode" checked={mode === "other"} onChange={() => choose("other")} /> Araç başka adreste</label>
+          {mode === "saved" && <small>Hesap bilgilerindeki adres kullanılır. Değiştirmek için Hesabım &gt; Hesap bilgilerim. Yalnızca haritadaki pini işaretlemen yeterli.</small>}
+        </fieldset>
+      )}
       <div className="grid2">
         <div className="fld"><label htmlFor="il">İl</label>
-          <select id="il" value={city} onChange={(e) => { setCity(e.target.value); setDistrict(""); }}><option value="">Seç</option>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+          <select id="il" value={city} disabled={mode === "saved"} onChange={(e) => { setCity(e.target.value); setDistrict(""); }}><option value="">Seç</option>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
         <div className="fld"><label htmlFor="ilce">İlçe</label>
-          <select id="ilce" value={district} onChange={(e) => setDistrict(e.target.value)} disabled={!city}><option value="">Seç</option>{districts.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+          <select id="ilce" value={district} onChange={(e) => setDistrict(e.target.value)} disabled={!city || mode === "saved"}><option value="">Seç</option>{districts.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
       </div>
-      <PlacePicker address={address} onAddress={setAddress} lat={lat} lng={lng} onPoint={(a, b) => { setLat(a); setLng(b); }} hint={hint}
+      <PlacePicker address={address} onAddress={setAddress} addressReadOnly={mode === "saved"} lat={lat} lng={lng} onPoint={(a, b) => { setLat(a); setLng(b); }} hint={hint}
         addressHelp="İlan sayfasında il, ilçe ve harita görünür. Açık adres yazısını yalnızca sen ve yetkili yönetici görür." />
       <Nav busy={busy} back={back} />
     </form>

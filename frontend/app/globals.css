@@ -613,3 +613,9 @@ main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:colum
 .pl-note a { color: #14295a; }
 .pl-pin span { display: block; width: 26px; height: 26px; margin: 0 2px; background: #e11d2e; border: 3px solid #fff; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); box-shadow: 0 2px 6px rgba(0, 0, 0, .4); }
 .pl textarea { width: 100%; resize: vertical; }
+
+/* İlan konumu: Kayıtlı adresim / Araç başka adreste */
+.addr-mode { border: 1px solid #d5dbe8; border-radius: 10px; padding: 10px 14px 6px; margin: 0 0 14px; }
+.addr-mode legend { font-weight: 700; font-size: 14px; padding: 0 6px; color: #14295a; }
+.addr-mode small { display: block; color: #5b6475; margin: 0 0 8px; font-size: 13px; }
+.pl textarea[readonly] { background: #f3f5f9; color: #444; }

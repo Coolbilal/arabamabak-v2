@@ -79,9 +79,10 @@ type PickerProps = {
   lat: number | null; lng: number | null; onPoint: (lat: number, lng: number) => void;
   hint?: string;                    // "İlçe, İl": aramaya eklenir ve harita önce buraya gider
   addressLabel?: string; addressHelp?: string; id?: string;
+  addressReadOnly?: boolean;        // kayıtlı adres seçiliyken yazı değiştirilemez, yalnızca pin işaretlenir
 };
 
-export function PlacePicker({ address, onAddress, lat, lng, onPoint, hint = "", addressLabel = "Açık adres", addressHelp, id = "adres" }: PickerProps) {
+export function PlacePicker({ address, onAddress, lat, lng, onPoint, hint = "", addressLabel = "Açık adres", addressHelp, id = "adres", addressReadOnly = false }: PickerProps) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const markerRef = useRef<any>(null);
@@ -163,7 +164,7 @@ export function PlacePicker({ address, onAddress, lat, lng, onPoint, hint = "", 
     <div className="pl">
       <div className="fld">
         <label htmlFor={id}>{addressLabel}</label>
-        <textarea id={id} rows={3} maxLength={300} value={address} onChange={(e) => onAddress(e.target.value)}
+        <textarea id={id} rows={3} maxLength={300} value={address} readOnly={addressReadOnly} onChange={(e) => onAddress(e.target.value)}
           placeholder="Mahalle, cadde/sokak, bina no, daire" />
         {addressHelp && <small>{addressHelp}</small>}
       </div>
