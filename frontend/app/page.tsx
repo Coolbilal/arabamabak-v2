@@ -145,7 +145,7 @@ function Premium({ rows }: { rows: ListingRow[] }) {
             return (
               <Link key={r.id} href={`/ilan/${r.id}`} className="pc">
                 <div className="pc-img">
-                  <span className="pb">PREMİUM</span>
+                  <span className="pc-badge">PREMİUM</span>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {src && <img src={src} alt="" loading="lazy" />}
                 </div>
